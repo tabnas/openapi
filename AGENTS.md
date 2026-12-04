@@ -198,6 +198,10 @@ behaviour lands in TypeScript as an option or a new function and is
 pinned outside `test/spec/`, which every suite here reads, and no
 default that a shared row pins changes until porting starts.
 
+**Where the work stands today, and what is open in what order, is
+[`docs/design/handover.md`](docs/design/handover.md).** A session that
+hands over rewrites it.
+
 ### Where the plan stands
 
 | Phase | What | State |
@@ -1605,8 +1609,8 @@ what a failure is does run in `npm test`, on small inline values:
 
 ## Releasing
 
-**The restamp for this repository is prepared, its workflows are
-staged, and nothing is published yet.** Admin has a template for each
+**The restamp for this repository merged on 2 December 2026, its
+workflows are staged, and nothing is published yet.** Admin has a template for each
 of `release.yml`, `crates-release.yml`, `deps-gate.yml`,
 `notify-status.yml`, `scorecard.yml` and `ci.yml`
 (`rollout/workflows/openapi__*.yml` there). `clib.yml`,

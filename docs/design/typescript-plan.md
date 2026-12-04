@@ -1143,7 +1143,8 @@ what the code does.
   apidef 61f7cda against c9ff187: 2,854 of 2,855 tests, one skipped as
   on apidef's `main`, and 122 of 122 definitions byte-identical.
 - **Item 4's restamp is prepared**, on 27 November 2026, as a pull
-  request here and one in admin. The five stamped workflows name the
+  request here and one in admin, and both merged on 2 December. The
+  five stamped workflows name the
   template this repository was made from. Their texts for this
   repository are admin's templates now, and here they are staged in
   `ci/workflows/`, with the two workflows of the C library, for a
