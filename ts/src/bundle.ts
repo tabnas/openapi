@@ -796,6 +796,29 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     return landedOn.has(loc)
   }
 
+  // Whether a pointer is read on through a reference into another
+  // document on its way, though it comes back to its own.
+  let sitesAt: Map<DocFacts, Map<string, SiteFacts>> | undefined
+  const crosses = (land: Landing, doc: DocFacts): boolean => {
+    if (undefined === land.through) return false
+    if (undefined === sitesAt) {
+      sitesAt = new Map()
+      for (const site of index.sites) {
+        spend()
+        let at = sitesAt.get(site.loc.doc)
+        if (undefined === at) sitesAt.set(site.loc.doc, (at = new Map()))
+        at.set(site.at, site)
+      }
+    }
+    for (const a of land.through) {
+      const site = sitesAt.get(doc)?.get(a)
+      if (undefined === site) return true
+      const via = index.landing(site)
+      if (undefined !== via.doc && via.doc !== doc) return true
+    }
+    return false
+  }
+
   // One writing of the bundle. `tops` is given for a second one: the
   // targets that were found to hold other targets, each with the type
   // it was brought in as, so that such a target is brought once and
@@ -1287,7 +1310,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // written to name where the bundle has what it named.
       const settled = settledAt(from.loc, space)
       const lloc = land.loc
-      if (settled && text.startsWith('#') && (undefined === land.doc || land.doc === from.loc.doc)) {
+      if (settled && text.startsWith('#') && (undefined === land.doc || land.doc === from.loc.doc) && !crosses(land, from.loc.doc)) {
         // It lands where the documents have what it names: on a part of
         // the description's own content that a reference typed, which is
         // read as it was if a reference of that type lands on it.
@@ -2202,7 +2225,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // A fragment alone that is read on through a reference the
         // bundle left as written names nothing there.
         const past = undefined !== land && undefined !== land.through && land.through.some((a) => leftAt.has(a))
-        if (settled && d.text.startsWith('#') && !past) continue
+        if (settled && d.text.startsWith('#') && !past && (undefined === land || !crosses(land, d.loc.doc))) continue
         if (null === d.space.res && undefined !== there) text = '#' + fragment([...there, ...rest])
         else {
           if (undefined === path) {
