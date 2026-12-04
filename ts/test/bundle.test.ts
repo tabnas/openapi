@@ -11,6 +11,7 @@ import { join } from 'node:path'
 import * as O from '../dist/openapi'
 import * as U from '../dist/uri'
 import { bundle, bundleAll, parse, ResolveError } from '../dist/openapi'
+import { firstSet, reviewSets, widerSets } from './bundle-sets'
 
 const ROOT = join(__dirname, '..', '..')
 const { agree, checkWritten } = require(join(ROOT, 'tools', 'corpus', 'bundle-agree.cjs'))
@@ -655,99 +656,9 @@ describe('bundle, on sets of documents that are generated', () => {
   // nothing. What it writes need not be a valid description. It has to
   // be something `resolve` reads, and the bundle of it has to resolve to
   // the same.
-  const set = (seed: number) => {
-    let state = seed >>> 0
-    const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32
-    const upto = (n: number) => Math.floor(next() * n)
-    const pick = <T>(list: T[]): T => list[upto(list.length)]
-    const chance = (p: number) => next() < p
-
-    const version = pick(['2.0', '3.0', '3.1', '3.1', '3.2'])
-    const names = ['openapi.json', 'a.json', 'sub/b.json', 'sub/deep/c.json'].slice(0, 2 + upto(3))
-    // The entry keeps what it has where its version has it. Another
-    // document is a fragment, or a description of the entry's version.
-    const described = new Map(names.map((name, i) => [name, 0 === i || chance(0.4)]))
-    const sections = (name: string): Record<string, string[]> =>
-      described.get(name)
-        ? '2.0' === version
-          ? { schema: ['definitions'], parameter: ['parameters'], response: ['responses'], item: ['paths'] }
-          : { schema: ['components', 'schemas'], parameter: ['components', 'parameters'], response: ['components', 'responses'], item: ['paths'] }
-        : { schema: ['schemas'], parameter: ['parameters'], response: ['responses'], item: ['items'] }
-    const COUNT = 3
-    const ids = '3.1' === version || '3.2' === version
-
-    const uriOf = (name: string) => BASE + name
-    const ref = (from: string, kind: string, deeper = false): string => {
-      if (chance(0.06)) return pick(['missing.json#/x', '#/nowhere', 'a.json#/schemas/None', '#nope'])
-      const to = chance(0.45) ? from : pick(names)
-      let path = [...sections(to)[kind], ('item' === kind ? '/i' : kind[0].toUpperCase()) + upto(COUNT)]
-      if (deeper && 'schema' === kind && chance(0.2)) path = [...path, 'properties', 'p']
-      const fragment = '#' + U.pointer(path)
-      if (to === from && chance(0.8)) return fragment
-      return (chance(0.2) ? uriOf(to) : U.relativeTo(uriOf(from), uriOf(to))) + fragment
-    }
-
-    const schema = (from: string, depth: number): any => {
-      if (0 < depth && chance(0.55)) return chance(0.25) ? { $ref: ref(from, 'schema', true), description: 'beside' } : { $ref: ref(from, 'schema', true) }
-      const out: any = { type: 'object' }
-      if (depth < 2) {
-        out.properties = { p: schema(from, depth + 1) }
-        if (chance(0.5)) out.properties.q = schema(from, depth + 1)
-        if (chance(0.2)) out.allOf = [schema(from, depth + 1)]
-        if ('2.0' !== version && chance(0.15)) {
-          const mapping = { one: ref(from, 'schema'), two: 'S' + upto(COUNT) }
-          out.discriminator = { propertyName: 'kind', mapping }
-        }
-      }
-      if (ids && chance(0.1)) out.$anchor = 'an' + upto(4)
-      if (chance(0.1)) out.externalDocs = { url: pick(['docs.html', '../up.html', 'https://docs.example.com/x']) }
-      return out
-    }
-    const body = (from: string) =>
-      '2.0' === version ? { schema: schema(from, 1) } : { content: { 'application/json': { schema: schema(from, 1) } } }
-    const parameter = (from: string, i: number) =>
-      '2.0' === version ? { name: 'p' + i, in: 'query', type: 'string' } : { name: 'p' + i, in: 'query', schema: schema(from, 1) }
-    const response = (from: string) => ({ description: 'ok', ...body(from) })
-    const item = (from: string, top: boolean): any => {
-      if (!top && chance(0.3)) return chance(0.3) ? { $ref: ref(from, 'item'), summary: 'mine' } : { $ref: ref(from, 'item') }
-      const op: any = {
-        parameters: [chance(0.5) ? { $ref: ref(from, 'parameter') } : parameter(from, 9)],
-        responses: { 200: chance(0.5) ? { $ref: ref(from, 'response') } : response(from) },
-      }
-      if ('2.0' !== version && chance(0.15)) op.servers = [{ url: pick(['v2', '/root', 'https://api.example.com']) }]
-      if ('2.0' !== version && chance(0.2)) {
-        op.callbacks = { back: { '{$request.body#/url}': chance(0.6) ? { $ref: ref(from, 'item') } : { post: { responses: {} } } } }
-      }
-      return { get: op }
-    }
-
-    const docs: Record<string, any> = {}
-    for (const name of names) {
-      const doc: any = described.get(name) ? ('2.0' === version ? { swagger: '2.0', info } : { openapi: version + '.0', info }) : {}
-      const at = (path: string[]) => {
-        let node = doc
-        for (const seg of path) node = node[seg] ??= {}
-        return node
-      }
-      const s = sections(name)
-      for (let i = 0; i < COUNT; i++) {
-        at(s.schema)['S' + i] = schema(name, 0)
-        at(s.parameter)['P' + i] = parameter(name, i)
-        at(s.response)['R' + i] = response(name)
-        at(s.item)['/i' + i] = item(name, false)
-      }
-      docs[name] = doc
-    }
-    const entry = docs['openapi.json']
-    entry.paths['/top'] = item('openapi.json', true)
-    const documents: Record<string, unknown> = {}
-    for (const name of names.slice(1)) documents[name] = docs[name]
-    return { entry, documents }
-  }
-
   test('the bundle resolves to what the documents resolve to, and bundled again is itself', async () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const { entry, documents } = set(seed)
+      const { entry, documents } = firstSet(seed)
       const raw = parse(JSON.stringify(entry))
       const options = { retrievalUri: HOME, documents }
       const held = await agree(O, U, raw, options)
@@ -764,7 +675,7 @@ describe('bundle, on sets of documents that are generated', () => {
   // sets have mapping values, and references in an extension.
   test("and under slots: 'all', where a reference in data is one", async () => {
     for (let seed = 301; seed <= 400; seed++) {
-      const { entry, documents } = set(seed)
+      const { entry, documents } = firstSet(seed)
       entry['x-data'] = { one: { $ref: 'a.json#/schemas/S0' }, two: { $ref: 'a.json#/schemas/S0' }, three: { $ref: '#/x-data/one' } }
       const raw = parse(JSON.stringify(entry))
       const held = await agree(O, U, raw, { retrievalUri: HOME, documents, slots: 'all' as const })
@@ -807,79 +718,12 @@ describe('bundle, on sets that a review of it generated', () => {
   // resolve to what the documents resolve to, with what it could not
   // keep in its reports, and to be its own bundle unless it lists a part
   // whose type it could not keep.
-  const DOCS = ['a.json', 'sub/b.json', 'c.json']
-  const NAMES = ['X', 'Y', 'Z', 'pet', 'A']
-  const sets = (seed: number) => {
-    let state = seed
-    const rnd = () => {
-      state |= 0
-      state = (state + 0x6d2b79f5) | 0
-      let t = Math.imul(state ^ (state >>> 15), 1 | state)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
-    const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)]
-    const ref = (from: string): string => {
-      const d = pick([...DOCS, 'openapi.json', ''])
-      const n = pick(NAMES)
-      let doc = d
-      if (from.startsWith('sub/') && '' !== d && 'openapi.json' !== d) doc = d.startsWith('sub/') ? d.slice(4) : '../' + d
-      if (from.startsWith('sub/') && 'openapi.json' === d) doc = '../openapi.json'
-      const inner =
-        'openapi.json' === d || '' === d
-          ? pick(['#/components/schemas/' + n, '#/paths/~1p/get', '#/x-d/' + n])
-          : pick(['#/' + n, '#/' + n + '/properties/q', ''])
-      return doc + inner
-    }
-    const schema = (from: string, depth: number): any => {
-      if (rnd() < 0.35 || 2 < depth) return { $ref: ref(from) }
-      const s: any = { type: 'object', properties: { q: schema(from, depth + 1) } }
-      if (rnd() < 0.2) s.properties.r = { $ref: ref(from) }
-      if (rnd() < 0.1) s.$id = pick(['https://e.org/' + pick(NAMES), pick(NAMES) + '.s'])
-      if (rnd() < 0.1) s.$anchor = pick(NAMES)
-      if (rnd() < 0.1) s.discriminator = { propertyName: 'k', mapping: { m: ref(from) } }
-      return s
-    }
-    const pathItem = (from: string): any => {
-      const p: any = { get: { responses: { 200: { description: 'x', content: { 'a/b': { schema: schema(from, 0) } } } } } }
-      if (rnd() < 0.3) {
-        const named =
-          rnd() < 0.5
-            ? { $ref: 'openapi.json' === from ? '#/paths/~1p' : pick(DOCS.map(() => '#/' + pick(NAMES))) }
-            : { $ref: ref(from).split('#')[0] + '#/' + pick(NAMES), summary: 's' }
-        p.post = { callbacks: { cb: { '{$url}': named } }, responses: { 200: { description: 'y' } } }
-      }
-      return p
-    }
-    return () => {
-      const version = pick(['3.0.3', '3.1.0'])
-      const entry: any = {
-        openapi: version,
-        info,
-        paths: {
-          '/p': pathItem('openapi.json'),
-          '/q': { $ref: ref('openapi.json').split('#')[0] + '#/' + pick(NAMES), ...(rnd() < 0.3 ? { summary: 'o' } : {}) },
-        },
-        components: { schemas: {} },
-        'x-d': {},
-      }
-      for (const n of NAMES.slice(0, 3)) if (rnd() < 0.5) entry.components.schemas[n] = schema('openapi.json', 0)
-      const documents: Record<string, any> = {}
-      for (const d of DOCS) {
-        const doc: any = {}
-        for (const n of NAMES) doc[n] = rnd() < 0.6 ? schema(d, 0) : pathItem(d)
-        documents[d] = doc
-      }
-      return { entry, documents }
-    }
-  }
-
   test('the bundle resolves to what the documents resolve to', async () => {
-    await held(sets(1), 1, 600, {})
+    await held(reviewSets(1), 1, 600, {})
   })
 
   test("and under slots: 'all'", async () => {
-    await held(sets(2), 2, 300, { slots: 'all' })
+    await held(reviewSets(2), 2, 300, { slots: 'all' })
   })
 })
 
@@ -898,95 +742,11 @@ describe('bundle, on sets with what the generators before never wrote', () => {
   // landed on plain JSON written among the schemas, a part that a
   // reference had typed left where no reference types it, and under
   // `slots: 'all'` content with no type written where it gained one.
-  const DOCS = ['a.json', 'sub/b.json', 'c.json', 'd.json']
-  const NAMES = ['X', 'Y', 'Z', 'pet', 'A']
-  const TAILS = ['', '', '/properties/q', '/default', '/example', '/properties/q/default', '/default/k', '/example/k']
-  const sets = (seed: number) => {
-    let state = seed
-    const rnd = () => {
-      state |= 0
-      state = (state + 0x6d2b79f5) | 0
-      let t = Math.imul(state ^ (state >>> 15), 1 | state)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
-    const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)]
-    const ref = (from: string): string => {
-      const d = pick([...DOCS, 'openapi.json', ''])
-      const n = pick(NAMES)
-      let doc = d
-      if (from.startsWith('sub/') && '' !== d && 'openapi.json' !== d) doc = d.startsWith('sub/') ? d.slice(4) : '../' + d
-      if (from.startsWith('sub/') && 'openapi.json' === d) doc = '../openapi.json'
-      const described = 'openapi.json' === d || 'd.json' === d || ('' === d && ('openapi.json' === from || 'd.json' === from))
-      const inner = described
-        ? pick(['#/components/schemas/' + n + pick(TAILS), '#/components/schemas/' + n, '#/paths/~1p/get', '#/x-d/' + n])
-        : pick(['#/' + n + pick(TAILS), '#/' + n, ''])
-      return doc + inner
-    }
-    const plain = (from: string, depth: number): any =>
-      pick([
-        { $ref: ref(from), note: 1 },
-        { k: { $ref: ref(from) } },
-        { k: schema(from, depth + 2) },
-        { note: 'n', discriminator: { propertyName: 'k', mapping: { m: ref(from) } } },
-      ])
-    const schema = (from: string, depth: number): any => {
-      if (rnd() < 0.35 || 2 < depth) return { $ref: ref(from) }
-      const s: any = { type: 'object', properties: { q: schema(from, depth + 1) } }
-      if (rnd() < 0.2) s.properties.r = { $ref: ref(from) }
-      if (rnd() < 0.1) s.$id = pick(['https://e.org/' + pick(NAMES), pick(NAMES) + '.s'])
-      if (rnd() < 0.1) s.$anchor = pick(NAMES)
-      if (rnd() < 0.1) s.discriminator = { propertyName: 'k', mapping: { m: ref(from) } }
-      if (rnd() < 0.2) s.default = plain(from, depth)
-      if (rnd() < 0.15) s.example = plain(from, depth)
-      return s
-    }
-    const pathItem = (from: string): any => {
-      const answer = () => (rnd() < 0.15 ? { $ref: ref(from) } : { description: 'x', content: { 'a/b': { schema: schema(from, 0) } } })
-      const p: any = { get: rnd() < 0.15 ? { $ref: ref(from).split('#')[0] + '#/' + pick(NAMES) } : { responses: { 200: answer() } } }
-      if (rnd() < 0.3) {
-        const named =
-          rnd() < 0.5
-            ? { $ref: 'openapi.json' === from ? '#/paths/~1p' : pick(DOCS.map(() => '#/' + pick(NAMES))) }
-            : { $ref: ref(from).split('#')[0] + '#/' + pick(NAMES), summary: 's' }
-        p.post = { callbacks: { cb: { '{$url}': named } }, responses: { 200: { description: 'y' } } }
-      }
-      return p
-    }
-    return () => {
-      const version = pick(['3.0.3', '3.1.0'])
-      const entry: any = {
-        openapi: version,
-        info,
-        paths: {
-          '/p': pathItem('openapi.json'),
-          '/q': { $ref: ref('openapi.json').split('#')[0] + '#/' + pick(NAMES), ...(rnd() < 0.3 ? { summary: 'o' } : {}) },
-        },
-        components: { schemas: {} },
-        'x-d': rnd() < 0.3 ? { $ref: ref('openapi.json') } : {},
-      }
-      for (const n of NAMES.slice(0, 3)) if (rnd() < 0.5) entry.components.schemas[n] = schema('openapi.json', 0)
-      const documents: Record<string, any> = {}
-      for (const d of DOCS) {
-        if ('d.json' === d) {
-          const doc: any = { openapi: pick(['3.0.3', '3.1.0']), info: { title: 'd', version: '1' }, paths: { '/p': pathItem(d) }, components: { schemas: {} } }
-          for (const n of NAMES) if (rnd() < 0.7) doc.components.schemas[n] = schema(d, 0)
-          documents[d] = doc
-          continue
-        }
-        const doc: any = {}
-        for (const n of NAMES) doc[n] = rnd() < 0.6 ? schema(d, 0) : pathItem(d)
-        documents[d] = doc
-      }
-      return { entry, documents }
-    }
-  }
-
   test('the bundle resolves to what the documents resolve to', async () => {
-    await held(sets(1), 1, 600, {})
+    await held(widerSets(1), 1, 600, {})
   })
 
   test("and under slots: 'all'", async () => {
-    await held(sets(2), 2, 400, { slots: 'all' })
+    await held(widerSets(2), 2, 400, { slots: 'all' })
   })
 })
