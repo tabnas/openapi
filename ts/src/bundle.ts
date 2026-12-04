@@ -1973,27 +1973,17 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // it no type, what the bundle will.
       //
       // Where the bundle reads it as another thing than a document of
-      // another version did, a URL in one and data in the other, it is
-      // written as it was. A value the bundle reads as naming a schema or
+      // another version did, a mapping value or a URL in one and data in
+      // the other, it is written as it was. A value the bundle reads as naming a schema or
       // an operation, which the documents read as data, may name one in
-      // the bundle: the part it is in is listed. One the documents read
-      // so and the bundle does not is written to name what it named.
+      // the bundle: the part it is in is listed.
       const text = (v: string, k: string | number, space: Space, into: any): string => {
         if (undefined === loc) return v
         const as = undefined !== was ? destFrom(was, [k]) : destOf(k)
         if ((moved || loc.doc !== home) && across(loc)) {
           const now = leafOf(destFrom(bHere ?? ds, [k]))
-          const then = leafOf(as)
-          if (then !== now) {
+          if (leafOf(as) !== now) {
             if ('mapping' === now || 'locator:operation' === now) edges.push({ at, loc, never: true })
-            // One that only its own version reads as naming a schema or an
-            // operation is written to name what it named, and said to be
-            // read by no version of the bundle.
-            else if (('mapping' === then || 'locator:operation' === then) && undefined !== was && holds(was) === holds(bHere ?? ds)) {
-              const written = leaf(v, loc, k, space, down(at, k), into, as)
-              left.push({ at: pointerAt(down(at, k)), ref: v, why: 'version' })
-              return written
-            }
             return v
           }
         }

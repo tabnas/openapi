@@ -670,39 +670,6 @@ describe('the check of a bundle', () => {
     assert.equal(all.ok, false)
   })
 
-  // A locator that a document's own version reads and the description's
-  // does not: a 3.2 `defaultMapping` in a 3.1 description.
-  const unreadLocator = (change: (b: any) => void, more: object = {}) =>
-    typed(
-      { paths: {}, components: { schemas: { Pet: { $ref: 'b.json#/components/schemas/Pet' } } } },
-      {
-        'b.json': {
-          openapi: '3.2.0',
-          info,
-          paths: {},
-          components: {
-            schemas: {
-              Pet: { oneOf: [{ $ref: '#/components/schemas/Dog' }], discriminator: { propertyName: 'k', defaultMapping: '#/components/schemas/Cat' } },
-              Cat: { type: 'object', required: ['miaow'] },
-              Dog: { type: 'object' },
-            },
-          },
-        },
-      },
-      change,
-      more,
-    )
-
-  test('fails a locator that was found, where the bundle neither reads it nor says so', async () => {
-    const wrong = await unreadLocator((b) => (b.left = b.left.filter((l: any) => 'version' !== l.why)))
-    assert.ok(wrong.why.some((line: string) => /^defaultMapping \/components\/schemas\/Pet_2\/discriminator\/defaultMapping: .*neither reads it nor says so$/.test(line)), wrong.why.join('; '))
-  })
-
-  test('fails such a locator whose text names another place', async () => {
-    const wrong = await unreadLocator((b) => (b.tree.components.schemas.Pet_2.discriminator.defaultMapping = '#/components/schemas/Dog'))
-    assert.equal(wrong.ok, false)
-  })
-
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the

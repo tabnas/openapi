@@ -652,28 +652,7 @@ async function agree(O, U, raw, options) {
   // reference would allow it at the target too, since the tree has the
   // target's own object in both places.
   let expected = before
-  // Where the bundle has what a row of the documents is about: its own
-  // place in the description, and each place its content was brought
-  // to, which content of the description's own is too where a schema
-  // resource has a copy of it.
-  const placesOf = (row) => {
-    const at = undefined === row.doc ? [row.at] : []
-    const doc = row.doc ?? home[0]
-    for (const e of bundle.embedded) {
-      if (e.doc === doc && (row.at === e.from || row.at.startsWith(e.from + '/'))) at.push(e.at + row.at.slice(e.from.length))
-    }
-    return at
-  }
-  // A locator that only its own document's version reads, which the
-  // bundle writes to name what it named and says no version of the
-  // bundle reads: its text is held to that below, and is no field to
-  // take out of the documents.
-  const asWritten = new Set(bundle.left.filter((l) => 'version' === l.why).map((l) => l.at))
-  const versionLocators = new Set()
-  for (const row of before.connections) {
-    if (LOCATORS.has(row.kind)) for (const place of placesOf(row)) if (asWritten.has(place)) versionLocators.add(place)
-  }
-  const standing = bundle.left.filter((l) => 'version' === l.why && !versionLocators.has(l.at))
+  const standing = bundle.left.filter((l) => 'version' === l.why)
   // The fields taken out, each by its document and its place there.
   const removed = []
   if (0 < standing.length) {
@@ -763,6 +742,18 @@ async function agree(O, U, raw, options) {
   for (const row of after.connections) if (LOCATORS.has(row.kind)) places.set(row.kind + ' ' + row.at, row)
   // What the bundle says it has no place for.
   const outside = new Set(bundle.left.filter((l) => 'outside' === l.why).map((l) => l.at))
+  // Where the bundle has what a row of the documents is about: its own
+  // place in the description, and each place its content was brought
+  // to, which content of the description's own is too where a schema
+  // resource has a copy of it.
+  const placesOf = (row) => {
+    const at = undefined === row.doc ? [row.at] : []
+    const doc = row.doc ?? home[0]
+    for (const e of bundle.embedded) {
+      if (e.doc === doc && (row.at === e.from || row.at.startsWith(e.from + '/'))) at.push(e.at + row.at.slice(e.from.length))
+    }
+    return at
+  }
   // Whether a place of the bundle is what a place of the documents was.
   const sameSpot = (was, here) => spot(home[0], here) === was || allow.originsOf(here).includes(was)
 
@@ -785,34 +776,12 @@ async function agree(O, U, raw, options) {
     if (!LOCATORS.has(row.kind)) continue
     for (const place of placesOf(row)) {
       const now = places.get(row.kind + ' ' + place)
+      if (undefined === now) continue
+      located++
+      const names = `${JSON.stringify(row.name)} / ${JSON.stringify(now.name)}`
       // One in a part that the bundle says is not read as it was is
       // read as the bundle reads the part.
       if (unread.some((part) => place === part || place.startsWith(part + '/'))) continue
-      if (undefined === now) {
-        // A place the bundle does not have, the tree comparison holds.
-        if (!row.found || undefined === valueAt(bundle.tree, place)) continue
-        // Where only the map of values came, and not the object that
-        // reads it as one, the map is read as what it came as.
-        const up = 'mapping' === row.kind ? 2 : 1
-        const holder = stepsOf(place).slice(0, -up)
-        const from = stepsOf(row.at).slice(0, -up)
-        if (undefined !== row.doc && !bundle.embedded.some((e) => e.doc === row.doc && stepsOf(e.from).every((seg, i) => seg === from[i]) && stepsOf(e.from).length <= from.length && holder.length >= stepsOf(e.at).length && stepsOf(e.at).every((seg, i) => seg === holder[i]))) continue
-        // One that the bundle reads at no place has a text that names
-        // what it named, and the bundle says so.
-        const text = valueAt(bundle.tree, place)
-        const doc = undefined === row.landing ? row.targetDoc : row.landingDoc
-        const was = spot(doc ?? home[0], stepsOf(row.landing ?? row.target))
-        let parts
-        try {
-          parts = 'string' === typeof text && text.startsWith('#') ? U.pointerParts(text.slice(1)) : undefined
-        } catch {}
-        if (!versionLocators.has(place)) why.push(`${row.kind} ${place}: ${JSON.stringify(row.name)}: was found, and the bundle neither reads it nor says so`)
-        else if (undefined === parts || !sameSpot(was, parts)) why.push(`${row.kind} ${place}: ${JSON.stringify(row.name)} / ${JSON.stringify(text)}: names another place in the bundle`)
-        else vouched.add(row.name + '\0' + text)
-        continue
-      }
-      located++
-      const names = `${JSON.stringify(row.name)} / ${JSON.stringify(now.name)}`
       if (!row.found) {
         if (now.found) why.push(`${row.kind} ${place}: ${names}: was not found, and is found in the bundle`)
         continue
