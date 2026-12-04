@@ -505,11 +505,67 @@ async function agree(O, U, raw, options) {
     if ('string' === typeof doc) scan(doc, uri)
     else gather(doc, uri, new Set())
   }
-  // A reference that lands on such a part, or on one that leads to it,
-  // reads it as the bundle does: what it resolves to is said with it.
-  const readers = after.provenance.filter((p) => saidOf(p.at)?.has('type') === true).map((p) => p.at)
-  const allow = allowances(U, bundle, home, objects(loosely), partsOf([...unread, ...readers]), urls, vouched, passes, [...declared])
-  allow.unreadLeaves = leavesOf(unread)
+  // A reference that lands on such a part, or on what holds it, reads
+  // the part as the bundle does: the part is come to again at the
+  // reference's own place, where fields laid over it make a copy.
+  // One that lands inside such a part resolves to what the bundle reads
+  // there. And a reference or a mapping value in such a part, which the
+  // documents did not read as one landing there, gives what it lands on
+  // the type the bundle reads it with: that is read as the part is.
+  const { originsOf } = allowances(U, bundle, home, new Set(), new Set(), urls, vouched, passes, [...declared])
+  const originOf = (at) => [spot(home[0], stepsOf(at)), ...originsOf(stepsOf(at))]
+  const sitesWere = new Map()
+  for (const p of before.provenance) {
+    if (null == p.landing) continue
+    const lands = spot(p.landingDoc ?? p.targetDoc ?? p.doc ?? home[0], stepsOf(p.landing))
+    const key = spot(p.doc ?? home[0], stepsOf(p.at))
+    sitesWere.set(key, [...(sitesWere.get(key) ?? []), lands])
+  }
+  const readAlike = (at, landing) => {
+    const now = originOf(landing)
+    return originOf(at).some((o) => (sitesWere.get(o) ?? []).some((l) => now.includes(l)))
+  }
+  // One that names nothing in the bundle is read where its pointer is.
+  const pointed = (p) => {
+    if (null != p.landing) return p.landing
+    if ('string' !== typeof p.ref || !p.ref.startsWith('#/')) return undefined
+    try {
+      return decodeURIComponent(p.ref.slice(1))
+    } catch {
+      return undefined
+    }
+  }
+  const givers = [
+    ...after.provenance.filter((p) => undefined !== pointed(p)).map((p) => ({ at: p.at, landing: pointed(p), named: null == p.landing })),
+    ...after.connections
+      .filter((row) => ('mapping' === row.kind || 'defaultMapping' === row.kind) && row.found && 'string' === typeof (row.landing ?? row.target))
+      .map((row) => ({ at: row.at, landing: row.landing ?? row.target, mapping: true })),
+  ]
+  const reached = new Set(unread)
+  const parts = [...unread]
+  const seenParts = new Set(unread.map((at) => valueAt(after.tree, at)).filter(isObj))
+  for (let i = 0; i < parts.length && parts.length < 10000; i++) {
+    const part = parts[i]
+    // An object of the bundle's tree is come to once: around a loop of
+    // references the places are without end, and the object one.
+    const add = (at) => {
+      if (reached.has(at)) return
+      const v = valueAt(after.tree, at)
+      if (isObj(v)) {
+        if (seenParts.has(v)) return
+        seenParts.add(v)
+      }
+      reached.add(at)
+      parts.push(at)
+    }
+    for (const p of givers) {
+      if (!p.mapping && (part === p.landing || part.startsWith(p.landing + '/'))) add(p.at + part.slice(p.landing.length))
+      else if (!p.mapping && p.landing.startsWith(part + '/')) add(p.at)
+      if (!p.named && (p.at === part || p.at.startsWith(part + '/')) && !readAlike(p.at, p.landing)) add(p.landing)
+    }
+  }
+  const allow = allowances(U, bundle, home, objects(loosely), partsOf(parts), urls, vouched, passes, [...declared])
+  allow.unreadLeaves = leavesOf(parts)
   // The mapping maps of the bundle's resolved tree, each the object the
   // tree has there, with the names of its values. A reference may
   // resolve to one, and its values are then come to by another path, as
@@ -686,6 +742,9 @@ async function agree(O, U, raw, options) {
       if (undefined === now) continue
       located++
       const names = `${JSON.stringify(row.name)} / ${JSON.stringify(now.name)}`
+      // One in a part that the bundle says is not read as it was is
+      // read as the bundle reads the part.
+      if (unread.some((part) => place === part || place.startsWith(part + '/'))) continue
       if (!row.found) {
         if (now.found) why.push(`${row.kind} ${place}: ${names}: was not found, and is found in the bundle`)
         continue
@@ -722,6 +781,23 @@ async function agree(O, U, raw, options) {
   // documents. The trees still have to agree.
   const under = (at, part) => at === part || at.startsWith(part + '/')
   const touched = after.provenance.filter((p) => null != p.landing && unread.some((part) => under(p.at, part))).map((p) => p.landing)
+  // A mapping value there gives a type as a reference does. And what was
+  // given a type so is read by that type: a reference in it gives a
+  // type in turn.
+  for (const row of after.connections) {
+    if (('mapping' === row.kind || 'defaultMapping' === row.kind) && row.found && unread.some((part) => under(row.at, part))) {
+      const to = row.landing ?? row.target
+      if ('string' === typeof to) touched.push(to)
+    }
+  }
+  for (let grew = 0 < touched.length; grew && touched.length < 10000; ) {
+    grew = false
+    for (const p of after.provenance) {
+      if (null == p.landing || touched.includes(p.landing) || !touched.some((t) => under(p.at, t))) continue
+      touched.push(p.landing)
+      grew = true
+    }
+  }
   // So may one that lands in such a part, where the documents typed
   // what it lands on, or read on through it.
   // A reference to such a reference is read as that one is.
@@ -753,7 +829,7 @@ async function agree(O, U, raw, options) {
     if (undefined === said) {
       if (!byTouched(at)) why.push(`unresolved: ${at} names nothing in the bundle, and the bundle does not say so`)
     }
-    else if (inEntry(at) && !was.has(at) && !leaves(said) && !(said.has('loop') && cut.has(at)) && !byTouched(at)) {
+    else if (inEntry(at) && !was.has(at) && !leaves(said) && !(said.has('loop') && cut.has(at)) && !byTouched(at) && !unread.some((part) => under(at, part))) {
       why.push(`unresolved: ${at} names nothing in the bundle, and named something`)
     }
   }
