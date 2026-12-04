@@ -574,6 +574,46 @@ describe('the check of a bundle', () => {
     assert.ok(held.why.some((line: string) => /members \$dynamicRef,\$schema \/ \$schema,\$dynamicRef$/.test(line)), held.why.join('; '))
   })
 
+  // A `type` row excuses one part: its own content, where it is and where
+  // a reference that lands on it puts it. Each of these bundles is wrong
+  // outside that.
+  const typed = (rest: object, documents: object, change: (b: any) => void, more: object = {}) =>
+    agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          change(b)
+          return b
+        },
+      },
+      U,
+      description(rest),
+      { retrievalUri: HOME, documents, ...more },
+    )
+  const shape = (item: object) => ({ 'a.json': { Shape: { type: 'object', properties: { item } } } })
+  const pets = { Shape: { $ref: 'a.json#/Shape' }, Pet: { type: 'object', required: ['id'] }, Other: { properties: { pet: { $ref: '#/components/schemas/Pet' } } } }
+
+  test('fails a component that a reference in a listed part names', async () => {
+    const rest = { paths: { '/q': { $ref: 'a.json#/Shape/properties/item' } }, components: { schemas: pets } }
+    const documents = shape({ get: { responses: ok }, anyOf: [{ $ref: 'openapi.json#/components/schemas/Pet' }] })
+    const held = await typed(rest, documents, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.ok(held.bundle.left.some((l: any) => 'type' === l.why))
+    const wrong = await typed(rest, documents, (b) => (b.tree.components.schemas.Pet.type = 'string'))
+    assert.ok(wrong.why.some((line: string) => /^components\/schemas\/Pet\/type: /.test(line)), wrong.why.join('; '))
+  })
+
+  test('fails a component that a listed part that is a bare reference names', async () => {
+    const rest = { paths: { '/q': { $ref: 'a.json#/Shape/properties/item' } }, components: { schemas: pets } }
+    const documents = shape({ $ref: 'openapi.json#/components/schemas/Pet' })
+    const held = await typed(rest, documents, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.ok(held.bundle.left.some((l: any) => 'type' === l.why))
+    const wrong = await typed(rest, documents, (b) => (b.tree.components.schemas.Pet.type = 'string'))
+    assert.ok(wrong.why.some((line: string) => /^components\/schemas\/Pet\/type: /.test(line)), wrong.why.join('; '))
+  })
+
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the

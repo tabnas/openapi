@@ -425,40 +425,6 @@ async function agree(O, U, raw, options) {
   const loosely = new Set(after.provenance.filter((p) => 'cut' === p.status).map((p) => p.at))
   for (const u of after.unresolved) if (leaves(saidOf(u.at))) loosely.add(u.at)
   const objects = (places) => new Set([...places].map((at) => valueAt(after.tree, at)).filter(isObj))
-  // A part that is read as data, with what it holds: the objects that
-  // the resolved tree has where the bundle has the part's own, down to
-  // each reference in it, which is another thing's.
-  const partsOf = (places) => {
-    const out = new Set()
-    // An object may be come to first as what a reference in one part
-    // resolves to, and then as another part's own: it is gone into the
-    // second time.
-    const gone = new Set()
-    const walk = (doc, tree) => {
-      if (!isObj(tree)) return
-      out.add(tree)
-      if (!isObj(doc)) return
-      if (!Array.isArray(doc) && 'string' === typeof doc.$ref && 'string' !== typeof tree.$ref) return
-      if (gone.has(tree)) return
-      gone.add(tree)
-      for (const k of Object.keys(doc)) if (own(tree, k)) walk(doc[k], tree[k])
-    }
-    for (const at of places) walk(valueAt(bundle.tree, at), valueAt(after.tree, at))
-    return out
-  }
-  // Such a part that the bundle resolves to a value that is no map or
-  // list, by the map or list it is in and its name.
-  const leavesOf = (places) => {
-    const out = new Map()
-    for (const at of places) {
-      if (isObj(valueAt(after.tree, at)) || '' === at) continue
-      const holder = valueAt(after.tree, at.slice(0, at.lastIndexOf('/')))
-      if (!isObj(holder)) continue
-      const name = stepsOf(at).pop()
-      out.set(holder, (out.get(holder) ?? new Set()).add(name))
-    }
-    return out
-  }
   const urls = new Set([...before.urls, ...after.urls].map((u) => stepsOf(u.at).pop()))
   const vouched = new Set()
   const passes = new Map()
@@ -511,26 +477,11 @@ async function agree(O, U, raw, options) {
     if ('string' === typeof doc) scan(doc, uri)
     else gather(doc, uri, new Set(), uri, [])
   }
-  // A reference that lands on such a part, or on what holds it, reads
-  // the part as the bundle does: the part is come to again at the
-  // reference's own place, where fields laid over it make a copy.
-  // One that lands inside such a part resolves to what the bundle reads
-  // there. And a reference or a mapping value in such a part, which the
-  // documents did not read as one landing there, gives what it lands on
-  // the type the bundle reads it with: that is read as the part is.
+  // What one `type` row excuses: the part's own content, at its place
+  // and wherever a reference that lands on it, or on what holds it,
+  // puts that content. Not what a reference in the part names, which is
+  // another thing's.
   const { originsOf } = allowances(U, bundle, home, new Set(), new Set(), urls, vouched, passes, [...declared])
-  const originOf = (at) => [spot(home[0], stepsOf(at)), ...originsOf(stepsOf(at))]
-  const sitesWere = new Map()
-  for (const p of before.provenance) {
-    if (null == p.landing) continue
-    const lands = spot(p.landingDoc ?? p.targetDoc ?? p.doc ?? home[0], stepsOf(p.landing))
-    const key = spot(p.doc ?? home[0], stepsOf(p.at))
-    sitesWere.set(key, [...(sitesWere.get(key) ?? []), lands])
-  }
-  const readAlike = (at, landing) => {
-    const now = originOf(landing)
-    return originOf(at).some((o) => (sitesWere.get(o) ?? []).some((l) => now.includes(l)))
-  }
   // One that names nothing in the bundle is read where its pointer is.
   const pointed = (p) => {
     if (null != p.landing) return p.landing
@@ -541,37 +492,84 @@ async function agree(O, U, raw, options) {
       return undefined
     }
   }
-  const givers = [
-    ...after.provenance.filter((p) => undefined !== pointed(p)).map((p) => ({ at: p.at, landing: pointed(p), named: null == p.landing })),
-    ...after.connections
-      .filter((row) => ('mapping' === row.kind || 'defaultMapping' === row.kind) && row.found && 'string' === typeof (row.landing ?? row.target))
-      .map((row) => ({ at: row.at, landing: row.landing ?? row.target, mapping: true })),
-  ]
-  const reached = new Set(unread)
-  const parts = [...unread]
-  const seenParts = new Set(unread.map((at) => valueAt(after.tree, at)).filter(isObj))
+  const givers = after.provenance.filter((p) => undefined !== pointed(p)).map((p) => ({ at: p.at, landing: pointed(p) }))
+  // The places the part's content is come to: its own, each reference
+  // that lands on it or above it with what is below, and each that lands
+  // inside it. A place is come to once, by the map of the resolved tree
+  // that holds it and its name: around a loop of references the places
+  // are without end, and the places of the tree are not.
+  const reached = new Set()
+  const placeOf = (at) => {
+    if ('' === at) return after.tree
+    const holder = valueAt(after.tree, at.slice(0, at.lastIndexOf('/')))
+    return isObj(holder) ? holder : undefined
+  }
+  const met = new Map()
+  const first = (at) => {
+    const holder = placeOf(at)
+    // A place that the resolved tree does not have holds nothing.
+    if (undefined === holder) return false
+    const name = '' === at ? '' : stepsOf(at).pop()
+    let names = met.get(holder)
+    if (undefined === names) met.set(holder, (names = new Set()))
+    if (names.has(name)) return false
+    names.add(name)
+    return true
+  }
+  const parts = unread.filter(first)
+  for (const at of parts) reached.add(at)
   for (let i = 0; i < parts.length && parts.length < 10000; i++) {
     const part = parts[i]
-    // An object of the bundle's tree is come to once: around a loop of
-    // references the places are without end, and the object one.
     const add = (at) => {
       if (reached.has(at)) return
-      const v = valueAt(after.tree, at)
-      if (isObj(v)) {
-        if (seenParts.has(v)) return
-        seenParts.add(v)
-      }
       reached.add(at)
-      parts.push(at)
+      if (first(at)) parts.push(at)
     }
     for (const p of givers) {
-      if (!p.mapping && (part === p.landing || part.startsWith(p.landing + '/'))) add(p.at + part.slice(p.landing.length))
-      else if (!p.mapping && p.landing.startsWith(part + '/')) add(p.at)
-      if (!p.named && (p.at === part || p.at.startsWith(part + '/')) && !readAlike(p.at, p.landing)) add(p.landing)
+      if (part === p.landing || part.startsWith(p.landing + '/')) add(p.at + part.slice(p.landing.length))
+      else if (p.landing.startsWith(part + '/')) add(p.at)
     }
   }
-  const allow = allowances(U, bundle, home, objects(loosely), partsOf(parts), urls, vouched, passes, [...declared])
-  allow.unreadLeaves = leavesOf(parts)
+  // The objects that are the part's own, and nothing else's: what the
+  // resolved tree has where the bundle writes the part's content, down
+  // to each reference in it. And by the map that holds it and its name,
+  // each place where the content is come to otherwise: through a
+  // reference, whose fields of its own are still compared.
+  const listedParts = new Set(unread)
+  const ownObjects = new Set()
+  const byHolder = new Map()
+  const excuse = (holder, name, fields) => {
+    if (!isObj(holder)) return
+    let names = byHolder.get(holder)
+    if (undefined === names) byHolder.set(holder, (names = new Map()))
+    const had = names.get(name)
+    names.set(name, null === fields || null === had ? null : new Set([...(had ?? []), ...fields]))
+  }
+  const gone = new Set()
+  const walk = (doc, tree) => {
+    if (!isObj(doc) || !isObj(tree) || gone.has(tree)) return
+    gone.add(tree)
+    ownObjects.add(tree)
+    for (const k of Object.keys(doc)) {
+      if (!own(tree, k)) continue
+      if (isObj(doc[k]) && !Array.isArray(doc[k]) && 'string' === typeof doc[k].$ref) excuse(tree, k, null)
+      else walk(doc[k], tree[k])
+    }
+  }
+  for (const at of parts) {
+    const steps = stepsOf(at)
+    const holder = 0 === steps.length ? undefined : valueAt(after.tree, at.slice(0, at.lastIndexOf('/')))
+    const name = steps[steps.length - 1]
+    const node = valueAt(bundle.tree, at)
+    if (listedParts.has(at)) {
+      if (isObj(node) && !(!Array.isArray(node) && 'string' === typeof node.$ref)) walk(node, valueAt(after.tree, at))
+      else excuse(holder, name, null)
+      continue
+    }
+    excuse(holder, name, null)
+  }
+  const allow = allowances(U, bundle, home, objects(loosely), ownObjects, urls, vouched, passes, [...declared])
+  allow.unreadLeaves = byHolder
   // The mapping maps of the bundle's resolved tree, each the object the
   // tree has there, with the names of its values. A reference may
   // resolve to one, and its values are then come to by another path, as
