@@ -37,12 +37,13 @@ guide does not say. A session that hands over rewrites this page.
   `main` (e75adb0), finds this repository current.
 - **Nothing is published.** npm has no `@tabnas/openapi`, this
   repository has no tag, and its version sites say 0.1.0.
-- **apidef's branch is level with apidef 8.38.0**, at 3edaf0d, since
-  4 December 2026, and the apidef gate passes there. apidef's `main`
-  moved once more that evening, to b5b2b08, which is apidef 8.38.1: a
-  change to its `top` transform, and none to its parse stage.
-  voxgig/apidef#230 is not in conflict with it. Item 2 below says how
-  the branch is brought level.
+- **apidef's branch is level with apidef 8.38.1**, at b5b2b08, since
+  the evening of 4 December 2026, and the apidef gate passes there. It
+  was brought level twice that day: with 8.38.0, and with 8.38.1 once
+  apidef's `main` had moved again. One commit has reached that `main`
+  since, 982b579, which adds a patch file for the maintainer and no
+  code. The branch has not merged it, and voxgig/apidef#230 is not in
+  conflict with it.
 - **Of three repairs, two are merged and one is in hand.** The
   maintainer ruled for each on 4 December 2026: Decision 37 here, W14
   in tabnas/yaml, and two changes in admin. The last two merged that
@@ -97,7 +98,7 @@ that word to this session on 4 December 2026, with the instruction to
 merge `main` into the branch again whenever the pull request is in
 conflict.
 
-There have been thirteen merges so far. One that conflicts has done so
+There have been fourteen merges so far. One that conflicts has done so
 in one file each time but once: a source map that the build writes,
 `ts/dist-test/tsv.test.js.map`. The once was on 25 November, in
 `ts/src/parse.ts`, when apidef's `main` gained a step of its parse
@@ -223,7 +224,7 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 |---|---|---|
 | The suite, `npm test` in `ts/` | 4 December, on this pull request's tree | 1,741 tests and the 11 of the prose gate, all passing, on an install from the registry, which has `@tabnas/yaml` 0.5.34. The tree of tabnas/openapi#17 passed the same with the yaml grammar of tabnas/yaml#157 in its place |
 | The Go module, in `go/` | 4 December, on this pull request's tree | `go vet`, `go test ./...` and `gofmt -l` pass, and the C library's tests under the race detector. The library builds for the host, and admin's probe of the C ABI passes on it |
-| The apidef gate | 4 December, apidef c4a50f4 against 3edaf0d | 3,076 of 3,077 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
+| The apidef gate | 4 December, apidef 50a76ca against b5b2b08, with this repository's `main` at be39f0f | 3,085 of 3,086 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps and the documents run | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The bundle generators | 26 November, on T6's build | 500,000 sets, none failing: "Bundling" in `AGENTS.md` names the seeds |

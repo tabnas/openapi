@@ -1267,6 +1267,15 @@ what the code does.
   the C ABI passes, and the dry run of the stamp finds this repository
   current. It is what the review of tabnas/openapi#15 asked for. The
   other thirty components are the maintainer's rollout.
+- **apidef's branch is level with apidef 8.38.1**, since that evening.
+  apidef's `main` moved three commits, which are one pull request and
+  its release, to b5b2b08: it asks for only the scopes that the
+  client-credentials flow declares, in the `top` transform. Nothing of
+  the parse stage changes, no definition came with it, and nothing
+  conflicted. The merge is the branch's fourteenth. The gate passes at
+  apidef 50a76ca against b5b2b08, on this repository's `main` at
+  be39f0f: 3,085 of 3,086 tests, one skipped as on apidef's `main`,
+  and 123 of 123 definitions byte-identical.
 
 **Since acceptance**, as T5 was begun:
 
