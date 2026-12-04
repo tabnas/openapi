@@ -3,9 +3,11 @@
 Written on 4 December 2026 by the session at
 https://claude.ai/code/session_01U5hnDoZ2CRhGiY9rk6rRYF, so that a new
 session can continue the work. It describes the tree of the pull
-request that carries it, on `main` at 0b92869. The session before it,
-at https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, wrote the
-page this one replaces.
+request that carries it, on `main` at be39f0f: it was written for
+tabnas/openapi#17, and brought up to date the same day for the restamp
+of the C library. The session before it, at
+https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, wrote the page
+this one replaces.
 
 Read [`AGENTS.md`](../../AGENTS.md) first. It is the guide to this
 repository, and it loads by itself as `CLAUDE.md`. This page says only
@@ -23,20 +25,30 @@ guide does not say. A session that hands over rewrites this page.
   live.** The restamp merged on 2 December 2026, as tabnas/openapi#15
   and tabnas/admin#171. Seven of its workflow files were staged in
   `ci/workflows/`, since the session that wrote them could not push
-  `.github/workflows/`. This session's push of them was accepted, so
-  the pull request that carries this page promotes them. Each is
-  admin's text for this repository, byte for byte, the live
-  `release.yml` asks npm about `@tabnas/openapi`, and the dry run of
-  admin's `tasks/adopt-clib.sh` finds this repository current.
+  `.github/workflows/`. This session's push of them was accepted, and
+  they were promoted on 4 December 2026, as tabnas/openapi#17. Each is
+  admin's text for this repository, byte for byte, and the live
+  `release.yml` asks npm about `@tabnas/openapi`.
   [`ci/README.md`](../../ci/README.md) has the record.
+- **The C library is at admin's template v7**, by the pull request
+  that carries this page. Its build script says what it is building
+  when it starts, and how long it has been at it while a target
+  compiles. The dry run of admin's `tasks/adopt-clib.sh`, at admin's
+  `main` (e75adb0), finds this repository current.
 - **Nothing is published.** npm has no `@tabnas/openapi`, this
   repository has no tag, and its version sites say 0.1.0.
-- **apidef's branch is level with apidef's `main`** at 3edaf0d, which
-  is apidef 8.38.0, since 4 December 2026. The apidef gate passes
-  there, and voxgig/apidef#230 is not in conflict.
-- **Three repairs are in hand**, each by a ruling of the maintainer of
-  4 December 2026: Decision 37 here, W14 in tabnas/yaml, and two
-  changes in admin. Item 3 below says where each stands.
+- **apidef's branch is level with apidef 8.38.1**, at b5b2b08, since
+  the evening of 4 December 2026, and the apidef gate passes there. It
+  was brought level twice that day: with 8.38.0, and with 8.38.1 once
+  apidef's `main` had moved again. One commit has reached that `main`
+  since, 982b579, which adds a patch file for the maintainer and no
+  code. The branch has not merged it, and voxgig/apidef#230 is not in
+  conflict with it.
+- **Of three repairs, two are merged and one is in hand.** The
+  maintainer ruled for each on 4 December 2026: Decision 37 here, W14
+  in tabnas/yaml, and two changes in admin. The last two merged that
+  day, on the maintainer's word. Item 3 below says where each stands,
+  and what follows it.
 - **Porting is deferred** until the TypeScript version is finished, by
   the maintainer's direction. [`porting-brief.md`](porting-brief.md) is
   what a port is held to, with the default each option should have when
@@ -86,7 +98,7 @@ that word to this session on 4 December 2026, with the instruction to
 merge `main` into the branch again whenever the pull request is in
 conflict.
 
-There have been thirteen merges so far. One that conflicts has done so
+There have been fourteen merges so far. One that conflicts has done so
 in one file each time but once: a source map that the build writes,
 `ts/dist-test/tsv.test.js.map`. The once was on 25 November, in
 `ts/src/parse.ts`, when apidef's `main` gained a step of its parse
@@ -121,12 +133,16 @@ call to subscribe to voxgig/apidef#230 was refused each time it was
 made, before its push and after, so it read the pull request's checks
 by hand.
 
-### 3. The repairs in hand
+### 3. The three repairs
 
 The maintainer ruled on each on 4 December 2026, and this session began
-all three. Each is a pull request of its own. Where one of them is not
-open when this page is read, its work was not pushed, and it starts
-again from the ruling.
+all three. Each is a pull request of its own. Two merged that day, on
+the maintainer's word, after tabnas/openapi#17 and in this order:
+tabnas/yaml#157, then tabnas/admin#173. The order was for this
+repository's CI, which builds against the yaml repository's `main`.
+Decision 37 is being built. Where its pull request is not open when
+this page is read, its work was not pushed, and it starts again from
+the ruling.
 
 - **Decision 37, here.** A bundle of documents of more than one version
   does not keep its meaning where the two versions' object models read
@@ -138,34 +154,37 @@ again from the ruling.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
   after a `/* */` comment is misread. The ruling: repair it in the yaml
   repository, in every implementation there, with shared fixtures, as a
-  pull request there. That is tabnas/yaml#157, which is open. A release
-  of `@tabnas/yaml` waits on the maintainer's word. One thing was done
-  here ahead of the merge, since this repository's CI builds against
-  the yaml repository's `main`: `ts/test/hostile.test.ts` held a size
-  that followed the misreading, and holds a bound that both readings
-  meet. After a release, three things follow here: cases 9 and 10 of
-  `test/long/parse.json`, and that test, can hold what they count; the
-  gotcha in `AGENTS.md` and the paragraphs of the plan's section 2.3
-  are rewritten; and the peer floor moves to that release if a test
-  here comes to need the repaired reading, which
-  `tools/peer-floors.cjs` measures.
-- **Two changes in admin**, in one pull request there.
+  pull request there. That is tabnas/yaml#157, which merged on
+  4 December 2026, as 6db88af of that repository. No release has it: a
+  release of `@tabnas/yaml` waits on the maintainer's word. One thing
+  was done here ahead of the merge, in tabnas/openapi#17:
+  `ts/test/hostile.test.ts` held a size that followed the misreading,
+  and holds a bound that both readings meet. After a release, three
+  things follow here: cases 9 and 10 of `test/long/parse.json`, and
+  that test, can hold what they count; the gotcha in `AGENTS.md` and
+  the paragraphs of the plan's section 2.3 are rewritten; and the peer
+  floor moves to that release if a test here comes to need the
+  repaired reading, which `tools/peer-floors.cjs` measures.
+- **Two changes in admin**, in one pull request there, tabnas/admin#173,
+  which merged on 4 December 2026, as e75adb0 of admin.
   `check_ci_promotion` in admin's `scripts/verify.sh` read `ci/*.yml`
   only, so the seven files this repository staged in `ci/workflows/`
-  went unreported by it: it is to read both. And the C library's build
-  script prints nothing while a target compiles, so it is to print a
-  heartbeat, from `tasks/clib-template/build.sh.tmpl` at a new template
-  version. That means a restamp of `go/clib/` here, in a pull request
-  of its own once admin's has merged, and of every other component,
-  which is the maintainer's rollout. It is tabnas/admin#173, which is
-  open. The review thread on tabnas/openapi#15 that asked for the
-  heartbeat is answered and left open, and is resolved by the restamp.
+  went unreported by it: it reads both now. And the C library's build
+  script printed nothing while a target compiled: from
+  `tasks/clib-template/build.sh.tmpl` at template v7 it prints a status
+  line when it starts and at least every 20 seconds after. That means a
+  restamp of `go/clib/` in each of the 31 components that have one.
+  This repository's is the pull request that carries this page, and the
+  other thirty are the maintainer's rollout. The review thread on
+  tabnas/openapi#15 that asked for the status output is answered and
+  left open, and is resolved once this pull request has merged.
 
 ### 4. Decisions the maintainer has not taken
 
 The four the page before this one listed were taken on 4 December
 2026, and are the repairs above. The review of the yaml repair found
-two more, and neither blocks the release.
+two more, and neither blocks the release. Both were put to the
+maintainer that day, and neither is taken.
 
 - **Which engine moves, for a comment on a line of its own in JSON.**
   It is W15 of the plan: TypeScript and Rust read such a comment as
@@ -203,8 +222,9 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 
 | Gate | Last run | Result |
 |---|---|---|
-| The suite, `npm test` in `ts/` | 4 December, on this pull request's tree | 1,741 tests and the 11 of the prose gate, all passing, with `@tabnas/yaml` 0.5.34 and with the yaml grammar of tabnas/yaml#157 |
-| The apidef gate | 4 December, apidef c4a50f4 against 3edaf0d | 3,076 of 3,077 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
+| The suite, `npm test` in `ts/` | 4 December, on this pull request's tree | 1,741 tests and the 11 of the prose gate, all passing, on an install from the registry, which has `@tabnas/yaml` 0.5.34. The tree of tabnas/openapi#17 passed the same with the yaml grammar of tabnas/yaml#157 in its place |
+| The Go module, in `go/` | 4 December, on this pull request's tree | `go vet`, `go test ./...` and `gofmt -l` pass, and the C library's tests under the race detector. The library builds for the host, and admin's probe of the C ABI passes on it |
+| The apidef gate | 4 December, apidef 50a76ca against b5b2b08, with this repository's `main` at be39f0f | 3,085 of 3,086 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps and the documents run | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The bundle generators | 26 November, on T6's build | 500,000 sets, none failing: "Bundling" in `AGENTS.md` names the seeds |
@@ -212,9 +232,11 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 Nothing in `ts/src/` has changed since the T6 build but where the error
 messages are declared, and an instance holds the same messages and
 hints as before, byte for byte. So no gate but the suite and the apidef
-gate was run again for the restamp, or for the promotion. The repair of
-Decision 37 changes `bundle`, and runs the generators and the documents
-run again.
+gate was run again for the restamp of 2 December, or for the promotion.
+The restamp at template v7 changes `go/clib/` and the two workflows of
+the C library, and nothing that apidef loads: the suite and the Go
+checks ran for it. The repair of Decision 37 changes `bundle`, and runs
+the generators and the documents run again.
 
 ## Working with the maintainer
 
@@ -254,7 +276,9 @@ Facts about one machine, not about the repository. Check yours.
   `tasks/clib-rollout.tsv`. With only some checked out, a folder with a
   directory for each other row, each holding a `.tabnas-kind` that
   reads `COMPONENT`, and a link named `openapi` to this checkout, stood
-  in for the fleet.
+  in for the fleet. admin's `tasks/clib-smoke.sh` takes the same
+  `--root`, and with `--no-build` probes the C ABI of a library that
+  `go/clib/build.sh` has already built.
 - admin's `make test` runs the suite of every repository in the folder
   around it, and rewrote a lockfile of one of them in the minute it ran
   in an earlier session: it is not admin's own test. admin's own tools

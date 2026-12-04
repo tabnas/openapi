@@ -2,7 +2,7 @@
 
 //go:build !cgo
 
-// tabnas-clib-template: v6
+// tabnas-clib-template: v7
 //
 // tabnas_c.go carries this package's main(), but importing "C" gives it
 // an implicit cgo build constraint — so a CGO_ENABLED=0 `go build ./...`

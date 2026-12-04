@@ -1,6 +1,6 @@
 # libtabnasopenapi — the openapi parser as a C ABI
 
-<!-- tabnas-clib-template: v6 — stamped by admin tasks/adopt-clib.sh;
+<!-- tabnas-clib-template: v7 — stamped by admin tasks/adopt-clib.sh;
      edit the template and re-stamp, not this file. -->
 
 The openapi format parser as a C shared library, so languages with no
@@ -16,11 +16,17 @@ be statically linked into one binary; load them dynamically.
 ZIG=/path/to/zig ./build.sh all
 ```
 
+While a target builds, `build.sh` prints a status line on stderr at least
+every 20 seconds (`CLIB_HEARTBEAT` sets the interval): the target, the
+seconds elapsed, and how many targets are done where it builds more than
+one. Stdout carries one `built <file>` line per target built and nothing
+else.
+
 ## The contract
 
 | Function | Returns |
 |---|---|
-| `tabnas_version()` | `{"ok":true,"lib":"libtabnasopenapi","format":"openapi","template":"v6"}` |
+| `tabnas_version()` | `{"ok":true,"lib":"libtabnasopenapi","format":"openapi","template":"v7"}` |
 | `tabnas_grammar(opts, len)` | `{"ok":true,"handle":N}` — opts reserved, pass `(NULL, 0)`, unless the format notes below define them |
 | `tabnas_parse(handle, src, len)` | `{"ok":true,"accept":true[,"value":…]}`, with `valueError` in place of `value` when the value is withheld (rule 2), or `{"ok":true,"accept":false,"error":{…}}` |
 | `tabnas_grammar_free(handle)` | — |
