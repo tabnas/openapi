@@ -329,7 +329,12 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
     kb = kb.filter((k) => own(a, k) || !more(k))
     ka = ka.filter((k) => own(b, k) || 'string' !== typeof a[k] || !allow.gone.has(k + '\0' + a[k]))
   }
-  if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) {
+  // A `$schema` that the bundle gave a schema is its first member, where
+  // one laid over it from beside a reference may have been the last.
+  const moved = (x, y) =>
+    0 < allow.dialects.size && x.length === y.length && x.includes('$schema') && y.includes('$schema') &&
+    x.filter((k) => '$schema' !== k).every((k, i, r) => k === y.filter((m) => '$schema' !== m)[i])
+  if ((ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) && !moved(ka, kb)) {
     why.push(`${path.join('/')}: members ${ka.join(',').slice(0, 100)} / ${kb.join(',').slice(0, 100)}`)
     return false
   }
