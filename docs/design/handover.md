@@ -55,8 +55,11 @@ twelve merges before it did. The merge also brings a change to apidef's
 `ts/package.json` and its lockfile, so its `node_modules` has to be
 installed again.
 
-This session unsubscribed from the pull request, so that the next one
-can subscribe: a pull request's events go to one session at a time.
+A pull request's events go to one session at a time, so this session
+unsubscribed from it, for the next one to subscribe. The unsubscribe
+warned that this session may still hold the events under another name
+for the repository. If the next session is told that another session
+holds them, ending this one frees them.
 The pull request's head is the branch above. A session whose own
 instructions name another branch needs the maintainer's word to push to
 this one.
