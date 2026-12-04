@@ -40,10 +40,29 @@ var goDivergent = []struct {
 	want              string // what Go gives, in the expected column's vocabulary
 	why               string
 }{
-	// None at present. yaml 0.5.33 repaired the two this list held: a
-	// second flow mapping at the start of a line, which Go read as an
-	// implicit list, and JSON text after a blank first line, which
-	// TypeScript refused.
+	// yaml 0.5.33 repaired the two this list first held: a second flow
+	// mapping at the start of a line, which Go read as an implicit list,
+	// and JSON text after a blank first line, which TypeScript refused.
+
+	// A comment on a line of its own inside a flow collection. Go's
+	// engine tries every matcher after the yaml matcher has stepped over
+	// the line break and declined, so the comment matcher reads the
+	// comment. The TypeScript and Rust engines ask only the matchers of
+	// the character the fetch began on, and the text matcher takes the
+	// comment with what follows it. The engine's own record has the
+	// split, for a ruling: DIVERGENCE.md here says where.
+	{
+		file:  "raw-json.tsv",
+		input: "{\n  // c\n  \"a\": 1\n}",
+		want:  `{"a":1}`,
+		why:   "Go's engine reads the comment",
+	},
+	{
+		file:  "raw-json.tsv",
+		input: "{\n  \"a\": [\n    /* c */\n    1,\n    2\n  ]\n}",
+		want:  `{"a":[1,2]}`,
+		why:   "Go's engine reads the comment",
+	},
 }
 
 // TestSpec runs every fixture in the spec directory. FindSpecDir walks up

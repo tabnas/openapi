@@ -341,6 +341,41 @@ comment: the text is refused. It is not repaired. It was found when
 two cases of `test/long/` were made to read deeper than a count, and
 they read as deep as they did.
 
+**W14, as its repair measured it.** The repair is tabnas/yaml#157,
+which the maintainer ruled for on 4 December 2026 and which no release
+has yet. The misreading is wider than the shape above. The comment
+need not run over a line break: `a: /* c */ [x, y]` gives a list of
+the one string `x, y]`. A bracket or a quote in a comment inside a
+flow collection is counted, so `k: [x, /* ] */ y]` gives the items `x`
+and `y]`. All of it has one cause, in each implementation of the yaml
+grammar: its scans did not know that the engine reads a comment there.
+
+**Found by that repair's review: W15.** Under the base reading a `//`
+or `/* */` comment is read in fewer places than JSON with comments has
+one. Measured through this package in the three implementations, on
+`@tabnas/yaml` 0.5.34 and on the repair, which changes none of it:
+
+| Where the comment is | Read as |
+|---|---|
+| After a comma, a colon, an opening brace, a quoted string or a collection's end, on that line | a comment, in all three |
+| On the first or the last line of a document | a comment, in all three |
+| Directly after a number or a literal, on its line or on the next: `"a": 1 // c` | part of a plain scalar, as YAML reads the line, in all three: the string `1 // c` |
+| On a line of its own between two block members | refused, as `unexpected`, in all three |
+| On a line of its own inside a map or a list of JSON, before a member or an item | text that joins what follows it, in TypeScript and Rust: `{`, `// c`, `"a": 1`, `}` gives the one member `// c "a"`. Go passes it over |
+| On a line of its own after a quoted value, before the closing brace | a member of its own with no value, in TypeScript and Rust. Go passes it over |
+
+The last two rows are the engine's, and nothing is refused in either.
+After the yaml matcher has stepped over the line break and declined,
+the TypeScript engine asks only the matchers it lists for the
+character the fetch began on, and the comment matcher is not among
+them. The Rust engine does the same on purpose, and Go's tries every
+matcher. The engine's own record of divergences has that split,
+deferred for a ruling on which implementation moves, and measured
+there with a test matcher: these rows are what it does to a document.
+[`DIVERGENCE.md`](../../DIVERGENCE.md) has this package's entry, and
+`test/spec/raw-json.tsv` its rows, with Go held to its own values. The
+other rows are the yaml grammar's reading of a line, and stand.
+
 **Found in T2b.** Four shapes were read, each wrongly, and are refused
 by that change. No document of the corpus has one. The first three are
 not YAML, and the reference parser refuses them as well. The fourth is
@@ -1188,7 +1223,15 @@ what the code does.
   - **W14 is repaired where it is**, in tabnas/yaml, in every
     implementation there and with shared fixtures. A release of that
     package waits on the maintainer's word, and this repository's
-    cases and notes follow it.
+    cases and notes follow it. The repair is tabnas/yaml#157, opened
+    the same day. Section 2.3 has what it measured, and W15, which its
+    review found. One test here held a size that followed the
+    misreading: `ts/test/hostile.test.ts` named 501 as the size at
+    which a hidden chain of aliases passes a budget of 500, and with
+    the repair one of its two texts gives 505. It holds what the count
+    guarantees under either reading, past the budget by ten at most,
+    so that this repository's suite passes before the repair merges
+    and after.
   - **Two changes in admin.** `check_ci_promotion` in its
     `scripts/verify.sh` read `ci/*.yml` only, so the seven files
     staged here in `ci/workflows/` went unreported by it, and it is to

@@ -136,14 +136,18 @@ again from the ruling.
   in `AGENTS.md` say what the gap is. A generator that writes such sets
   comes first, since no generator writes one today.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
-  after a `/*` comment that runs over a line break is misread. The
-  ruling: repair it in the yaml repository, in every implementation
-  there, with shared fixtures, as a pull request there. A release of
-  `@tabnas/yaml` waits on the maintainer's word. After one, three
-  things follow here: cases 9 and 10 of `test/long/parse.json` can hold
-  what they count, the gotcha in `AGENTS.md` and the paragraph of the
-  plan's section 2.3 are rewritten, and the peer floor moves to that
-  release if a test here comes to need the repaired reading, which
+  after a `/* */` comment is misread. The ruling: repair it in the yaml
+  repository, in every implementation there, with shared fixtures, as a
+  pull request there. That is tabnas/yaml#157, which is open. A release
+  of `@tabnas/yaml` waits on the maintainer's word. One thing was done
+  here ahead of the merge, since this repository's CI builds against
+  the yaml repository's `main`: `ts/test/hostile.test.ts` held a size
+  that followed the misreading, and holds a bound that both readings
+  meet. After a release, three things follow here: cases 9 and 10 of
+  `test/long/parse.json`, and that test, can hold what they count; the
+  gotcha in `AGENTS.md` and the paragraphs of the plan's section 2.3
+  are rewritten; and the peer floor moves to that release if a test
+  here comes to need the repaired reading, which
   `tools/peer-floors.cjs` measures.
 - **Two changes in admin**, in one pull request there.
   `check_ci_promotion` in admin's `scripts/verify.sh` read `ci/*.yml`
@@ -153,14 +157,33 @@ again from the ruling.
   heartbeat, from `tasks/clib-template/build.sh.tmpl` at a new template
   version. That means a restamp of `go/clib/` here, in a pull request
   of its own once admin's has merged, and of every other component,
-  which is the maintainer's rollout. The review thread on
-  tabnas/openapi#15 that asked for the heartbeat is answered and left
-  open, and is resolved by the restamp.
+  which is the maintainer's rollout. It is tabnas/admin#173, which is
+  open. The review thread on tabnas/openapi#15 that asked for the
+  heartbeat is answered and left open, and is resolved by the restamp.
 
 ### 4. Decisions the maintainer has not taken
 
-None is open here. The four the page before this one listed were taken
-on 4 December 2026, and are the repairs above.
+The four the page before this one listed were taken on 4 December
+2026, and are the repairs above. The review of the yaml repair found
+two more, and neither blocks the release.
+
+- **Which engine moves, for a comment on a line of its own in JSON.**
+  It is W15 of the plan: TypeScript and Rust read such a comment as
+  text and refuse nothing, and Go passes it over. The engine's own
+  record of divergences has the cause, deferred for a ruling, with two
+  courses. Go may choose its matchers by the first character as
+  TypeScript does, which is the fleet's default direction, and by
+  Rust's example gives Go the misreading as well. Or TypeScript asks
+  its table again once a matcher has moved the cursor, and Rust
+  follows, which gives all three Go's reading. The repair is the
+  engine's either way. [`DIVERGENCE.md`](../../DIVERGENCE.md) has what
+  it does to a description, and the rows that pin it here fail when
+  either course is taken.
+- **Whether the published pages say where a comment is read.** They
+  say that the base reading takes `//` and `/* */` for comments. They
+  do not say that it takes one in fewer places than JSON with comments
+  has one, which the table of W15 in the plan's section 2.3 lists. No
+  page was changed for it.
 
 ## The gates, and their last runs
 
@@ -180,7 +203,7 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 
 | Gate | Last run | Result |
 |---|---|---|
-| The suite, `npm test` in `ts/` | 4 December, on this pull request's tree | 1,736 tests and the 11 of the prose gate, all passing |
+| The suite, `npm test` in `ts/` | 4 December, on this pull request's tree | 1,741 tests and the 11 of the prose gate, all passing, with `@tabnas/yaml` 0.5.34 and with the yaml grammar of tabnas/yaml#157 |
 | The apidef gate | 4 December, apidef c4a50f4 against 3edaf0d | 3,076 of 3,077 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps and the documents run | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |

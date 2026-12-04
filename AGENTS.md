@@ -1350,13 +1350,35 @@ file. CI does the linked model with the siblings `ci.yml` names.
   tab of indentation is accepted. Where the yaml ports disagree with each
   other, `DIVERGENCE.md` has the measurement and each runtime's suite
   pins its own side (Go: `goDivergent` in `go/parity_test.go`).
-- **Under the base reading, a flow collection after a `/*` comment that
-  runs over a line break is misread** (W14 of the plan, found in T6 and
-  not repaired): `l0: /* a`, then `b */ [x, x, x]`, gives a list of the
-  one string `x, x, x]`. It is the yaml grammar's, and the TypeScript
-  reader's as measured. Cases 9 and 10 of `test/long/parse.json` have
-  such a comment, to hide an alias chain, and so they hold a count and
-  not what is counted.
+- **Under the base reading, a flow collection after a `/* */` comment
+  is misread** (W14 of the plan, found in T6): `a: /* c */ [x, y]`
+  gives a list of the one string `x, y]`, whether or not the comment
+  runs over a line break. So is one with a bracket in a comment inside
+  it: `k: [x, // ]`, then `y]`, gives the items `x` and `y]`. It is the
+  yaml grammar's, in each of its implementations. Its repair is
+  tabnas/yaml#157, which no release has yet. Cases 9 and 10 of
+  `test/long/parse.json` have such a comment, to hide an alias chain,
+  and so they hold a count and not what is counted.
+  `ts/test/hostile.test.ts` has the same two texts, and holds the size
+  a refusal names to a bound, since the size itself follows the
+  misreading. Both can hold more once the floor of the `@tabnas/yaml`
+  peer is a release with the repair.
+- **Under the base reading, a `//` or `/* */` comment is read in fewer
+  places than JSON with comments has one** (W15 of the plan). After a
+  comma, a colon, an opening brace, a quoted string or a collection's
+  end it is passed over, and so it is on the first or the last line of
+  a document. Directly after a number or a literal, on its line or on
+  the next, it is part of a plain scalar, as YAML reads the line:
+  `"a": 1 // c` gives the string `1 // c`. On a line of its own between
+  two block members it is refused, as `unexpected`. All of that is the
+  same in the three implementations. On a line of its own inside a map
+  or a list of JSON, before a member or an item or after a quoted
+  value, they part: TypeScript and Rust read it as text, so `{`,
+  `// c`, `"a": 1`, `}` gives the one member `// c "a"` with no error,
+  and Go passes it over. That part is the engine's, which has it on
+  record for a ruling.
+  [`DIVERGENCE.md`](DIVERGENCE.md) has the entry, `raw-json.tsv` the
+  rows, and `goDivergent` Go's side.
 - **Values JSON cannot carry are pinned in-language.** `.inf`, `-.inf`,
   `.nan`, `1e400` and lone surrogates differ across runtimes or vanish in
   the fixtures' JSON round trip, so each runtime's package tests assert
