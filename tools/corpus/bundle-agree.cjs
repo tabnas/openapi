@@ -339,7 +339,21 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
     return false
   }
   for (const k of ka) {
-    if (allow.unreadLeaves?.get(b)?.has(k) === true) continue
+    // A place a listed part's content is come to: a reference that
+    // reads the part there still has its own fields.
+    const fields = allow.unreadLeaves?.get(b)?.get(k)
+    if (null === fields) continue
+    if (undefined !== fields) {
+      for (const f of fields) {
+        const inA = isObj(a[k]) && own(a[k], f)
+        if (inA !== (isObj(b[k]) && own(b[k], f))) {
+          why.push(`${[...path, k].join('/')}: ${f} is ${inA ? 'gone' : 'added'}`)
+          return false
+        }
+        if (inA && !same(a[k][f], b[k][f], [...path, k, f], allow, seen, why, b[k], from)) return false
+      }
+      continue
+    }
     if (!same(a[k], b[k], [...path, k], allow, seen, why, b, from)) return false
   }
   return true
@@ -480,7 +494,8 @@ async function agree(O, U, raw, options) {
   // What one `type` row excuses: the part's own content, at its place
   // and wherever a reference that lands on it, or on what holds it,
   // puts that content. Not what a reference in the part names, which is
-  // another thing's.
+  // another thing's, and not the fields a reference that lands on it
+  // lays over it, which are that reference's own.
   const { originsOf } = allowances(U, bundle, home, new Set(), new Set(), urls, vouched, passes, [...declared])
   // One that names nothing in the bundle is read where its pointer is.
   const pointed = (p) => {
@@ -530,6 +545,18 @@ async function agree(O, U, raw, options) {
       else if (p.landing.startsWith(part + '/')) add(p.at)
     }
   }
+  // A node of the documents, by its document and steps.
+  const docNode = (where) => {
+    const hash = where.indexOf('#')
+    const doc = hash < 0 ? where : where.slice(0, hash)
+    let node = doc === home[0] ? raw : texts.get(doc)
+    for (const seg of hash < 0 ? [] : JSON.parse(where.slice(hash + 1))) {
+      if (!isObj(node) || !own(node, seg)) return undefined
+      node = node[seg]
+    }
+    return node
+  }
+  const ownFields = (node) => (isObj(node) && !Array.isArray(node) && 'string' === typeof node.$ref ? Object.keys(node).filter((k) => '$ref' !== k) : [])
   // The objects that are the part's own, and nothing else's: what the
   // resolved tree has where the bundle writes the part's content, down
   // to each reference in it. And by the map that holds it and its name,
@@ -566,7 +593,11 @@ async function agree(O, U, raw, options) {
       else excuse(holder, name, null)
       continue
     }
-    excuse(holder, name, null)
+    // A reference that reads the part: its own fields, as the bundle
+    // writes them and as the documents did, are its own.
+    const fields = new Set(ownFields(node))
+    for (const o of [spot(home[0], steps), ...originsOf(steps)]) for (const k of ownFields(docNode(o))) fields.add(k)
+    excuse(holder, name, 0 === fields.size ? null : fields)
   }
   const allow = allowances(U, bundle, home, objects(loosely), ownObjects, urls, vouched, passes, [...declared])
   allow.unreadLeaves = byHolder

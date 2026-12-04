@@ -614,6 +614,39 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => /^components\/schemas\/Pet\/type: /.test(line)), wrong.why.join('; '))
   })
 
+  // A reference that reads a listed part has fields of its own.
+  const reader = (change: (b: any) => void) =>
+    typed(
+      {
+        paths: {
+          '/q': { $ref: 'a.json#/Shape/properties/item' },
+          '/z': { $ref: 'a.json#/Shape/properties/item', summary: 'mine', get: { responses: { 200: { description: 'z own' } } } },
+        },
+        components: { schemas: { Shape: { $ref: 'a.json#/Shape' } } },
+      },
+      shape({ get: { responses: ok } }),
+      change,
+    )
+
+  test('holds the fields of a reference that reads a listed part', async () => {
+    const held = await reader(() => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.ok(held.bundle.left.some((l: any) => 'type' === l.why))
+  })
+
+  for (const [name, change] of [
+    ['changed', (b: any) => (b.tree.paths['/z'].summary = 'changed')],
+    ['dropped', (b: any) => delete b.tree.paths['/z'].summary],
+    ['added', (b: any) => (b.tree.paths['/z'].delete = { responses: { 500: { description: 'added' } } })],
+    ['changed below', (b: any) => (b.tree.paths['/z'].get.responses['200'].description = 'changed')],
+  ] as [string, (b: any) => void][]) {
+    test(`fails a field of a reference that reads a listed part, ${name}`, async () => {
+      const wrong = await reader(change)
+      assert.equal(wrong.ok, false)
+      assert.ok(wrong.why.some((line: string) => line.startsWith('paths//z')), wrong.why.join('; '))
+    })
+  }
+
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the
