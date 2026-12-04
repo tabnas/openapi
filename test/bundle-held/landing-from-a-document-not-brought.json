@@ -1,0 +1,44 @@
+{
+  "note": "A schema resource of a 3.2 description names, from inside it, a place of the description outside it, which goes among the resource's `$defs`. A reference in a 3.0 document lands on that `$defs` map, and nothing in the description leads to that document, so the bundle never has it. A first build of the repair of `holder-a-reference-lands-on.json` counted that landing all the same, and put nothing in the map, where its own bundle, which has no such reference, did: the bundle was not its own bundle. Only a reference in the description, or in a document something there leads to, counts now. The fourth generator failed this set under seed 36 with `slots: 'all'`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": {
+              "anyOf": [
+                {
+                  "$defs": {},
+                  "then": {
+                    "$ref": "https://example.com/api/openapi.json#/components/schemas/N1/additionalProperties/not/prefixItems/1"
+                  },
+                  "$id": "https://e.org/I1"
+                }
+              ]
+            },
+            "N1": { "additionalProperties": { "not": { "prefixItems": [{}, {}] } } }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "components": {
+            "schemas": {
+              "N1": {
+                "contentSchema": {
+                  "unevaluatedProperties": { "$ref": "openapi.json#/components/schemas/N0/anyOf/0/$defs" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

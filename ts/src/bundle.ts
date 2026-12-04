@@ -804,12 +804,37 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // and the same names are given in both: the two are one resource to
     // whatever reads the bundle, and a fragment in one is read in either.
     const holders = new Map<string, Set<string> | null>()
+    // Only a reference the bundle may have counts: one in the description,
+    // or in a document that something there leads to. A bundle has none
+    // of the others, and its own bundle would not see them.
     let landedOn: Set<Loc> | undefined
     const isLandedOn = (loc: Loc): boolean => {
       if (undefined === landedOn) {
-        landedOn = new Set()
+        const ways = new Map<DocFacts, DocFacts[]>()
+        const way = (from: DocFacts, land: Landing): void => {
+          if (!land.found || undefined === land.doc || land.doc === from) return
+          ways.set(from, [...(ways.get(from) ?? []), land.doc])
+        }
         for (const site of index.sites) {
           spend()
+          way(site.loc.doc, index.landing(site))
+        }
+        for (const m of index.mappings) {
+          spend()
+          way(m.loc.doc, index.mappingLanding(m))
+        }
+        const reached = new Set<DocFacts>([home])
+        for (const queue = [home]; 0 < queue.length; ) {
+          for (const next of ways.get(queue.pop()!) ?? []) {
+            if (!reached.has(next)) {
+              reached.add(next)
+              queue.push(next)
+            }
+          }
+        }
+        landedOn = new Set()
+        for (const site of index.sites) {
+          if (!reached.has(site.loc.doc)) continue
           const land = index.landing(site)
           if (land.found && undefined !== land.loc) landedOn.add(land.loc)
         }
