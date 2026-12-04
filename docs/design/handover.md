@@ -152,8 +152,8 @@ the ruling.
   fourth generator that writes such sets and a fifth from a second
   independent review, and the plan's section 11, in its two blocks on
   Decision 37, says what each found and what holds it. A set of one
-  version is bundled as before the repair. What stands: about one set
-  in 6,000 of the fifth generator fails, as it does on the build
+  version is bundled as before the repair. What stands: 30 sets in
+  400,000 of the fifth generator fail, as they do on the build
   before the repair, and the check does not yet hold that a reference
   left as written names what it named.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection

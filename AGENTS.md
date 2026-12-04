@@ -1284,13 +1284,22 @@ a generator of its own. What it found, and what holds each now:
   `mapping-in-a-region-a-reference-typed.json`,
   `operation-ref-through-a-reference-left.json` and
   `reference-to-a-part-read-as-another-type.json`.
-- **What the fifth generator still finds stands**: about one set in
-  6,000 under new seeds, each failing on the build before Decision 37
-  too. A pointer read on through a reference that a 2.0 bundle writes
-  as an `allOf`; a `defaultMapping` that lands, through a reference in
+- **What the fifth generator still finds stands**: 30 sets in
+  400,000 on the final build, each failing on the build before
+  Decision 37 too. Among them: a pointer read on through a reference
+  that a 2.0 bundle writes as an `allOf`; a `defaultMapping` that lands, through a reference in
   data, on a member beside it that the bundle leaves out; and a
   pointer read on through a reference to a string, which the
   documents leave as written and the bundle resolves.
+- **The final runs**, on the build with every repair: each of the
+  five generators wrote 100,000 sets under seeds 43 and 44, the first
+  from 2,000,001 and 2,100,001, and the second to fifth 100,000 more
+  under seeds 45 and 46, `slots: 'all'` on the second of each pair:
+  1,800,000 sets. The first to fourth failed one, and the fifth 30.
+  Each of the 31 fails on the build before Decision 37 too; the one of
+  the fourth (seed 46, set 20809) has a bundle that is not its own
+  bundle, through a reference from inside a schema resource to the
+  description by a URI relative to the resource.
 
 
 `test/resolve/*.tsv` pins the resolver, with

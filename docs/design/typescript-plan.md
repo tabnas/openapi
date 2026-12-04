@@ -1135,9 +1135,9 @@ written the repair:
   the documents read the region by that type, and the bundle cannot,
   so the part is listed as `type`
   (`typed-by-a-document-not-reached.json`).
-- **What the fifth generator still finds**, about one set in 6,000
-  under new seeds, fails on the build before Decision 37 as well: a
-  pointer read on through a reference that a 2.0 bundle writes as an
+- **What the fifth generator still finds**, 30 sets in 400,000 of
+  the final runs, fails on the build before Decision 37 as well. Among
+  them: a pointer read on through a reference that a 2.0 bundle writes as an
   `allOf`, a `defaultMapping` that lands through a reference in data
   on a member beside it that the bundle leaves out, and a pointer read
   on through a reference to a string. They stand, and are not held,
@@ -1156,7 +1156,24 @@ written the repair:
   `mapping-in-a-region-a-reference-typed.json`,
   `operation-ref-through-a-reference-left.json` and
   `reference-to-a-part-read-as-another-type.json`.
-- **The final runs.** FINALRUNS
+- **The final runs**, on the build with those repairs, from a frozen
+  copy of it, four at a time. Each of the five generators wrote
+  100,000 sets under seeds 43 and 44, and the first from 2,000,001 and
+  2,100,001, `slots: 'all'` on the second of each pair; the first pass
+  of these seeds, on the build before the three repairs above, found
+  them. Then 100,000 more under seeds 45 and 46, not run before, for
+  the second to fifth. Of the 1,800,000 sets, the second to fourth and
+  the first failed none but one, and the fifth failed 30. Each of the
+  31 fails on the build before Decision 37 as well, by the check of
+  this branch, and none is held: they are the shapes the bullet above
+  names, and one set of the fourth (seed 46, set 20809) whose bundle
+  is not its own bundle, a reference from inside a schema resource to
+  the description by a URI relative to the resource. The second
+  refused 185 and 192 sets for a bound under seeds 43 and 45, the third
+  152 and 140, and the fourth and fifth one each. A `type` row is in
+  about a quarter to a third of the fourth's and the fifth's sets:
+  31,887, 24,488, 31,582 and 24,364 of the fourth's, and 29,182,
+  25,620, 29,216 and 25,833 of the fifth's.
 
 **Since acceptance**, as T6 was begun:
 

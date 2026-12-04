@@ -62,7 +62,7 @@ things the specification allows. The figures say how many of its
 descriptions are of 3.1 and of 3.2, and which features of YAML its
 documents use: some they do not use at all. What the corpus lacks is
 held by fixtures written from the specification's text, and by sets of
-documents that four generators write.
+documents that five generators write.
 
 ## The figures
 
@@ -269,13 +269,20 @@ packages named above.
   apidef's `main` that has its own parsing still. The gate also
   compares what the two commits make of 120 descriptions, and all 120
   results are the same, byte for byte.
-- **The generated sets** are behind claim 3, beside the corpus. Four
+- **The generated sets** are behind claim 3, beside the corpus. Five
   generators write sets of documents in shapes the corpus has few of:
   a pointer that is read on through a reference, two schemas with one
-  identifier, a reference that lands on plain JSON, and documents of
-  two versions that read a place differently. Each set is resolved and
-  written as one document, and the bundle is held to resolving to what
-  its documents resolve to, with what it lists in `left`. The suite
-  holds 3,300 sets on every run. Run for longer, under seeds they had
-  not had, the generators wrote 800,000 sets, 100,000 each way for
-  each, and no bundle failed.
+  identifier, a reference that lands on plain JSON, documents of two
+  versions that read a place differently, and schemas of several
+  dialects. Each set is resolved and written as one document, and the
+  bundle is held to resolving to what its documents resolve to, with
+  what it lists in `left`. The suite holds 4,300 sets on every run.
+  Run for longer, under seeds the suite does not use, the generators
+  wrote 1,800,000 sets: 100,000 each way for the first, and 200,000
+  each way for each of the other four. The first four generators
+  failed one set between them, and the fifth 30. The build from
+  before the repair for documents of two versions fails each of those
+  31 as well. A part that the
+  two versions read differently is listed as a `type` row, not
+  compared, and a quarter to a third of the sets of documents of two
+  versions list one.
