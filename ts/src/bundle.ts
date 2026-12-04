@@ -1537,7 +1537,26 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
 
       // It is named from inside a schema resource, and is plain content
       // outside it, which a fragment cannot reach from there: it is
-      // copied into the resource's own definitions.
+      // copied into the resource's own definitions. But for a text that
+      // names the description's own place by the description's URI,
+      // where it was written: the bundle has that place at that URI, and
+      // the bundle of the bundle reads the text as this one does, where
+      // the definitions may be hoped for here and not there.
+      if (
+        settled &&
+        undefined !== hl &&
+        hl.doc === home &&
+        land.doc === home &&
+        !isCut(hl, rest) &&
+        0 === (land.through?.length ?? 0) &&
+        normalizeUri(resolveUri(from.base, text)) === normalizeUri(home.uri + '#' + fragment(land.path!))
+      ) {
+        noteThrough(hl, rest)
+        if (undefined !== land.loc && undefined !== land.loc.region) {
+          landings.push({ at, to: pointer(pathOf(land.loc)), gives: givenBy(from, ds), loc: land.loc })
+        }
+        return { ref: text }
+      }
       const key = undefined !== space.res.rules && space.res.rules.refAlone ? 'definitions' : '$defs'
       // A value of plain JSON is named in the object above it that has a
       // type, as in the description's own space. That object is a schema,
