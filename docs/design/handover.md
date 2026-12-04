@@ -148,9 +148,14 @@ the ruling.
   does not keep its meaning where the two versions' object models read
   a place differently. The ruling: repair it now, by treating such a
   place as `bundle` treats a part that a reference typed, held to the
-  generators and to the documents run. The plan's row and "Bundling"
-  in `AGENTS.md` say what the gap is. A generator that writes such sets
-  comes first, since no generator writes one today.
+  generators and to the documents run. The repair is built, with a
+  fourth generator that writes such sets and a fifth from a second
+  independent review, and the plan's section 11, in its two blocks on
+  Decision 37, says what each found and what holds it. A set of one
+  version is bundled as before the repair. What stands: about one set
+  in 6,000 of the fifth generator fails, as it does on the build
+  before the repair, and the check does not yet hold that a reference
+  left as written names what it named.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
   after a `/* */` comment is misread. The ruling: repair it in the yaml
   repository, in every implementation there, with shared fixtures, as a
