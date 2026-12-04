@@ -799,10 +799,23 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // there, which a new map would take the place of: a value that is no
     // map, or a reference, which has the members of what it names. Or a
     // reference names the place and finds nothing, and would find the map.
+    // Or a reference lands on the map itself, which would then have more.
     // A resource that the bundle has in two places has a map in each,
     // and the same names are given in both: the two are one resource to
     // whatever reads the bundle, and a fragment in one is read in either.
     const holders = new Map<string, Set<string> | null>()
+    let landedOn: Set<Loc> | undefined
+    const isLandedOn = (loc: Loc): boolean => {
+      if (undefined === landedOn) {
+        landedOn = new Set()
+        for (const site of index.sites) {
+          spend()
+          const land = index.landing(site)
+          if (land.found && undefined !== land.loc) landedOn.add(land.loc)
+        }
+      }
+      return landedOn.has(loc)
+    }
     const holderOf = (space: Space, section: Path): Set<string> | null => {
       const key = pointer([...space.at, ...section])
       const had = holders.get(key)
@@ -829,6 +842,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           if (!isMap(v) || undefined !== loc?.site) return null
           node = v
         }
+        if (undefined !== loc && isLandedOn(loc)) return null
         return new Set(Object.keys(node))
       })()
       holders.set(key, names)
@@ -1228,6 +1242,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               seat = seated(above)
               if (undefined === seat) return { left: 'outside' }
             }
+            // Where the bundle reads the value otherwise, a reference that
+            // lands on it may give it a type that its own document has no
+            // state for, and read a reference in it.
+            if (!fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
             return { ref: '#' + fragment([...seat, ...pathOf(hl).slice(pathOf(above).length), ...rest]) }
           }
           const got = within(rootSpace, hl)

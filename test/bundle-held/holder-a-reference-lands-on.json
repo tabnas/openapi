@@ -1,0 +1,47 @@
+{
+  "note": "A response reference of a 3.2 description lands on the `$defs` of a schema resource in a 3.1 document, an empty map, with a `summary` beside it. A reference inside the resource names a schema of another document, which the bundle put among the resource's `$defs`. The map that the response reference lands on then had a member more, and the reference resolved to it. The bundle now puts nothing in a map that a reference lands on, and lists such a target as `outside`. The fourth generator failed this set under seed 31; it fails on the build before Decision 37 too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "paths": {
+          "/p": {
+            "additionalOperations": {
+              "r": {
+                "responses": {
+                  "default": { "$ref": "a.json#/paths/~1p/parameters/0/schema/$defs", "summary": "mine" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "info": {},
+          "paths": {
+            "/p": {
+              "parameters": [
+                {
+                  "schema": {
+                    "additionalProperties": { "$ref": "sub/b.json#/components/requestBodies/N0/content/r/schema" },
+                    "$defs": {},
+                    "$id": "I1.s"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.2.0",
+          "info": {},
+          "components": { "requestBodies": { "N0": { "content": { "r": { "schema": {} } } } } }
+        }
+      }
+    }
+  ]
+}

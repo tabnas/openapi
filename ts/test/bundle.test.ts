@@ -533,11 +533,11 @@ describe('the check of a bundle', () => {
     assert.deepEqual(newer['new.json'].components.responses.R, { $ref: '#/components/responses/S', description: 'mine' })
   })
 
-  // A reference may resolve to a map that the bundle writes in: a
-  // discriminator's mapping, whose values it writes again, and a schema
-  // resource's definitions, which it adds to. The check allows that where
-  // the tree has such a map, by whatever path it is come to, and nothing
-  // else there.
+  // A reference may resolve to a map that the bundle writes in, or to
+  // what holds one: a discriminator's mapping, whose values it writes
+  // again, and a schema resource's definitions, which it adds to where no
+  // reference lands on them. The check allows that where the tree has
+  // such a map, by whatever path it is come to, and nothing else there.
   const reaching = (change: (b: any) => void) =>
     agree(
       {
@@ -556,7 +556,7 @@ describe('the check of a bundle', () => {
           components: {
             schemas: {
               Animal: { discriminator: { propertyName: 'kind', mapping: { cat: 'a.json#/Cat' } } },
-              Defs: { $ref: 'b.json#/components/schemas/S/$defs' },
+              Defs: { $ref: 'b.json#/components/schemas/S' },
             },
             responses: { Map: { $ref: '#/components/schemas/Animal/discriminator/mapping' } },
             examples: { Over: { $ref: '#/components/schemas/Animal/discriminator/mapping', description: 'mine' } },
@@ -594,10 +594,10 @@ describe('the check of a bundle', () => {
     assert.equal(noted.ok, false)
     assert.ok(noted.why.some((line: string) => line.startsWith('x-note/cat: ')), noted.why.join('; '))
     // A member of the definitions that no `embedded` row gives is one
-    // more, by the reference to them too.
+    // more, by the reference to the resource too.
     const more = await reaching((b) => (b.tree.components.schemas.S.$defs.Extra = {}))
     assert.equal(more.ok, false)
-    assert.ok(more.why.some((line: string) => line.startsWith('components/schemas/Defs: members ')), more.why.join('; '))
+    assert.ok(more.why.some((line: string) => line.startsWith('components/schemas/Defs/$defs: members ')), more.why.join('; '))
   })
 
   test('checks a bundle that was written elsewhere, as it is given', async () => {
