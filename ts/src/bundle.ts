@@ -1055,7 +1055,16 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         const b = bOf(d)
         if ('data' !== b.state) return fits(land, d)
         const loose = all && 'unknown' === loc.known
-        return true === b.plain || null === gives || 'typed' === loc.known || !matters(land.node, !loose, loose)
+        if (true === b.plain || null === gives) return true
+        if ('typed' === loc.known) {
+          // The documents typed it by its own version's state of that type.
+          // The bundle types it by the description's, which may read a
+          // `$ref` in it as a reference where the other did not.
+          if ('schema' === gives || 'pathItem' === gives) return true
+          const ref = isMap(land.node) && 'string' === typeof land.node.$ref
+          return (ref ? 'ref' : 'object') === readingOf(loc.doc.mv, loc.state, land.node) || !matters(land.node)
+        }
+        return !matters(land.node, !loose, loose)
       }
       return true
     }
