@@ -290,6 +290,9 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
   // A reference the bundle leaves, and says so, may stand where the
   // documents have what it names, a string or a number among them.
   if (isObj(b) && 'string' === typeof b.$ref && allow.loose.has(b)) return true
+  // So may a part the bundle says is not read as it was, whatever the
+  // documents read there.
+  if (isObj(b) && allow.unread.has(b)) return true
   if ('string' === typeof a && 'string' === typeof b) {
     const mapped = allow.mappings.get(holder)?.has(path[path.length - 1]) === true
     if ((allow.rewrites(path) || mapped) && allow.explained(a, b)) return true
@@ -310,7 +313,6 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
   if (undefined === ways) met.set(b, (ways = new Set()))
   if (ways.has(way)) return true
   ways.add(way)
-  if (allow.unread.has(b)) return true
   if (Array.isArray(a) !== Array.isArray(b)) {
     why.push(path.join('/') + ': a list / a map')
     return false
@@ -331,7 +333,10 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
     why.push(`${path.join('/')}: members ${ka.join(',').slice(0, 100)} / ${kb.join(',').slice(0, 100)}`)
     return false
   }
-  for (const k of ka) if (!same(a[k], b[k], [...path, k], allow, seen, why, b, from)) return false
+  for (const k of ka) {
+    if (allow.unreadLeaves?.get(b)?.has(k) === true) continue
+    if (!same(a[k], b[k], [...path, k], allow, seen, why, b, from)) return false
+  }
   return true
 }
 
@@ -435,6 +440,19 @@ async function agree(O, U, raw, options) {
     for (const at of places) walk(valueAt(bundle.tree, at), valueAt(after.tree, at))
     return out
   }
+  // Such a part that the bundle resolves to a value that is no map or
+  // list, by the map or list it is in and its name.
+  const leavesOf = (places) => {
+    const out = new Map()
+    for (const at of places) {
+      if (isObj(valueAt(after.tree, at)) || '' === at) continue
+      const holder = valueAt(after.tree, at.slice(0, at.lastIndexOf('/')))
+      if (!isObj(holder)) continue
+      const name = stepsOf(at).pop()
+      out.set(holder, (out.get(holder) ?? new Set()).add(name))
+    }
+    return out
+  }
   const urls = new Set([...before.urls, ...after.urls].map((u) => stepsOf(u.at).pop()))
   const vouched = new Set()
   const passes = new Map()
@@ -482,6 +500,7 @@ async function agree(O, U, raw, options) {
     else gather(doc, uri, new Set())
   }
   const allow = allowances(U, bundle, home, objects(loosely), partsOf(unread), urls, vouched, passes, [...declared])
+  allow.unreadLeaves = leavesOf(unread)
   // The mapping maps of the bundle's resolved tree, each the object the
   // tree has there, with the names of its values. A reference may
   // resolve to one, and its values are then come to by another path, as
@@ -532,6 +551,8 @@ async function agree(O, U, raw, options) {
   // target's own object in both places.
   let expected = before
   const standing = bundle.left.filter((l) => 'version' === l.why)
+  // The fields taken out, each by its document and its place there.
+  const removed = []
   if (0 < standing.length) {
     const changed = new Map()
     const treeOf = (uri) => {
@@ -553,7 +574,9 @@ async function agree(O, U, raw, options) {
       const nearest = Math.max(...above.map(({ at }) => at.length))
       for (const { e, at } of above) {
         if (at.length !== nearest) continue
-        changed.set(e.doc, without(treeOf(e.doc), [...stepsOf(e.from), ...parts.slice(at.length)], field))
+        const where = [...stepsOf(e.from), ...parts.slice(at.length)]
+        changed.set(e.doc, without(treeOf(e.doc), where, field))
+        removed.push({ doc: e.doc, at: '/' + [...where, field].map((s) => String(s).replace(/~/g, '~0').replace(/\//g, '~1')).join('/') })
       }
     }
     const again = { ...rest, cycles: 'keep' }
@@ -564,6 +587,17 @@ async function agree(O, U, raw, options) {
     expected = loading
       ? await O.resolveAll(raw, { ...again, load: async (uri) => changed.get(uri) ?? texts.get(uri), maxDocuments, maxRounds })
       : O.resolve(raw, again)
+    // A reference that lands in such a field reads it as it was written,
+    // not in the place of the target's own: there the documents are as
+    // they were.
+    const into = (doc, at) => removed.some((r) => r.doc === doc && (at === r.at || at.startsWith(r.at + '/')))
+    for (const p of before.provenance) {
+      if (undefined !== p.doc || null == p.landing || !into(p.landingDoc ?? p.targetDoc ?? home[0], p.landing)) continue
+      const parts = stepsOf(p.at)
+      const name = parts.pop()
+      const holder = valueAt(expected.tree, 0 === parts.length ? '' : '/' + parts.map((s) => s.replace(/~/g, '~0').replace(/\//g, '~1')).join('/'))
+      if (isObj(holder) && undefined !== name) holder[name] = valueAt(before.tree, p.at)
+    }
   }
 
   // A locator is found where the bundle has it, if it was found, and
@@ -640,11 +674,45 @@ async function agree(O, U, raw, options) {
   // A reference to a loop of references was cut with it. The loop is a
   // reference left as written in the bundle, and so is one to it.
   const cut = new Set(before.provenance.filter((p) => 'cut' === p.status && undefined === p.doc).map((p) => p.at))
-  for (const at of was) if (!now.has(at)) why.push(`unresolved: ${at} named nothing, and names something in the bundle`)
+  // A reference that the bundle reads in a part that it says is not
+  // read as it was gives what it lands on a type, which the documents
+  // may not: a reference in that, or one read on through it, may name
+  // nothing or something in the bundle where it did the other in the
+  // documents. The trees still have to agree.
+  const under = (at, part) => at === part || at.startsWith(part + '/')
+  const touched = after.provenance.filter((p) => null != p.landing && unread.some((part) => under(p.at, part))).map((p) => p.landing)
+  // So may one that lands in such a part, where the documents typed
+  // what it lands on, or read on through it.
+  // A reference to such a reference is read as that one is.
+  const afterAt = new Map(after.provenance.map((p) => [p.at, p]))
+  const beforeAt = new Map(before.provenance.filter((p) => undefined === p.doc).map((p) => [p.at, p]))
+  const byTouched = (at) => {
+    const met = new Set()
+    for (let cur = at; null != cur && !met.has(cur); ) {
+      met.add(cur)
+      if (touched.some((t) => under(cur, t))) return true
+      const row = afterAt.get(cur) ?? beforeAt.get(cur)
+      if (undefined === row) return false
+      if ([row.target, ...(row.through ?? [])].some((t) => null != t && [...touched, ...unread].some((u) => under(t, u)))) return true
+      cur = row.target
+    }
+    return false
+  }
+  // A reference in a part that the bundle says is not read as it was
+  // may be no reference in the bundle, and one in a member that
+  // resolving the documents leaves out, beside a reference, reads
+  // nothing.
+  for (const at of was) {
+    if (now.has(at) || unread.some((part) => at === part || at.startsWith(part + '/'))) continue
+    if (undefined === valueAt(before.tree, at) || byTouched(at)) continue
+    why.push(`unresolved: ${at} named nothing, and names something in the bundle`)
+  }
   for (const at of now) {
     const said = saidOf(at)
-    if (undefined === said) why.push(`unresolved: ${at} names nothing in the bundle, and the bundle does not say so`)
-    else if (inEntry(at) && !was.has(at) && !leaves(said) && !(said.has('loop') && cut.has(at))) {
+    if (undefined === said) {
+      if (!byTouched(at)) why.push(`unresolved: ${at} names nothing in the bundle, and the bundle does not say so`)
+    }
+    else if (inEntry(at) && !was.has(at) && !leaves(said) && !(said.has('loop') && cut.has(at)) && !byTouched(at)) {
       why.push(`unresolved: ${at} names nothing in the bundle, and named something`)
     }
   }

@@ -375,7 +375,45 @@ const placeOf = (v: ModelVersion, type: string | null): string => {
   return found
 }
 
-const versionSets = (seed: number) => {
+const DIALECTS = [
+  'http://json-schema.org/draft-04/schema#',
+  'http://json-schema.org/draft-07/schema#',
+  'https://json-schema.org/draft/2019-09/schema',
+  'https://json-schema.org/draft/2020-12/schema',
+  'https://spec.openapis.org/oas/3.1/dialect/base',
+]
+// What the fifth generator writes beside a schema's `$ref`, one member
+// at a time.
+const SIBLINGS: Record<string, () => any> = {
+  type: () => 'string',
+  properties: () => ({ q: { type: 'integer' } }),
+  items: () => ({ type: 'number' }),
+  allOf: () => [{ type: 'object' }],
+  $defs: () => ({ D: { type: 'boolean' } }),
+  definitions: () => ({ D: { type: 'boolean' } }),
+  prefixItems: () => [{ type: 'string' }],
+  required: () => ['q'],
+  const: () => 'c',
+  $schema: () => '',
+  'x-e': () => ({ $ref: '#/nowhere' }),
+  not: () => ({ type: 'null' }),
+  if: () => ({ type: 'string' }),
+}
+
+const versionSets = (seed: number) => versionsOf(seed, false)
+
+// The fifth generator, which an independent review of Decision 37 wrote
+// as the fourth with more in it, and which found what the fourth could
+// not: members beside a schema's `$ref` that one dialect reads and
+// another does not, a `$schema` of each dialect a 3.1 schema may
+// declare, `$dynamicAnchor` and `$dynamicRef`, references in an
+// extension, pointers read on through a reference, and a document with
+// no version. To the review's generator it adds one shape the review
+// asked for: a reference inside a schema resource that lands on data in
+// an object that has a type, an `example`, in a document of any version.
+const fifthSets = (seed: number) => versionsOf(seed, true)
+
+const versionsOf = (seed: number, more: boolean) => {
   let state = seed
   const rnd = () => {
     state |= 0
@@ -387,6 +425,13 @@ const versionSets = (seed: number) => {
   const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)]
   const chance = (p: number) => rnd() < p
   const MAX = 4
+  let side = (seed ^ 0x5eed5) | 0
+  const extra = () => {
+    side = (side + 0x6d2b79f5) | 0
+    let t = Math.imul(side ^ (side >>> 15), 1 | side)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 
   return (): GeneratedSet => {
     // A place that a reference may land on, and what is written to be
@@ -396,12 +441,23 @@ const versionSets = (seed: number) => {
     const spots: Spot[] = []
     const holes: Hole[] = []
     const filled = new Set<any>()
+    // The fifth generator's: each reference, for a pointer read on
+    // through one, and each place of data in an object with a type.
+    const refspots: Spot[] = []
+    const dataspots: Spot[] = []
+    const toData: { doc: string; holder: any }[] = []
 
     const reference = (doc: string, want: string | null, path: (string | number)[]): any => {
       const out: any = { $ref: '' }
       holes.push({ doc, want, how: 'ref', holder: out, key: '$ref' })
       if (chance(0.2)) out[pick(['description', 'summary'])] = 'mine'
+      if (more && 'schema' === want && chance(0.35)) {
+        const sib = pick(Object.keys(SIBLINGS))
+        const dialect = pick(DIALECTS)
+        out[sib] = '$schema' === sib ? dialect : SIBLINGS[sib]()
+      }
       spots.push({ doc, path, type: want })
+      if (more) refspots.push({ doc, path, type: want })
       return out
     }
     const leaf = (): any => pick(['s', 'text', 1, true])
@@ -462,8 +518,33 @@ const versionSets = (seed: number) => {
         out[n] = gen(doc, v, step(v, s, n), w, 'data' === t ? 'data' : step(w, t, n), [...path, n], depth + 1)
       }
       if ('schema' === x.kind) {
-        if (chance(0.08)) out[pick(['$id', 'id'])] = pick(['https://e.org/I' + Math.floor(rnd() * 3), 'I' + Math.floor(rnd() * 3) + '.s', '#I'])
+        const id = chance(0.08)
+        if (id) out[pick(['$id', 'id'])] = pick(['https://e.org/I' + Math.floor(rnd() * 3), 'I' + Math.floor(rnd() * 3) + '.s', '#I'])
         if (chance(0.08)) out.$anchor = 'an' + Math.floor(rnd() * 3)
+        if (more) {
+          if (chance(0.15)) out.$schema = pick(DIALECTS)
+          if (chance(0.05)) out.$dynamicAnchor = 'dy'
+          if (chance(0.05)) out.$dynamicRef = '#dy'
+          if (chance(0.1)) {
+            const e: any = { $ref: '' }
+            holes.push({ doc, want: null, how: 'ref', holder: e, key: '$ref' })
+            if (chance(0.5)) e.type = 'string'
+            out['x-e'] = e
+          }
+          // Data in an object with a type, which a reference may land on,
+          // and, inside a resource, a reference that names such data. They
+          // draw on a stream of their own, so that the review's seeds give
+          // the review's sets beside them.
+          if (extra() < 0.15 && !('example' in out)) {
+            out.example = { k: { note: 'n' } }
+            dataspots.push({ doc, path: [...path, 'example', 'k'], type: 'data' })
+          }
+          if (id && extra() < 0.5 && !('not' in out)) {
+            const r: any = { $ref: '' }
+            toData.push({ doc, holder: r })
+            out.not = r
+          }
+        }
       }
       return out
     }
@@ -498,6 +579,13 @@ const versionSets = (seed: number) => {
     const entry = document('openapi.json', description, description)
     const documents: Record<string, any> = { 'a.json': document('a.json', other, description) }
     if (chance(0.5)) documents['sub/b.json'] = document('sub/b.json', third, description)
+    if (more && chance(0.3)) {
+      const plain = document('c.json', pick(VERSIONS), description)
+      delete plain.openapi
+      delete plain.swagger
+      delete plain.info
+      documents['c.json'] = plain
+    }
     const names = ['openapi.json', ...Object.keys(documents)]
 
     // Each reference now names a place, from where it is written.
@@ -508,10 +596,22 @@ const versionSets = (seed: number) => {
       else {
         const fit = spots.filter((s) => s.type === h.want)
         const to = 0 < fit.length && chance(0.65) ? pick(fit) : pick(spots)
-        const fragment = '#' + U.pointer(to.path)
-        text = to.doc === h.doc && chance(0.8) ? fragment : (chance(0.2) ? BASE + to.doc : U.relativeTo(BASE + h.doc, BASE + to.doc)) + fragment
+        let path = to.path
+        let doc = to.doc
+        if (more && 0 < refspots.length && chance(0.15)) {
+          const r = pick(refspots)
+          path = [...r.path, pick(['properties', 'items', 'type', '0', 'q', 'description'])]
+          doc = r.doc
+        }
+        const fragment = '#' + U.pointer(path)
+        text = doc === h.doc && chance(0.8) ? fragment : (chance(0.2) ? BASE + doc : U.relativeTo(BASE + h.doc, BASE + doc)) + fragment
       }
       h.holder[h.key] = text
+    }
+    for (const h of toData) {
+      const to = 0 < dataspots.length && extra() < 0.8 ? dataspots[Math.floor(extra() * dataspots.length)] : spots[Math.floor(extra() * spots.length)]
+      const fragment = '#' + U.pointer(to.path)
+      h.holder.$ref = to.doc === h.doc && extra() < 0.5 ? fragment : U.relativeTo(BASE + h.doc, BASE + to.doc) + fragment
     }
     // A mapping value or an `operationRef` was written as a map of one
     // member, to be filled in: it is the member's value.
@@ -529,6 +629,6 @@ const versionSets = (seed: number) => {
   }
 }
 
-export { BASE, firstSet, reviewSets, widerSets, versionSets }
+export { BASE, firstSet, reviewSets, widerSets, versionSets, fifthSets }
 
 export type { GeneratedSet }

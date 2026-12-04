@@ -1,0 +1,168 @@
+{
+  "note": "A reference that expects an object, a callback, a parameter or a request body, lands on a list of another document, whose items are references that name nothing. The base wrote the list in the place of the reference, and the references in it then named nothing in the bundle without a row of `left` to say so. A list is no target for a reference that expects an object: the reference is left `outside`, or, where the list is part of a target with a type, the part is listed as `type`. Every set is the fifth generator's, cut down; the last is the review's `older-check-typed-by-unreached-doc-261` too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "swagger": "2.0",
+        "paths": {
+          "/p": {
+            "delete": {
+              "parameters": [
+                {
+                  "schema": {
+                    "$ref": "c.json#/components/pathItems/N1/trace/parameters"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "components": {
+            "pathItems": {
+              "N1": {
+                "trace": {
+                  "parameters": [
+                    {
+                      "$ref": "#/components/pathItems/N0/trace"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "callbacks": {
+            "N1": {
+              "$ref": "c.json#/components/pathItems/N1/put/parameters"
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "components": {
+            "pathItems": {
+              "N1": {
+                "put": {
+                  "parameters": [
+                    {
+                      "$ref": "a.json#/paths/~1p/parameters/0"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "callbacks": {
+            "N0": {
+              "$ref": "https://example.com/api/c.json#/definitions/N1/prefixItems"
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "definitions": {
+            "N1": {
+              "prefixItems": [
+                {
+                  "$ref": "#/definitions/N0/contains"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "callbacks": {
+            "N0": {
+              "$ref": "c.json#/components/schemas/N1/if/oneOf"
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "components": {
+            "schemas": {
+              "N1": {
+                "if": {
+                  "oneOf": [
+                    {
+                      "$ref": "sub/b.json#/components/headers/N0/schema/dependentSchemas/r"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N1": {
+              "prefixItems": [
+                {
+                  "$ref": "a.json#/components/callbacks/N1/r/additionalOperations/r/security"
+                }
+              ],
+              "$schema": "https://json-schema.org/draft/2019-09/schema"
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "query": {
+              "requestBody": {
+                "$ref": "#/components/schemas/N1/prefixItems"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "pathItems": {
+              "N1": {
+                "put": {
+                  "parameters": [
+                    {
+                      "$ref": "openapi.json#/paths/~1p/query/requestBody/0"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

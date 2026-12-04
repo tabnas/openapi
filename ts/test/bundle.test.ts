@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import * as O from '../dist/openapi'
 import * as U from '../dist/uri'
 import { bundle, bundleAll, parse, ResolveError } from '../dist/openapi'
-import { firstSet, reviewSets, widerSets, versionSets } from './bundle-sets'
+import { firstSet, reviewSets, widerSets, versionSets, fifthSets } from './bundle-sets'
 
 const ROOT = join(__dirname, '..', '..')
 const { agree, checkWritten } = require(join(ROOT, 'tools', 'corpus', 'bundle-agree.cjs'))
@@ -959,5 +959,21 @@ describe('bundle, on sets of documents of every version', () => {
 
   test("and under slots: 'all'", async () => {
     await held(versionSets(2), 2, 400, { slots: 'all' })
+  })
+})
+
+describe('bundle, on the fifth generator', () => {
+  // The sets of the fourth, with what an independent review wrote into
+  // them: a sibling of another dialect beside a schema's reference,
+  // `$schema`, `$dynamicAnchor` and `$dynamicRef` in a schema, a
+  // reference in a `not` and plain JSON in an `example` beside it, an
+  // extension that holds a schema, a document that declares no
+  // version, and pointers read on through references.
+  test('the bundle resolves to what the documents resolve to', async () => {
+    await held(fifthSets(1), 1, 600, {})
+  })
+
+  test("and under slots: 'all'", async () => {
+    await held(fifthSets(2), 2, 400, { slots: 'all' })
   })
 })

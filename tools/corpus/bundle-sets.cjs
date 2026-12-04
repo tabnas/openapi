@@ -17,6 +17,7 @@
 //
 //   node tools/corpus/bundle-sets.cjs --generator wider --seed 21 --count 100000
 //   node tools/corpus/bundle-sets.cjs --generator versions --seed 22 --count 100000 --slots all
+//   node tools/corpus/bundle-sets.cjs --generator fifth --seed 23 --count 100000
 //   node tools/corpus/bundle-sets.cjs --generator first --seed 200001 --count 100000
 //
 // `first` takes one set from each seed, from `--seed` on, and under
@@ -37,9 +38,9 @@ const seed = Number(valueOf('--seed'))
 const count = Number(valueOf('--count'))
 const slots = valueOf('--slots')
 const stop = argv.includes('--stop')
-const NAMES = { first: 'firstSet', review: 'reviewSets', wider: 'widerSets', versions: 'versionSets' }
+const NAMES = { first: 'firstSet', review: 'reviewSets', wider: 'widerSets', versions: 'versionSets', fifth: 'fifthSets' }
 if (!Object.prototype.hasOwnProperty.call(NAMES, generator) || !Number.isInteger(seed) || !Number.isInteger(count) || count < 1) {
-  console.error('usage: node tools/corpus/bundle-sets.cjs --generator first|review|wider|versions --seed <n> --count <n> [--slots all] [--stop]')
+  console.error('usage: node tools/corpus/bundle-sets.cjs --generator first|review|wider|versions|fifth --seed <n> --count <n> [--slots all] [--stop]')
   process.exit(2)
 }
 

@@ -1,0 +1,114 @@
+{
+  "note": "A schema of a 2.0 or 3.0 document has a `$schema`, or an identifier, which its own version does not read and a bundle of 3.1 or later does. In the bundle what is in the schema is read by that dialect, or against that base: a member that the documents read as a schema becomes data, or a reference names nothing. Such a schema is listed in `left` as `type`, and the bundle reads its members by the dialect that its `$schema` names. Both sets are the fifth generator's, cut down; the first passes on the base, and failed on an earlier build of this change.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "requestBodies": {
+            "N0": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "not": {
+                      "$ref": "a.json#/components/requestBodies/N0/content/r/schema",
+                      "definitions": {}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "N1": {
+              "content": {
+                "r": {
+                  "schema": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "parameters": {
+              "N1": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "$ref": "#/components/requestBodies/N0/content/r/schema/unevaluatedProperties"
+                    }
+                  }
+                }
+              }
+            },
+            "requestBodies": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "unevaluatedProperties": {
+                        "$ref": "openapi.json#/components/responses/N1/content/r/schema"
+                      },
+                      "$schema": "http://json-schema.org/draft-04/schema#"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "not": {
+                "$ref": "sub/b.json#/definitions/N0/else/anyOf/0"
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "servers": [
+              {}
+            ]
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "else": {
+                "anyOf": [
+                  {
+                    "$ref": "#/definitions/N0/else/$defs/r"
+                  }
+                ],
+                "$defs": {
+                  "r": {
+                    "items": {
+                      "$ref": "../openapi.json#/paths/~1p/servers/0"
+                    },
+                    "id": "https://e.org/I2",
+                    "$schema": "http://json-schema.org/draft-04/schema#"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

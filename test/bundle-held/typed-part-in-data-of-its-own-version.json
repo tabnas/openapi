@@ -1,0 +1,62 @@
+{
+  "note": "Under `slots: 'all'`, a response of a 3.2 description names a member of a 2.0 schema that 2.0 reads as data and 3.2 reads as a schema. The part is put among the responses, as in a set of one version, and the schema names it there by a reference, which both versions read. An earlier build of this change listed it as `type` and left the response's reference reading the schema. The set is the fifth generator's, cut down, and passes on the base.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "paths": {
+          "/p": {
+            "delete": {
+              "responses": {
+                "200": {
+                  "$ref": "a.json#/paths/~1p/parameters/1/schema/if",
+                  "summary": "mine"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "contentSchema": {
+                "if": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/paths/~1p/parameters/1/schema"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "parameters": [
+                {},
+                {
+                  "schema": {
+                    "contains": {
+                      "$ref": "#/definitions/N0/contentSchema",
+                      "type": "string"
+                    },
+                    "if": {
+                      "$ref": "#/paths/~1p/parameters/1/schema/contains"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

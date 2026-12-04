@@ -1,0 +1,195 @@
+{
+  "note": "A schema of a document of another version, or of another dialect, has a part that a reference of the description typed, and that part was written among the components, where the bundle reads it by the description's version. It then read a `$ref` that the documents read as data, or read none where they read one. Such a part is listed in `left` as `type`, or the reference is left `outside`. Every set is the fifth generator's, cut down.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "propertyNames": {
+                "$ref": "a.json#/definitions/N0/unevaluatedProperties"
+              },
+              "unevaluatedProperties": {
+                "items": {
+                  "additionalProperties": {
+                    "not": {
+                      "$ref": "a.json#/definitions/N0/example/k"
+                    }
+                  }
+                }
+              },
+              "$schema": "http://json-schema.org/draft-07/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "unevaluatedProperties": {
+                "not": {
+                  "$ref": "openapi.json#/components/schemas/N0/unevaluatedProperties"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "if": {
+                "anyOf": [
+                  {
+                    "$ref": "a.json#/components/schemas/N1"
+                  }
+                ]
+              },
+              "additionalProperties": {
+                "$defs": {
+                  "r": {
+                    "$ref": "#/components/schemas/N1/$defs/r/items/0"
+                  }
+                }
+              }
+            },
+            "N1": {
+              "$defs": {
+                "r": {
+                  "items": {
+                    "$ref": "#/components/schemas/N1/$defs/r/items"
+                  }
+                }
+              },
+              "$schema": "http://json-schema.org/draft-07/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "N1": {
+                "else": {
+                  "if": {
+                    "not": {
+                      "propertyNames": {
+                        "$ref": "openapi.json#/components/schemas/N1/$defs/r"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "callbacks": {
+            "N0": {
+              "$ref": "c.json#/definitions/N1"
+            }
+          },
+          "parameters": {
+            "N0": {
+              "schema": {
+                "patternProperties": {
+                  "r": {
+                    "else": {
+                      "$ref": "https://example.com/api/sub/b.json#/parameters/N0/schema/anyOf/1/properties"
+                    }
+                  }
+                },
+                "not": {
+                  "oneOf": [
+                    {
+                      "$ref": "c.json#/definitions/N0/else/unevaluatedItems/not"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "parameters": {
+            "N0": {
+              "schema": {
+                "anyOf": [
+                  {},
+                  {
+                    "$ref": "../c.json#/parameters/N1/content/r/schema"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "c.json": {
+          "definitions": {
+            "N0": {
+              "else": {
+                "unevaluatedItems": {
+                  "not": {
+                    "$ref": "#/parameters/N1/content"
+                  }
+                }
+              }
+            },
+            "N1": {
+              "not": {
+                "dependentSchemas": {
+                  "r": {
+                    "$ref": "openapi.json#/components/parameters/N0/schema/patternProperties/r/else"
+                  }
+                }
+              }
+            }
+          },
+          "parameters": {
+            "N1": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "$ref": "#/paths/~1p/trace/servers/0/variables",
+                    "properties": {}
+                  }
+                }
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "trace": {
+                "servers": [
+                  {
+                    "variables": {}
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

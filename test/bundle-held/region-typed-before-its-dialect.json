@@ -1,0 +1,126 @@
+{
+  "note": "Two references type two regions of a document that declares no version, one inside the other, and the outer one declares a dialect with `$schema`. The documents read a reference in the inner region, which was typed before the outer had a dialect of its own; in the bundle the two are one schema, read by the outer's dialect, where that member is data. A reference that the documents read, in a part that the bundle reads as data, is listed in `left` as `type`. Both sets are the fifth generator's, cut down.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "headers": {
+            "N0": {
+              "$ref": "#/components/parameters/N0"
+            }
+          },
+          "parameters": {
+            "N0": {
+              "schema": {
+                "$ref": "c.json#/components/schemas/N0/contains",
+                "const": "c"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "components": {
+            "mediaTypes": {
+              "N0": {
+                "itemSchema": {
+                  "unevaluatedProperties": {
+                    "then": {
+                      "unevaluatedProperties": {
+                        "$ref": "#/components/mediaTypes/N0/itemSchema"
+                      }
+                    },
+                    "$schema": "http://json-schema.org/draft-04/schema#"
+                  }
+                }
+              }
+            },
+            "schemas": {
+              "N0": {
+                "contains": {
+                  "else": {
+                    "additionalProperties": {
+                      "$ref": "#/components/mediaTypes/N0/itemSchema/unevaluatedProperties/then"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "requestBodies": {
+            "N0": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "then": {
+                      "$ref": "a.json#/components/headers/N0/schema/contentSchema/anyOf/1"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "schemas": {
+            "N1": {
+              "items": {
+                "$ref": "c.json#/components/schemas/N1/contentSchema/else"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "contentSchema": {
+                    "anyOf": [
+                      {},
+                      {
+                        "$ref": "c.json#/components/schemas/N1/contentSchema",
+                        "$schema": "https://json-schema.org/draft/2020-12/schema"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "responses": {
+              "N0": {}
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "schemas": {
+              "N1": {
+                "contentSchema": {
+                  "else": {
+                    "then": {
+                      "unevaluatedItems": {
+                        "$ref": "https://example.com/api/a.json#/components/responses/N0"
+                      }
+                    }
+                  },
+                  "$schema": "http://json-schema.org/draft-04/schema#"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
