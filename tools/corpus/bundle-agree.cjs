@@ -430,8 +430,9 @@ async function agree(O, U, raw, options) {
     // second time.
     const gone = new Set()
     const walk = (doc, tree) => {
-      if (!isObj(doc) || !isObj(tree)) return
+      if (!isObj(tree)) return
       out.add(tree)
+      if (!isObj(doc)) return
       if (!Array.isArray(doc) && 'string' === typeof doc.$ref && 'string' !== typeof tree.$ref) return
       if (gone.has(tree)) return
       gone.add(tree)
@@ -594,13 +595,45 @@ async function agree(O, U, raw, options) {
     // not in the place of the target's own: there the documents are as
     // they were.
     const into = (doc, at) => removed.some((r) => r.doc === doc && (at === r.at || at.startsWith(r.at + '/')))
+    // And so does a reference that lands on such a reference, which the
+    // chain rule leaves as that one is.
+    const siteKey = (doc, at) => (doc ?? home[0]) + '#' + at
+    const reading = new Set()
+    for (let grew = true; grew; ) {
+      grew = false
+      for (const p of before.provenance) {
+        if (null == p.landing || reading.has(siteKey(p.doc, p.at))) continue
+        const doc = p.landingDoc ?? p.targetDoc ?? p.doc ?? home[0]
+        if (into(doc, p.landing) || reading.has(siteKey(doc, p.landing))) reading.add(siteKey(p.doc, p.at)), (grew = true)
+      }
+    }
+    // One written in another document is where the documents' tree
+    // came to it, which no row names: it is found by walking the two
+    // trees together, as the reference left as written, with its text.
+    const elsewhere = new Set()
     for (const p of before.provenance) {
-      if (undefined !== p.doc || null == p.landing || !into(p.landingDoc ?? p.targetDoc ?? home[0], p.landing)) continue
+      if (null == p.landing || !reading.has(siteKey(p.doc, p.at))) continue
+      if (undefined !== p.doc) {
+        elsewhere.add(p.ref)
+        continue
+      }
       const parts = stepsOf(p.at)
       const name = parts.pop()
       const holder = valueAt(expected.tree, 0 === parts.length ? '' : '/' + parts.map((s) => s.replace(/~/g, '~0').replace(/\//g, '~1')).join('/'))
       if (isObj(holder) && undefined !== name) holder[name] = valueAt(before.tree, p.at)
     }
+    const walked = new Set()
+    const restore = (node, was) => {
+      if (!isObj(node) || !isObj(was) || walked.has(node)) return
+      walked.add(node)
+      for (const k of Object.keys(node)) {
+        if (!own(was, k)) continue
+        const v = node[k]
+        if (isObj(v) && !Array.isArray(v) && 'string' === typeof v.$ref && elsewhere.has(v.$ref) && !(isObj(was[k]) && was[k].$ref === v.$ref)) node[k] = was[k]
+        else restore(v, was[k])
+      }
+    }
+    if (0 < elsewhere.size) restore(expected.tree, before.tree)
   }
 
   // A locator is found where the bundle has it, if it was found, and
