@@ -316,6 +316,27 @@ describe('bundle, its bounds', () => {
   })
 })
 
+describe('bundle, the work it takes', () => {
+  // Which maps references land on is found once for each bundle, from
+  // the index, and each site, mapping value and document reached is a
+  // step. A review found it built again for each writing, with a list
+  // copied for each reference, which is the square of the references
+  // from one document to another.
+  test('takes the same steps for each reference more', () => {
+    const steps = (n: number) => {
+      const properties: Record<string, object> = {}
+      for (let i = 0; i < n; i++) properties['p' + i] = { $ref: 'a.json#/components/schemas/X' }
+      const raw = description({ components: { schemas: { Big: { type: 'object', properties } } } })
+      const documents = { 'a.json': { openapi: '3.1.0', info, components: { schemas: { X: { type: 'string' } } } } }
+      let count = 0
+      bundle(raw, { retrievalUri: HOME, documents, onCheck: (k: number) => ((count = k), true), checkEveryN: 1 })
+      return count
+    }
+    const counts = [100, 200, 400, 800].map(steps)
+    assert.deepEqual(counts, [820, 1620, 3220, 6420])
+  })
+})
+
 describe('bundle, what a review of it found', () => {
   const schemaAt = (ref: string) => ({
     get: { responses: { 200: { description: 'ok', content: { 'application/json': { schema: { $ref: ref } } } } } },

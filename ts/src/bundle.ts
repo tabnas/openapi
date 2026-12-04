@@ -720,6 +720,57 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // reads as a name hopes for one of that name there.
   const schemasAt = sectionOf('schema')
 
+  // The maps that a reference lands on, each with the references that
+  // do. Only a reference the bundle may have counts: one in the
+  // description, or in a document that something there leads to. A
+  // bundle has none of the others, and its own bundle would not see
+  // them. It depends on the index alone, so it is built once for every
+  // writing, in steps that are counted, each site and mapping value a
+  // step and each document reached one more.
+  let landedOn: Set<Loc> | undefined
+  const landedBy = new Map<Loc, Loc[]>()
+  const isLandedOn = (loc: Loc): boolean => {
+    if (undefined === landedOn) {
+      const ways = new Map<DocFacts, DocFacts[]>()
+      const way = (from: DocFacts, land: Landing): void => {
+        if (!land.found || undefined === land.doc || land.doc === from) return
+        const to = ways.get(from)
+        if (undefined === to) ways.set(from, [land.doc])
+        else to.push(land.doc)
+      }
+      for (const site of index.sites) {
+        spend()
+        way(site.loc.doc, index.landing(site))
+      }
+      for (const m of index.mappings) {
+        spend()
+        way(m.loc.doc, index.mappingLanding(m))
+      }
+      const reached = new Set<DocFacts>([home])
+      for (const queue = [home]; 0 < queue.length; ) {
+        spend()
+        for (const next of ways.get(queue.pop()!) ?? []) {
+          if (!reached.has(next)) {
+            reached.add(next)
+            queue.push(next)
+          }
+        }
+      }
+      landedOn = new Set()
+      for (const site of index.sites) {
+        spend()
+        if (!reached.has(site.loc.doc)) continue
+        const land = index.landing(site)
+        if (!land.found || undefined === land.loc) continue
+        landedOn.add(land.loc)
+        const by = landedBy.get(land.loc)
+        if (undefined === by) landedBy.set(land.loc, [site.loc])
+        else by.push(site.loc)
+      }
+    }
+    return landedOn.has(loc)
+  }
+
   // One writing of the bundle. `tops` is given for a second one: the
   // targets that were found to hold other targets, each with the type
   // it was brought in as, so that such a target is brought once and
@@ -804,50 +855,11 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // and the same names are given in both: the two are one resource to
     // whatever reads the bundle, and a fragment in one is read in either.
     const holders = new Map<string, Set<string> | null>()
-    // Only a reference the bundle may have counts: one in the description,
-    // or in a document that something there leads to. A bundle has none
-    // of the others, and its own bundle would not see them.
-    // A map that only references the bundle did not bring land on is
-    // spared, once a writing has shown it: see `settle`.
-    let landedOn: Set<Loc> | undefined
-    const landedBy = new Map<Loc, Loc[]>()
+    // Which references count is `isLandedOn`'s. A map that only
+    // references the bundle did not bring land on is spared, once a
+    // writing has shown it: see `settle`.
     const refused = new Set<Loc>()
     const visited = new Set<Loc>()
-    const isLandedOn = (loc: Loc): boolean => {
-      if (undefined === landedOn) {
-        const ways = new Map<DocFacts, DocFacts[]>()
-        const way = (from: DocFacts, land: Landing): void => {
-          if (!land.found || undefined === land.doc || land.doc === from) return
-          ways.set(from, [...(ways.get(from) ?? []), land.doc])
-        }
-        for (const site of index.sites) {
-          spend()
-          way(site.loc.doc, index.landing(site))
-        }
-        for (const m of index.mappings) {
-          spend()
-          way(m.loc.doc, index.mappingLanding(m))
-        }
-        const reached = new Set<DocFacts>([home])
-        for (const queue = [home]; 0 < queue.length; ) {
-          for (const next of ways.get(queue.pop()!) ?? []) {
-            if (!reached.has(next)) {
-              reached.add(next)
-              queue.push(next)
-            }
-          }
-        }
-        landedOn = new Set()
-        for (const site of index.sites) {
-          if (!reached.has(site.loc.doc)) continue
-          const land = index.landing(site)
-          if (!land.found || undefined === land.loc) continue
-          landedOn.add(land.loc)
-          landedBy.set(land.loc, [...(landedBy.get(land.loc) ?? []), site.loc])
-        }
-      }
-      return landedOn.has(loc)
-    }
     const holderOf = (space: Space, section: Path): Set<string> | null => {
       const key = pointer([...space.at, ...section])
       const had = holders.get(key)
