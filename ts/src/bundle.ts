@@ -1412,6 +1412,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           // From the description's own space a pointer reaches it, and
           // from another resource its identifier does.
           const there = lres.doc === home ? pathOf(lres) : seated(lres)
+          // Where the bundle reads the part otherwise than its own
+          // version did, as it does outside a resource.
+          if (undefined !== hl && !fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
           if (undefined !== there && 0 === rest.length) landings.push({ at, to: pointer([...there, ...inner]), gives: givenBy(from, ds), loc: hl })
           if (null === space.res && undefined !== there) return { ref: '#' + fragment([...there, ...rel]) }
           const uri = lres.base + (0 === rel.length ? '' : '#' + fragment(rel))
