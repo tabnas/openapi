@@ -691,6 +691,11 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => /^defaultMapping \/components\/schemas\/Pet_2\/discriminator\/defaultMapping: .*neither reads it nor says so$/.test(line)), wrong.why.join('; '))
   })
 
+  test('fails such a locator whose text names another place', async () => {
+    const wrong = await unreadLocator((b) => (b.tree.components.schemas.Pet_2.discriminator.defaultMapping = '#/components/schemas/Dog'))
+    assert.equal(wrong.ok, false)
+  })
+
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the
