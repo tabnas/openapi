@@ -681,6 +681,46 @@ describe('the check of a bundle', () => {
     })
   }
 
+  // A reference that a `left` row says has no place in the bundle is
+  // allowed to stand where the documents have what it names, whatever
+  // that is: a string here.
+  test('allows a reference it is told was left, where the documents have a string', async () => {
+    const raw = parse(
+      JSON.stringify({ swagger: '2.0', paths: { '/p': { patch: { parameters: [{ $ref: 'a.json#/components/parameters/N0' }] } } } }),
+    )
+    const ref = 'sub/b.json#/components/parameters/N1/examples/r'
+    const options = {
+      retrievalUri: HOME,
+      slots: 'all',
+      documents: {
+        'a.json': { components: { parameters: { N0: { examples: { r: { $ref: ref } } } } } },
+        'sub/b.json': {
+          openapi: '3.2.0',
+          components: {
+            mediaTypes: { N1: { itemSchema: { unevaluatedItems: { prefixItems: [{ description: 'mine' }] } } } },
+            parameters: { N1: { examples: { r: { $ref: 'b.json#/components/mediaTypes/N1/itemSchema/unevaluatedItems/prefixItems/0/description' } } } },
+          },
+        },
+      },
+    }
+    const leaving = (said: boolean) => ({
+      ...O,
+      bundle: (r: any, o: any) => {
+        const b = bundle(r, o)
+        b.tree.parameters.N0.examples.r = { $ref: ref }
+        b.embedded.splice(1)
+        if (said) b.left.push({ at: '/parameters/N0/examples/r', ref, why: 'outside' })
+        return b
+      },
+    })
+    const own = await agree(O, U, C(raw), options)
+    assert.ok(own.ok, own.why.join('; '))
+    const left = await agree(leaving(true), U, C(raw), options)
+    assert.ok(left.ok, left.why.join('; '))
+    const silent = await agree(leaving(false), U, C(raw), options)
+    assert.equal(silent.ok, false)
+  })
+
   test('checks a bundle that was written elsewhere, as it is given', async () => {
     const set = { entry: C(entry()), documents }
     const b = bundle(entry(), { retrievalUri: HOME, documents })

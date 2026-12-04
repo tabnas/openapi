@@ -1056,9 +1056,16 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // where that matters to what it resolves to. Under `slots: 'all'`
     // content that nothing gave a type is read where it goes, as a
     // reference in data is read in the documents.
+    // A target that is itself a reference, with nothing beside it that
+    // its own version reads, resolves to what it names wherever it is
+    // under `slots: 'all'`, which follows a reference in data too.
     const fits = (land: Landing, d: Dest): boolean => {
       const loc = land.loc
       if (undefined === loc) return true
+      if (all && undefined !== loc.site && isMap(land.node)) {
+        const beside = readBeside(loc.doc.mv, loc.site, loc.site.alone)
+        if (Object.keys(land.node).every((k) => '$ref' === k || !isRead(beside, k))) return true
+      }
       const loose = all && 'unknown' === loc.known
       const docs = readingOf(loc.doc.mv, 'typed' === loc.known ? loc.state : 'data', land.node)
       return docs === readingOf(mv, bOf(d).state, land.node) || !matters(land.node, !loose)

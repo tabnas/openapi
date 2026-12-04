@@ -287,6 +287,9 @@ function allowances(U, bundle, home, loose, unread, urls, vouched, sites, declar
 // path is counted again from there (`from`, where it starts).
 function same(a, b, path, allow, seen, why, holder, from = 0) {
   if (a === b) return true
+  // A reference the bundle leaves, and says so, may stand where the
+  // documents have what it names, a string or a number among them.
+  if (isObj(b) && 'string' === typeof b.$ref && allow.loose.has(b)) return true
   if ('string' === typeof a && 'string' === typeof b) {
     const mapped = allow.mappings.get(holder)?.has(path[path.length - 1]) === true
     if ((allow.rewrites(path) || mapped) && allow.explained(a, b)) return true
@@ -307,7 +310,7 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
   if (undefined === ways) met.set(b, (ways = new Set()))
   if (ways.has(way)) return true
   ways.add(way)
-  if (allow.unread.has(b) || ('string' === typeof b.$ref && allow.loose.has(b))) return true
+  if (allow.unread.has(b)) return true
   if (Array.isArray(a) !== Array.isArray(b)) {
     why.push(path.join('/') + ': a list / a map')
     return false
