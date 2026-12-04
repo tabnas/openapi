@@ -796,6 +796,12 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     return landedOn.has(loc)
   }
 
+  // Whether a location is in a region that a reference typed.
+  const regioned = (loc: Loc): boolean => {
+    for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) if (undefined !== p.region) return true
+    return false
+  }
+
   // Whether a pointer is read on through a reference into another
   // document on its way, though it comes back to its own.
   let sitesAt: Map<DocFacts, Map<string, SiteFacts>> | undefined
@@ -1417,6 +1423,14 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           if (undefined !== hl && !fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
           if (undefined !== there && 0 === rest.length) landings.push({ at, to: pointer([...there, ...inner]), gives: givenBy(from, ds), loc: hl })
           if (null === space.res && undefined !== there) return { ref: '#' + fragment([...there, ...rel]) }
+          // A resource of the description's own that only a reference
+          // made one is no resource until a reference types it, and an
+          // identifier types nothing: it is named by the description's
+          // URI and a pointer.
+          if (lres.doc === home && regioned(lres)) {
+            const uri = home.uri + '#' + fragment([...pathOf(lres), ...rel])
+            return { ref: ABSOLUTE.test(text) ? uri : relativeTo(space.base, uri) }
+          }
           const uri = lres.base + (0 === rel.length ? '' : '#' + fragment(rel))
           return { ref: ABSOLUTE.test(text) ? uri : relativeTo(space.base, uri) }
         }
