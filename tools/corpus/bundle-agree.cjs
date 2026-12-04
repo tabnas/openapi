@@ -303,7 +303,7 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
     why.push(`${path.join('/')}: ${String(JSON.stringify(a)).slice(0, 80)} / ${String(JSON.stringify(b)).slice(0, 80)}`)
     return false
   }
-  if (b === allow.root) from = path.length
+  if (b === allow.root && a === allow.rootWas) from = path.length
   const at = path.slice(from)
   const last = path[path.length - 1]
   const way = at.length <= 2 ? JSON.stringify(at) : DEFS.has(last) ? 'defs' : 'mapping' === last ? 'mapping' : ''
@@ -840,6 +840,7 @@ async function agree(O, U, raw, options) {
   }
 
   allow.root = after.tree
+  allow.rootWas = expected.tree
   same(expected.tree, after.tree, [], allow, new Map(), why)
 
   // The description's own places are where they were. What was brought

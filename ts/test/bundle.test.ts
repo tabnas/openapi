@@ -647,6 +647,22 @@ describe('the check of a bundle', () => {
     })
   }
 
+  test('fails a reference to the root where the documents named another map', async () => {
+    const one = await typed(
+      { paths: {}, components: { schemas: { E: { $ref: 'a.json#/E' }, Holder: { properties: { p: { $ref: '#/components/schemas/E' } } } } } },
+      { 'a.json': { E: { info } } },
+      (b) => (b.tree.components.schemas.Holder.properties.p = { $ref: '#' }),
+    )
+    assert.equal(one.ok, false)
+    const all = await typed(
+      { paths: {}, 'x-copy': { $ref: 'a.json#/E' }, components: { schemas: { Pet: { type: 'object' } } } },
+      { 'a.json': { E: { info, paths: {} } } },
+      (b) => (b.tree['x-copy'] = { $ref: '#' }),
+      { slots: 'all' },
+    )
+    assert.equal(all.ok, false)
+  })
+
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the
