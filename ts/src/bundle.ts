@@ -819,6 +819,30 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     return false
   }
 
+  // The places that a pointer reads into, by document, with every place
+  // above them: a member that is written beside a reference, and is read
+  // by no version there, is still what a pointer to it names.
+  let pointedAt: Set<string> | undefined
+  const isPointedAt = (doc: DocFacts, path: (string | number)[]): boolean => {
+    if (undefined === pointedAt) {
+      const into = new Set<string>()
+      const add = (land: Landing): void => {
+        if (!land.found || undefined === land.doc || undefined === land.path) return
+        let key = land.doc.key + '#'
+        into.add(key)
+        for (const seg of land.path) {
+          spend()
+          key += '\u0000' + String(seg)
+          into.add(key)
+        }
+      }
+      for (const site of index.sites) add(index.landing(site))
+      for (const m of index.mappings) add(index.mappingLanding(m))
+      pointedAt = into
+    }
+    return pointedAt.has(doc.key + '#' + path.map((seg) => '\u0000' + String(seg)).join(''))
+  }
+
   // One writing of the bundle. `tops` is given for a second one: the
   // targets that were found to hold other targets, each with the type
   // it was brought in as, so that such a target is brought once and
@@ -2060,13 +2084,13 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // fields beside its `$ref` are laid over the fields of the one
         // it names, as resolving lays them. Any other reference has to
         // be alone.
+        // Nor where a pointer reads a member beside it that would not be
+        // written.
         inline:
           0 === beside.length ||
           'pathItem' === site.kind ||
-          'data' === site.kind ||
-          '2.0' === written ||
-          '3.0' === written ||
-          ('schema' === site.kind && site.alone),
+          (('data' === site.kind || '2.0' === written || '3.0' === written || ('schema' === site.kind && site.alone)) &&
+            !beside.some((k) => isPointedAt(loc!.doc, [...pathOf(loc!), k]))),
         lays: 'pathItem' === site.kind && 0 < beside.length ? beside : null,
         mapping: false,
       }
