@@ -1591,6 +1591,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // has no state for, is data to the documents all the same, as `fits`
       // has it in the description's own space.
       if (null === type && across(lloc) && matters(land.node, !(all && 'unknown' === lloc?.known))) return { left: 'outside' }
+      // Nor is a list, which is no schema: a reference in it that the
+      // documents read as data would be read there.
+      if (null === type && Array.isArray(land.node) && matters(land.node)) return { left: 'outside' }
       const names = holderOf(space, [key])
       if (null === names) return { left: 'outside' }
       return { ref: '#' + fragment(put(land, space, [key], names, 'schema', again)) }
