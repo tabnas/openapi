@@ -1865,7 +1865,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // member of a `discriminator`, whose values the bundle writes as
         // it did before Decision 37.
         if ((moved || loc.doc !== home) && true !== ds.edge && (across(loc) || !underDiscriminator(at)) && undefined !== was && holds(was) !== holds(ds) && 'mapping' === leafOf(as)) {
-          if ('mapping' !== leafOf(destFrom(ds, [k]))) return v
+          if ('mapping' !== leafOf(destFrom(bHere ?? ds, [k]))) return v
         }
         return leaf(v, loc, k, space, down(at, k), into, as)
       }
@@ -2175,6 +2175,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     if (0 < placed.size) left.splice(0, left.length, ...left.filter((row) => !placed.has(row)))
 
     // What could not be read until every target had its place.
+    const leftAt = new Set(left.map((row) => row.at))
     for (const d of later) {
       const settled = settledAt(d.loc, d.space)
       const where = index.locate(d.text, d.loc.base)
@@ -2198,7 +2199,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               return false
             })())
         const there = undefined === hl || gone ? undefined : hl.doc === home ? pathOf(hl) : within(rootSpace, hl)
-        if (settled && d.text.startsWith('#')) continue
+        // A fragment alone that is read on through a reference the
+        // bundle left as written names nothing there.
+        const past = undefined !== land && undefined !== land.through && land.through.some((a) => leftAt.has(a))
+        if (settled && d.text.startsWith('#') && !past) continue
         if (null === d.space.res && undefined !== there) text = '#' + fragment([...there, ...rest])
         else {
           if (undefined === path) {

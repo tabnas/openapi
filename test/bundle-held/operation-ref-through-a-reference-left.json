@@ -1,0 +1,46 @@
+{
+  "note": "An `operationRef` that is a fragment alone is read on through a parameter's reference, which lands on a list in a 3.2 document and is left `outside`, since a list is no target for a reference that expects an object. The `operationRef` stood as written, and named nothing in the bundle, with no row to say so. A fragment alone that is read on through a reference the bundle leaves as written is now left `outside` too. The fifth generator's, under seed 44 and `slots: 'all'`, cut down; it passes on main.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "links": {
+            "N1": {
+              "operationRef": "#/paths/~1p/parameters/0/0"
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "parameters": [
+              {
+                "$ref": "a.json#/paths/~1p/query/parameters"
+              }
+            ]
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "paths": {
+            "/p": {
+              "query": {
+                "parameters": [
+                  {
+                    "$ref": "sub/b.json#/paths/~1p/parameters/0/type"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

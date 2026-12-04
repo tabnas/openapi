@@ -499,7 +499,10 @@ async function agree(O, U, raw, options) {
     if ('string' === typeof doc) scan(doc, uri)
     else gather(doc, uri, new Set())
   }
-  const allow = allowances(U, bundle, home, objects(loosely), partsOf(unread), urls, vouched, passes, [...declared])
+  // A reference that lands on such a part, or on one that leads to it,
+  // reads it as the bundle does: what it resolves to is said with it.
+  const readers = after.provenance.filter((p) => saidOf(p.at)?.has('type') === true).map((p) => p.at)
+  const allow = allowances(U, bundle, home, objects(loosely), partsOf([...unread, ...readers]), urls, vouched, passes, [...declared])
   allow.unreadLeaves = leavesOf(unread)
   // The mapping maps of the bundle's resolved tree, each the object the
   // tree has there, with the names of its values. A reference may

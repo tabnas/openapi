@@ -66,6 +66,10 @@ Three things about them:
   `one-version-in-place.json` pins one such set. A schema of 2.0 or
   3.0 with a `$schema` or an identifier is a `type` row in a bundle of
   3.1 or later, which reads the member.
+  An `operationRef` that is a fragment alone, read on through a
+  reference the bundle leaves as written, is left `outside` with it.
+  And a reference that lands on a part listed as `type` reads it as
+  the bundle does: the check says what it resolves to with the part.
   `loose-mapping-30.json` and `loose-mapping-31.json` pin content
   that nothing typed, under `slots: 'all'`: from 3.1 on, a mapping
   value or a dialect in it keeps it out of a place that reads a type,

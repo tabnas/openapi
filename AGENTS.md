@@ -1270,6 +1270,20 @@ a generator of its own. What it found, and what holds each now:
   region around it had a dialect, and, under `slots: 'all'`, a part
   that its own version reads as data and the bundle as a schema, which
   goes among the components as in a set of one version.
+- **The final runs found three more, each of this branch and each
+  passing on `main`**, under seeds 43 and 44 of the fourth and fifth
+  generators: a mapping in a region that a reference typed, inside a
+  schema of another version, whose values were kept as written where
+  the bundle reads them as a mapping (whether the bundle reads one is
+  asked of the bundle's reading, `bHere`, and no longer of the
+  document's); an `operationRef` read on through a reference that the
+  bundle leaves `outside`, which is now left `outside` too; and a
+  reference that lands on a part listed as `type`, whose own result
+  the check did not count as said with the part (`readers` in the
+  check). `test/bundle-held/` holds each:
+  `mapping-in-a-region-a-reference-typed.json`,
+  `operation-ref-through-a-reference-left.json` and
+  `reference-to-a-part-read-as-another-type.json`.
 - **What the fifth generator still finds stands**: about one set in
   6,000 under new seeds, each failing on the build before Decision 37
   too. A pointer read on through a reference that a 2.0 bundle writes

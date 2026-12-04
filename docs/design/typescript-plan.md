@@ -1142,6 +1142,20 @@ written the repair:
   on a member beside it that the bundle leaves out, and a pointer read
   on through a reference to a string. They stand, and are not held,
   since a held set is one the bundle passes.
+- **A first pass of the final runs found three more, each of this branch and each
+  passing on `main`**, under seeds 43 and 44 of the fourth and fifth
+  generators: a mapping in a region that a reference typed, inside a
+  schema of another version, whose values were kept as written where
+  the bundle reads them as a mapping (whether the bundle reads one is
+  asked of the bundle's reading, `bHere`, and no longer of the
+  document's); an `operationRef` read on through a reference that the
+  bundle leaves `outside`, which is now left `outside` too; and a
+  reference that lands on a part listed as `type`, whose own result
+  the check did not count as said with the part (`readers` in the
+  check). `test/bundle-held/` holds each:
+  `mapping-in-a-region-a-reference-typed.json`,
+  `operation-ref-through-a-reference-left.json` and
+  `reference-to-a-part-read-as-another-type.json`.
 - **The final runs.** FINALRUNS
 
 **Since acceptance**, as T6 was begun:
