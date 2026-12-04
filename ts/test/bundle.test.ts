@@ -536,8 +536,11 @@ describe('the check of a bundle', () => {
   // A reference may resolve to a map that the bundle writes in, or to
   // what holds one: a discriminator's mapping, whose values it writes
   // again, and a schema resource's definitions, which it adds to where no
-  // reference lands on them. The check allows that where the tree has
-  // such a map, by whatever path it is come to, and nothing else there.
+  // reference lands on them. A mapping value written again is the new
+  // text wherever the map is read, as a URL is. A definition added is
+  // allowed only where the map is come to as `$defs` or `definitions`,
+  // and only under the names that that resource's own `embedded` rows
+  // give: read as anything else, the map has a member more.
   const reaching = (change: (b: any) => void) =>
     agree(
       {
@@ -557,6 +560,7 @@ describe('the check of a bundle', () => {
             schemas: {
               Animal: { discriminator: { propertyName: 'kind', mapping: { cat: 'a.json#/Cat' } } },
               Defs: { $ref: 'b.json#/components/schemas/S' },
+              Other: { $ref: 'b.json#/components/schemas/T' },
             },
             responses: { Map: { $ref: '#/components/schemas/Animal/discriminator/mapping' } },
             examples: { Over: { $ref: '#/components/schemas/Animal/discriminator/mapping', description: 'mine' } },
@@ -568,12 +572,16 @@ describe('the check of a bundle', () => {
         retrievalUri: HOME,
         documents: {
           'a.json': { Cat: { type: 'string' }, N1: { type: 'number' } },
-          'b.json': { openapi: '3.2.0', info, components: { schemas: { S: { $id: 'I.s', contains: { $ref: 'a.json#/N1' }, $defs: {} } } } },
+          'b.json': {
+            openapi: '3.2.0',
+            info,
+            components: { schemas: { S: { $id: 'I.s', contains: { $ref: 'a.json#/N1' }, $defs: {} }, T: { $id: 'J.s', $defs: {} } } },
+          },
         },
       },
     )
 
-  test('allows a map that the bundle writes in, by any path to it, and only that', async () => {
+  test('allows a map that the bundle writes in, as that map, and only that', async () => {
     const held = await reaching(() => undefined)
     assert.ok(held.ok, held.why.join('; '))
     const schemas = held.bundle.tree.components.schemas
@@ -598,7 +606,59 @@ describe('the check of a bundle', () => {
     const more = await reaching((b) => (b.tree.components.schemas.S.$defs.Extra = {}))
     assert.equal(more.ok, false)
     assert.ok(more.why.some((line: string) => line.startsWith('components/schemas/Defs/$defs: members ')), more.why.join('; '))
+    // A name that an `embedded` row put in one resource's definitions is
+    // no allowance for another's.
+    const elsewhere = await reaching((b) => (b.tree.components.schemas.T.$defs.N1 = { type: 'number' }))
+    assert.equal(elsewhere.ok, false)
+    assert.ok(elsewhere.why.some((line: string) => /^components\/schemas\/(Other|T)\/\$defs: members /.test(line)), elsewhere.why.join('; '))
   })
+
+  // A reference may land on a resource's definitions and read them as
+  // what its own place reads: the properties of a schema. A member put
+  // there is a property more, wherever the map is come to first, so the
+  // bundle puts none there, and the check holds a bundle that does to
+  // failing under either order of the members.
+  for (const order of [
+    ['B', 'Z'],
+    ['Z', 'B'],
+  ]) {
+    test(`fails a definition put where a reference reads the definitions as properties, ${order.join(' before ')}`, async () => {
+      const schemas: Record<string, unknown> = {
+        B: { type: 'object', properties: { $ref: 'r.json#/$defs' } },
+        Z: { $ref: 'r.json' },
+      }
+      const raw = description({ paths: {}, components: { schemas: Object.fromEntries(order.map((k) => [k, schemas[k]])) } }, { openapi: '3.1.0' })
+      const options = {
+        retrievalUri: HOME,
+        slots: 'all',
+        documents: {
+          'r.json': { $id: 'https://example.com/api/r.json', $defs: { a: { $ref: 'o.json#/components/schemas/X' } } },
+          'o.json': { openapi: '3.1.0', info, components: { schemas: { X: { type: 'string' } } } },
+        },
+      }
+      const own = await agree(O, U, C(raw), options)
+      assert.ok(own.ok, own.why.join('; '))
+      const held = await agree(
+        {
+          ...O,
+          bundle: (r: any, o: any) => {
+            const b = bundle(r, o)
+            const r2 = b.tree.components.schemas.r
+            r2.$defs.a = { $ref: '#/$defs/X' }
+            r2.$defs.X = { type: 'string' }
+            b.left.length = 0
+            b.embedded.push({ at: '/components/schemas/r/$defs/X', doc: 'https://example.com/api/o.json', from: '/components/schemas/X', as: 'defs' })
+            return b
+          },
+        },
+        U,
+        C(raw),
+        options,
+      )
+      assert.equal(held.ok, false)
+      assert.ok(held.why.some((line: string) => line.startsWith('components/schemas/B/properties: members ')), held.why.join('; '))
+    })
+  }
 
   test('checks a bundle that was written elsewhere, as it is given', async () => {
     const set = { entry: C(entry()), documents }

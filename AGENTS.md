@@ -1158,16 +1158,34 @@ not taken.
   member those versions do not have and this package does not read
   there, which `dialects` says and the check allows.
 
-The check gained two allowances, each keyed by a map of the bundle's
-own tree and not by a path, so a reference that reads the map by
-another path is allowed what the map is, and nothing else is: the
-`$defs` of a schema resource that the bundle writes in, and a mapping
-value, where the bundle's `connections` and `provenance` reports say
-the map is read. Neither is keyed by an object of the documents'
-tree, so neither reaches the target's own field, which is the hole
-that the `version` rows once opened. `ts/test/bundle.test.ts` holds
-the check to failing a mapping value written wrong, the same text in
-data, and a member of the definitions that no row gives.
+The check has two allowances for a map that the bundle writes in. A
+first build keyed each by the map's object in the bundle's resolved
+tree, and an independent review of the branch found the hole in that:
+the bundle's resolved tree shares objects too. A reference may land on
+a schema resource's `$defs` and read it as the `properties` of a
+schema, and a definition the bundle put there was then allowed as a
+property more (`hole-holders-properties.json` of the review). So:
+
+- **A definition the bundle adds is allowed only where the map is come
+  to as `$defs` or `definitions`**, and only under a name that that
+  map's own `embedded` rows give. A name given in one resource is no
+  allowance in another. And a pair of objects that the check compares
+  is done only for the way it was come to: the path itself where it is
+  two steps or fewer, else whether its last step is `$defs`,
+  `definitions` or `mapping`. Recorded by the pair alone, the
+  comparison came to the map first as `$defs`, marked it equal, and
+  passed it where it was read as `properties`, under one order of the
+  members and not the other. `ts/test/bundle.test.ts` holds the check
+  to failing the review's bundle under both orders.
+- **A mapping value written again is allowed wherever its map is
+  read**, data included. That is the rule a URL and an identifier
+  have: a text that the bundle writes again is the new text wherever
+  it is read, and it still has to name what the old text named. A
+  reference that reads a mapping as data therefore reads the new text,
+  which the reference lists among what a bundle does not keep, and
+  `test/bundle/mapping-text-in-data.json` pins.
+  `ts/test/bundle.test.ts` holds the check to failing a mapping value
+  written wrong, and the same text in data where no mapping is.
 
 A fourth generator, `versionSets` in `ts/test/bundle-sets.ts`, writes
 a description and documents of other versions, every ordered pair of

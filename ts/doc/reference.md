@@ -1687,6 +1687,11 @@ bounds are the bundle's own, with no option given:
   where the bundle reads data keeps the members beside a reference in
   it, which data ignores. From 3.1 a reference that would give it a
   type there, which may read those members, is listed as `outside`.
+- A discriminator's mapping value is written again to name its schema
+  in the bundle, as a URL or an identifier is. It is the new text
+  wherever the mapping is read: a reference that reads the mapping as
+  data, an extension under `slots: 'all'` among them, reads the new
+  text, which names what the old text named.
 - A bundle that lists a part under `type` is not its own bundle.
   Bundled again, that part is read as the bundle has it.
 - A server's `url` with variables, in a document from another

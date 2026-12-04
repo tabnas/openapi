@@ -990,15 +990,14 @@ what the code does.
   of row: `type` and `outside` say it. A schema that is a `$ref` alone
   is no longer given its dialect as `$schema`, which moved one case,
   `test/bundle/version-boolean.json`.
-- **The check gained two allowances, each keyed by a map of the
-  bundle's own tree**: the `$defs` of a schema resource that the
-  bundle writes in, and a mapping value where the bundle's
-  `connections` and `provenance` say its map is read. Neither is keyed
-  by an object of the documents' tree, so neither reaches a target's
-  own field, the hole that the `version` rows once opened.
-  `ts/test/bundle.test.ts` holds the check to failing a wrong mapping
-  value, the same text in data, and a member of the definitions that
-  no row gives.
+- **The check gained two allowances for a map the bundle writes in**:
+  the `$defs` of a schema resource, and a mapping value where the
+  bundle's `connections` and `provenance` say its map is read. As
+  first built they were keyed by the map's object in the bundle's
+  resolved tree, which an independent review found reaches every place
+  that shares the object, as the `version` rows once did: a definition
+  the bundle put in a `$defs` that a reference reads as `properties`
+  passed. Section 11 records the repair.
 - **Runs under seeds not run before** found three more, each repaired
   and held: a field beside a reference that `around` named later, read
   by the description's rule with nothing said; a reference in data

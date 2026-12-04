@@ -17,10 +17,13 @@
 //     `components` and its sections, and in 2.0 `definitions`,
 //     `parameters` and `responses`.
 //   - A schema resource has the `$defs` members its `embedded` rows name,
-//     at that map of the bundle's tree by whatever path it is reached:
-//     a reference may name the map itself. The allowance is keyed by the
-//     map the bundle wrote, so it reaches the places that read that map
-//     and no other.
+//     where its `$defs` or `definitions` map is come to as that member.
+//     A reference that names the map itself resolves to it at another
+//     path, where nothing more is allowed: an allowance keyed by an
+//     object of a resolved tree reaches every place that shares the
+//     object, and the bundle's resolved tree shares objects as the
+//     documents' does. So the bundle puts nothing in a map that a
+//     reference lands on.
 //   - A schema has the `$schema` that a `dialects` row gives it.
 //   - A member is gone that a `left` row says was left out.
 //   - A string names by another text what it named: a relative URI that
@@ -35,6 +38,12 @@
 //     others or with fields laid over it, puts the map. Only those maps
 //     of the bundle's tree are allowed it, keyed by member name, so a
 //     string elsewhere that has the same text is compared as it is.
+//     That is the rule a URL and an identifier have: a text that the
+//     bundle writes again is the new text wherever it is read, a place
+//     that reads data included, and it still has to name what the old
+//     text named. A URL and an identifier are known by the member's
+//     name; a mapping value's name is anything, so it is known by its
+//     map.
 //     A base is the URI of a document, or one that a schema of
 //     the documents declares with an identifier: the check reads those
 //     off the documents as they are given or loaded, since a part of a
@@ -152,7 +161,6 @@ function allowances(U, bundle, home, loose, unread, urls, vouched, sites, declar
     const parts = stepsOf(at)
     return 0 === parts.length ? '' : parts[parts.length - 1]
   }
-  const defs = new Set(bundle.embedded.filter((e) => 'defs' === e.as).map((e) => lastOf(e.at)))
   const dialects = new Set(bundle.dialects.map((d) => d.dialect))
   const gone = new Set(bundle.left.filter((l) => 'anchor' === l.why || 'id' === l.why).map((l) => lastOf(l.at) + '\0' + l.ref))
   const rows = bundle.embedded.map((e) => ({ at: stepsOf(e.at), doc: e.doc, from: stepsOf(e.from), as: e.as }))
@@ -263,14 +271,21 @@ function allowances(U, bundle, home, loose, unread, urls, vouched, sites, declar
     const k = path[path.length - 1]
     return WRITTEN.has(k) || urls.has(k) || 'mapping' === path[path.length - 2]
   }
-  return { defs, dialects, gone, explained, rewrites, originsOf, loose, unread, mappings: new Map(), holders: new Set() }
+  return { defs: new Map(), dialects, gone, explained, rewrites, originsOf, loose, unread, mappings: new Map() }
 }
 
-// Two graphs, member by member and in order, each pair of objects once.
-// `seen` has every pair that was started: a graph that comes round to
-// itself is done when a pair comes round, and the two need not come
-// round at the same place.
-function same(a, b, path, allow, seen, why, holder) {
+// Two graphs, member by member and in order, each pair of objects once
+// for each way of coming to it that allows something of its own. `seen`
+// has every pair that was started, with those ways: a graph that comes
+// round to itself is done when a pair comes round the same way, and the
+// two need not come round at the same place. What is allowed of a pair
+// depends on its path: `loose(path)`, a `$defs` or `definitions` member,
+// and a value of a `mapping`. So a pair first met where more is allowed
+// is not taken as done where less is, whatever order the members have.
+// A reference that lands on the root of the description reads the whole
+// bundle, whose sections have every component the bundle adds, so the
+// path is counted again from there (`from`, where it starts).
+function same(a, b, path, allow, seen, why, holder, from = 0) {
   if (a === b) return true
   if ('string' === typeof a && 'string' === typeof b) {
     const mapped = allow.mappings.get(holder)?.has(path[path.length - 1]) === true
@@ -282,10 +297,16 @@ function same(a, b, path, allow, seen, why, holder) {
     why.push(`${path.join('/')}: ${String(JSON.stringify(a)).slice(0, 80)} / ${String(JSON.stringify(b)).slice(0, 80)}`)
     return false
   }
-  const met = seen.get(a)
-  if (undefined === met) seen.set(a, new Set([b]))
-  else if (met.has(b)) return true
-  else met.add(b)
+  if (b === allow.root) from = path.length
+  const at = path.slice(from)
+  const last = path[path.length - 1]
+  const way = at.length <= 2 ? JSON.stringify(at) : DEFS.has(last) ? 'defs' : 'mapping' === last ? 'mapping' : ''
+  let met = seen.get(a)
+  if (undefined === met) seen.set(a, (met = new Map()))
+  let ways = met.get(b)
+  if (undefined === ways) met.set(b, (ways = new Set()))
+  if (ways.has(way)) return true
+  ways.add(way)
   if (allow.unread.has(b) || ('string' === typeof b.$ref && allow.loose.has(b))) return true
   if (Array.isArray(a) !== Array.isArray(b)) {
     why.push(path.join('/') + ': a list / a map')
@@ -296,10 +317,10 @@ function same(a, b, path, allow, seen, why, holder) {
   if (!Array.isArray(a)) {
     const inDefs = 0 < path.length && DEFS.has(path[path.length - 1])
     const more = (k) =>
-      loose(path) ||
-      ((inDefs || allow.holders.has(b)) && allow.defs.has(k)) ||
+      loose(at) ||
+      (inDefs && allow.defs.get(b)?.has(k) === true) ||
       ('$schema' === k && allow.dialects.has(b[k])) ||
-      (DEFS.has(k) && isObj(b[k]) && Object.keys(b[k]).every((name) => allow.defs.has(name)))
+      (DEFS.has(k) && isObj(b[k]) && Object.keys(b[k]).every((name) => allow.defs.get(b[k])?.has(name) === true))
     kb = kb.filter((k) => own(a, k) || !more(k))
     ka = ka.filter((k) => own(b, k) || 'string' !== typeof a[k] || !allow.gone.has(k + '\0' + a[k]))
   }
@@ -307,7 +328,7 @@ function same(a, b, path, allow, seen, why, holder) {
     why.push(`${path.join('/')}: members ${ka.join(',').slice(0, 100)} / ${kb.join(',').slice(0, 100)}`)
     return false
   }
-  for (const k of ka) if (!same(a[k], b[k], [...path, k], allow, seen, why, b)) return false
+  for (const k of ka) if (!same(a[k], b[k], [...path, k], allow, seen, why, b, from)) return false
   return true
 }
 
@@ -458,15 +479,6 @@ async function agree(O, U, raw, options) {
     else gather(doc, uri, new Set())
   }
   const allow = allowances(U, bundle, home, objects(loosely), partsOf(unread), urls, vouched, passes, [...declared])
-  // The maps of the bundle's resolved tree that the bundle put schemas
-  // in for a resource, each the object the tree has there: a reference
-  // may resolve to one, and its members are then come to by another
-  // path.
-  for (const e of bundle.embedded) {
-    if ('defs' !== e.as) continue
-    const node = valueAt(after.tree, e.at.slice(0, e.at.lastIndexOf('/')))
-    if (isObj(node) && !Array.isArray(node)) allow.holders.add(node)
-  }
   // The mapping maps of the bundle's resolved tree, each the object the
   // tree has there, with the names of its values. A reference may
   // resolve to one, and its values are then come to by another path, as
@@ -491,6 +503,19 @@ async function agree(O, U, raw, options) {
   for (const [at, names] of mappingAt) {
     const node = valueAt(after.tree, at)
     if (isObj(node) && !Array.isArray(node)) allow.mappings.set(node, names)
+  }
+  // The `$defs` and `definitions` maps of the bundle's resolved tree
+  // that the bundle put schemas in, each the object the tree has there,
+  // with the names its own `embedded` rows put in it. They are allowed
+  // only where the map is come to as that member.
+  for (const e of bundle.embedded) {
+    if ('defs' !== e.as) continue
+    const cut = e.at.lastIndexOf('/')
+    const node = valueAt(after.tree, e.at.slice(0, cut))
+    if (!isObj(node) || Array.isArray(node)) continue
+    const names = allow.defs.get(node) ?? new Set()
+    names.add(stepsOf(e.at.slice(cut)).pop())
+    allow.defs.set(node, names)
   }
   const why = []
 
@@ -600,6 +625,7 @@ async function agree(O, U, raw, options) {
     }
   }
 
+  allow.root = after.tree
   same(expected.tree, after.tree, [], allow, new Map(), why)
 
   // The description's own places are where they were. What was brought

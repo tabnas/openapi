@@ -66,6 +66,17 @@ Three things about them:
   and before 3.1 neither does. A port
   that keeps more than this lists less, and the check holds it to
   that: it compares what is not listed.
+- **A text the bundle writes again is the new text wherever it is
+  read.** A URL, an identifier and a discriminator's mapping value
+  are written again to name what they named, and a reference that
+  reads one of them as data, such as an extension under
+  `slots: 'all'` that reads a mapping, reads the new text. The check
+  allows that, and nothing else, where the map is read:
+  `bundle/mapping-text-in-data.json` pins it. A definition the bundle
+  adds to a schema resource's `$defs` is allowed only where the map is
+  read as `$defs`: a reference that reads it as a schema's
+  `properties` would read a property more, so the bundle puts nothing
+  in a map a reference lands on.
 
 `corpus/` is a record, not a contract for a port. The corpus sweep, the
 apidef gate and the preset comparison are run by hand on the TypeScript
