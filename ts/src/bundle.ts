@@ -724,7 +724,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // targets that were found to hold other targets, each with the type
   // it was brought in as, so that such a target is brought once and
   // what is in it is named there.
-  const write = (tops: Map<Loc, string | null> | undefined, hoped: Hoped) => {
+  const write = (tops: Map<Loc, string | null> | undefined, hoped: Hoped, spared: Set<Loc>) => {
     const embedded: Embedded[] = []
     const left: Left[] = []
     const dialects: Declared[] = []
@@ -807,7 +807,12 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // Only a reference the bundle may have counts: one in the description,
     // or in a document that something there leads to. A bundle has none
     // of the others, and its own bundle would not see them.
+    // A map that only references the bundle did not bring land on is
+    // spared, once a writing has shown it: see `settle`.
     let landedOn: Set<Loc> | undefined
+    const landedBy = new Map<Loc, Loc[]>()
+    const refused = new Set<Loc>()
+    const visited = new Set<Loc>()
     const isLandedOn = (loc: Loc): boolean => {
       if (undefined === landedOn) {
         const ways = new Map<DocFacts, DocFacts[]>()
@@ -836,7 +841,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         for (const site of index.sites) {
           if (!reached.has(site.loc.doc)) continue
           const land = index.landing(site)
-          if (land.found && undefined !== land.loc) landedOn.add(land.loc)
+          if (!land.found || undefined === land.loc) continue
+          landedOn.add(land.loc)
+          landedBy.set(land.loc, [...(landedBy.get(land.loc) ?? []), site.loc])
         }
       }
       return landedOn.has(loc)
@@ -867,7 +874,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           if (!isMap(v) || undefined !== loc?.site) return null
           node = v
         }
-        if (undefined !== loc && isLandedOn(loc)) return null
+        if (undefined !== loc && isLandedOn(loc) && !spared.has(loc)) {
+          refused.add(loc)
+          return null
+        }
         return new Set(Object.keys(node))
       })()
       holders.set(key, names)
@@ -957,7 +967,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) {
         const got = rootSpace.defs.get(p)
         if (undefined === got) continue
-        if ('data' !== destAt(p, seats.get(p)!, loc).state) return [...got, ...pathOf(loc).slice(pathOf(p).length)]
+        // Read there by its own version and by the description's.
+        const d = destAt(p, seats.get(p)!, loc)
+        if ('data' !== d.state && 'data' !== bOf(d).state) return [...got, ...pathOf(loc).slice(pathOf(p).length)]
       }
       return undefined
     }
@@ -1203,7 +1215,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               if (null === place) return { left: 'outside' }
               const top = topOf(lres)
               const read = destAt(top, destFrom(rootDest, [...place.section, 'x']), lres)
-              put(whole('data' === read.state ? lres : top), rootSpace, place.section, place.names, 'schema')
+              put(whole('data' === read.state || 'data' === bOf(read).state ? lres : top), rootSpace, place.section, place.names, 'schema')
             }
           }
           if (space.res === lres) return { ref: '#' + fragment(rel) }
@@ -1798,6 +1810,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
 
       const site = loc?.site
       if (undefined === site) return out
+      visited.add(loc!)
       // A reference the bundle has as it was written still names what
       // it named, where it is read against another base.
       const stands = (why: string, to?: Landing) => {
@@ -2085,14 +2098,19 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       return false
     }
     const clash = meets(given, wished.under) || meets(made, wished.exact) || meets(anchored, wished.anchors)
-    return { tree, embedded, left, dialects, units, targets: rootSpace.defs, inlined, wished, clash }
+    // The maps refused for a reference that this writing did not bring,
+    // and whether one it was spared is landed on all the same.
+    const unbrought = (loc: Loc): boolean => !(landedBy.get(loc) ?? []).some((s) => visited.has(s))
+    const spare = new Set([...refused].filter(unbrought))
+    const sound = [...spared].every(unbrought)
+    return { tree, embedded, left, dialects, units, targets: rootSpace.defs, inlined, wished, clash, spare, sound }
   }
 
   // The copying follows the nesting of what it copies. A depth that the
   // stack cannot hold is refused as the index refuses one.
-  const writing = (tops: Map<Loc, string | null> | undefined, hoped: Hoped) => {
+  const writing = (tops: Map<Loc, string | null> | undefined, hoped: Hoped, spared: Set<Loc>) => {
     try {
-      return write(tops, hoped)
+      return write(tops, hoped, spared)
     } catch (err: any) {
       if (ranOut(err)) {
         refuse('openapi_depth', 'the stack ran out before maxDepth (' + limit + ') was reached; lower maxDepth', '')
@@ -2109,39 +2127,53 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // a map it made or an anchor it took in is one that a reference hopes
   // for, which a writing may find only after it gave the name. The next
   // writing starts with every hope of this one.
-  let tops: Map<Loc, string | null> | undefined
-  let hoped = noHopes()
-  let done = writing(tops, hoped)
-  for (let round = 1; ; round++) {
-    let again = false
-    const units = done.units
-    const inside = (loc: Loc): boolean => {
-      for (let p = loc.parent; undefined !== p; p = p.parent) if (units.has(p)) return true
-      return false
-    }
-    let nested = false
-    for (const loc of done.targets.keys()) if ((nested = inside(loc))) break
-    if (!nested) for (const loc of done.inlined) if ((nested = inside(loc))) break
-    if (nested) {
-      const next = new Map(tops ?? [])
-      for (const [loc, type] of units) if (!inside(loc)) next.set(loc, type)
-      if (next.size !== (tops?.size ?? 0)) {
-        tops = next
+  const settle = (spared: Set<Loc>) => {
+    let tops: Map<Loc, string | null> | undefined
+    let hoped = noHopes()
+    let done = writing(tops, hoped, spared)
+    for (let round = 1; ; round++) {
+      let again = false
+      const units = done.units
+      const inside = (loc: Loc): boolean => {
+        for (let p = loc.parent; undefined !== p; p = p.parent) if (units.has(p)) return true
+        return false
+      }
+      let nested = false
+      for (const loc of done.targets.keys()) if ((nested = inside(loc))) break
+      if (!nested) for (const loc of done.inlined) if ((nested = inside(loc))) break
+      if (nested) {
+        const next = new Map(tops ?? [])
+        for (const [loc, type] of units) if (!inside(loc)) next.set(loc, type)
+        if (next.size !== (tops?.size ?? 0)) {
+          tops = next
+          again = true
+        }
+      }
+      if (done.clash) {
+        const w = done.wished
+        hoped = {
+          exact: new Set([...hoped.exact, ...w.exact]),
+          under: new Set([...hoped.under, ...w.under]),
+          anchors: new Set([...hoped.anchors, ...w.anchors]),
+        }
         again = true
       }
+      if (!again) break
+      if (WRITES <= round) throw new Error('bundle: the writing does not settle')
+      done = writing(tops, hoped, spared)
     }
-    if (done.clash) {
-      const w = done.wished
-      hoped = {
-        exact: new Set([...hoped.exact, ...w.exact]),
-        under: new Set([...hoped.under, ...w.under]),
-        anchors: new Set([...hoped.anchors, ...w.anchors]),
-      }
-      again = true
-    }
-    if (!again) break
-    if (WRITES <= round) throw new Error('bundle: the writing does not settle')
-    done = writing(tops, hoped)
+    return done
+  }
+
+  // A map that a reference lands on takes no targets, and the first
+  // writing counts every reference of the documents it may bring. Where
+  // it refused a map for references it did not bring, which its own
+  // bundle would not have, it is written again with that map spared,
+  // and kept if what it then brings lands on none of the maps spared.
+  let done = settle(new Set())
+  if (0 < done.spare.size) {
+    const next = settle(done.spare)
+    if (next.sound) done = next
   }
 
   const result: BundleResult = {
