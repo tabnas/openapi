@@ -505,6 +505,44 @@ describe('the check of a bundle', () => {
     })
   }
 
+  // A reference the bundle leaves names what it named: its text, read
+  // against the base of its place and the schema resource it is in,
+  // names the same document and the same place.
+  const resource = () => description({ paths: {}, components: { schemas: { Has: { $ref: 'other.json#/R' } } } })
+  const inResource = { 'other.json': { R: { $id: 'sub/r.json', properties: { p: { $ref: '../a.json#/x' } } } } }
+  const leftText = (text: string | undefined) =>
+    agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          if (undefined !== text) b.tree.components.schemas.R.properties.p.$ref = text
+          return b
+        },
+      },
+      U,
+      resource(),
+      { retrievalUri: HOME, documents: inResource },
+    )
+
+  test('holds a reference that is left as it is', async () => {
+    const held = await leftText(undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.deepEqual(held.bundle.left, [{ at: '/components/schemas/R/properties/p', ref: '../a.json#/x', why: 'external' }])
+  })
+
+  for (const [name, text] of [
+    ['another document', '../b.json#/x'],
+    ['another place', '../a.json#/y'],
+    ['the right place against the wrong base', 'a.json#/x'],
+  ]) {
+    test(`fails a reference that is left and names ${name}`, async () => {
+      const held = await leftText(text)
+      assert.equal(held.ok, false)
+      assert.ok(held.why.some((line: string) => line.startsWith('left /components/schemas/R/properties/p: ')), held.why.join('; '))
+    })
+  }
+
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the

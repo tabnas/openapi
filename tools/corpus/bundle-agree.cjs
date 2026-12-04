@@ -480,15 +480,21 @@ async function agree(O, U, raw, options) {
       return base
     }
   }
-  const gather = (node, base, met) => {
+  // Where each identifier is declared, by its document and place.
+  const seats = new Map()
+  const gather = (node, base, met, doc, path) => {
     if (!isObj(node) || met.has(node) || 4096 <= declared.size) return
     met.add(node)
     let here = base
     if (!Array.isArray(node)) {
       const id = 'string' === typeof node.$id ? node.$id : 'string' === typeof node.id ? node.id : undefined
-      if (undefined !== id) declared.add((here = absolute(base, id)))
+      if (undefined !== id) {
+        declared.add((here = absolute(base, id)))
+        if (!seats.has(here)) seats.set(here, [])
+        seats.get(here).push([doc, path])
+      }
     }
-    for (const k of Object.keys(node)) gather(node[k], here, met)
+    for (const k of Object.keys(node)) gather(node[k], here, met, doc, [...path, k])
   }
   const ID = /["']?\$id["']?[ \t]*:[ \t]*["']?([^"'\s,}\]]+)/g
   const scan = (text, base) => {
@@ -497,13 +503,13 @@ async function agree(O, U, raw, options) {
     for (const one of found) declared.add(one)
     for (const m of text.matchAll(ID)) for (const one of found.slice(0, 4)) if (declared.size < 4096) declared.add(absolute(one, m[1]))
   }
-  gather(raw, retrieved, new Set())
+  gather(raw, retrieved, new Set(), home[0], [])
   if (undefined === loading) {
     for (const [name, doc] of Object.entries(rest.documents ?? {})) texts.set(absolute(retrieved, name), doc)
   }
   for (const [uri, doc] of texts) {
     if ('string' === typeof doc) scan(doc, uri)
-    else gather(doc, uri, new Set())
+    else gather(doc, uri, new Set(), uri, [])
   }
   // A reference that lands on such a part, or on what holds it, reads
   // the part as the bundle does: the part is come to again at the
@@ -760,6 +766,48 @@ async function agree(O, U, raw, options) {
       if (sameSpot(was, stepsOf(now.landing ?? now.target))) vouched.add(row.name + '\0' + now.name)
       else why.push(`${row.kind} ${place}: ${names}: lands on another place in the bundle`)
     }
+  }
+
+  // A reference that is left names what it named in its own document:
+  // its text, read against the base of the place it is written in, and
+  // against the schema resource it is in, names the same document and
+  // the same place, whether the bundle has that place or not. A place
+  // named through an identifier is named by that identifier too, which
+  // is all a bundle that does not hold the resource can keep.
+  const namedBy = (row, doc) => {
+    const at = null != row.target ? [spot(row.targetDoc ?? doc, stepsOf(row.target))] : []
+    if ('string' !== typeof row.uri) return at
+    return [...at, ...byUri(row)]
+  }
+  const byUri = (row) => {
+    const uri = U.withoutFragment(U.normalizeUri(row.uri))
+    const fragment = row.fragment ?? ''
+    if ('' === fragment) return [uri]
+    try {
+      return ['/' === fragment[0] ? spot(uri, U.pointerParts(fragment)) : uri + '#' + fragment]
+    } catch {
+      return [uri + '#' + fragment]
+    }
+  }
+  const wasNamed = new Map()
+  for (const p of before.provenance) wasNamed.set(spot(p.doc ?? home[0], stepsOf(p.at)), namedBy(p, p.doc ?? home[0]))
+  const nowAt = new Map(after.provenance.map((p) => [p.at, p]))
+  for (const l of bundle.left) {
+    if ('string' !== typeof l.ref || !['outside', 'cycle', 'not-found', 'external', 'loop', 'no-anchor', 'not-a-pointer'].includes(l.why)) continue
+    const now = nowAt.get(l.at)
+    if (undefined === now) continue
+    const origins = [spot(home[0], stepsOf(l.at)), ...allow.originsOf(stepsOf(l.at))]
+    const was = origins.flatMap((o) => wasNamed.get(o) ?? [])
+    if (0 === was.length) continue
+    const named = null != now.target ? [spot(home[0], stepsOf(now.target)), ...allow.originsOf(stepsOf(now.target))] : namedBy(now, home[0])
+    if (null == now.target && 'string' === typeof now.uri && (now.fragment ?? '/').startsWith('/')) {
+      let parts = []
+      try {
+        parts = U.pointerParts(now.fragment ?? '')
+      } catch {}
+      for (const [doc, path] of seats.get(U.withoutFragment(U.normalizeUri(now.uri))) ?? []) named.push(spot(doc, [...path, ...parts]))
+    }
+    if (!was.some((w) => named.includes(w))) why.push(`left ${l.at}: ${JSON.stringify(now.ref)} names ${named[0] ?? 'nothing'}, where it named ${was[0]}`)
   }
 
   allow.root = after.tree
