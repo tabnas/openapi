@@ -1356,13 +1356,15 @@ file. CI does the linked model with the siblings `ci.yml` names.
   runs over a line break. So is one with a bracket in a comment inside
   it: `k: [x, // ]`, then `y]`, gives the items `x` and `y]`. It is the
   yaml grammar's, in each of its implementations. Its repair is
-  tabnas/yaml#157, which no release has yet. Cases 9 and 10 of
-  `test/long/parse.json` have such a comment, to hide an alias chain,
-  and so they hold a count and not what is counted.
-  `ts/test/hostile.test.ts` has the same two texts, and holds the size
-  a refusal names to a bound, since the size itself follows the
-  misreading. Both can hold more once the floor of the `@tabnas/yaml`
-  peer is a release with the repair.
+  tabnas/yaml#157, which the yaml repository's `main` has since
+  4 December 2026 and no release has yet. So a build beside that
+  `main` reads these texts as they are written, and an install from
+  the registry does not. Cases 9 and 10 of `test/long/parse.json` have
+  such a comment, to hide an alias chain, and so they hold a count and
+  not what is counted. `ts/test/hostile.test.ts` has the same two
+  texts, and holds the size a refusal names to a bound, since the size
+  itself follows the misreading. Both can hold more once the floor of
+  the `@tabnas/yaml` peer is a release with the repair.
 - **Under the base reading, a `//` or `/* */` comment is read in fewer
   places than JSON with comments has one** (W15 of the plan). After a
   comma, a colon, an opening brace, a quoted string or a collection's

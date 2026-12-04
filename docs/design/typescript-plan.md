@@ -342,13 +342,14 @@ two cases of `test/long/` were made to read deeper than a count, and
 they read as deep as they did.
 
 **W14, as its repair measured it.** The repair is tabnas/yaml#157,
-which the maintainer ruled for on 4 December 2026 and which no release
-has yet. The misreading is wider than the shape above. The comment
-need not run over a line break: `a: /* c */ [x, y]` gives a list of
-the one string `x, y]`. A bracket or a quote in a comment inside a
-flow collection is counted, so `k: [x, /* ] */ y]` gives the items `x`
-and `y]`. All of it has one cause, in each implementation of the yaml
-grammar: its scans did not know that the engine reads a comment there.
+which the maintainer ruled for on 4 December 2026, which merged that
+day, and which no release has yet. The misreading is wider than the
+shape above. The comment need not run over a line break:
+`a: /* c */ [x, y]` gives a list of the one string `x, y]`. A bracket
+or a quote in a comment inside a flow collection is counted, so
+`k: [x, /* ] */ y]` gives the items `x` and `y]`. All of it has one
+cause, in each implementation of the yaml grammar: its scans did not
+know that the engine reads a comment there.
 
 **Found by that repair's review: W15.** Under the base reading a `//`
 or `/* */` comment is read in fewer places than JSON with comments has
@@ -1196,17 +1197,16 @@ what the code does.
   maintainer's: promoting the staged workflows, the first publish by
   hand, the trusted publisher, and the choice of what a dispatch
   releases, which its `go` input makes.
-- **The staged workflows are promoted**, on 4 December 2026, in the
-  pull request that carries this record. The session that opened it
-  could push a change to `.github/workflows/`, which the two before
-  it could not, so the promotion is a commit of that pull request and
-  not a maintainer's command. Each of the seven is admin's text for
-  this repository, byte for byte. The live `release.yml` asks npm
-  about `@tabnas/openapi`, and the dry run of admin's stamp of the C
-  library finds this repository current. Nothing in `ts/src/`
-  changes. What is left of item 4 is the maintainer's: the first
-  publish by hand, the trusted publisher, and the choice of what a
-  dispatch releases.
+- **The staged workflows are promoted**, on 4 December 2026, as
+  tabnas/openapi#17. The session that opened it could push a change
+  to `.github/workflows/`, which the two before it could not, so the
+  promotion is a commit of that pull request and not a maintainer's
+  command. Each of the seven is admin's text for this repository, byte
+  for byte. The live `release.yml` asks npm about `@tabnas/openapi`,
+  and the dry run of admin's stamp of the C library finds this
+  repository current. Nothing in `ts/src/` changes. What is left of
+  item 4 is the maintainer's: the first publish by hand, the trusted
+  publisher, and the choice of what a dispatch releases.
 - **apidef's branch is level with apidef 8.38.0**, since the same day.
   apidef's `main` had moved 22 commits in the week, which are four
   pull requests, to 3edaf0d. None of them touches the parse stage. One
@@ -1242,6 +1242,31 @@ what the code does.
   - **The session may push to apidef's branch**, which its own
     instructions did not name, and is to merge apidef's `main` into
     it whenever voxgig/apidef#230 is in conflict.
+- **The three pull requests of that day merged in order**, on the
+  maintainer's word of 4 December 2026. tabnas/openapi#17 came first,
+  as be39f0f: the promotion, and the test that holds under both
+  readings of the yaml grammar. Then tabnas/yaml#157, the repair of
+  W14, as 6db88af of the yaml repository. Then tabnas/admin#173, the
+  two changes in admin, as e75adb0 of admin, where the template of the
+  C library is at v7. The order was for this repository's CI, which
+  builds against the yaml repository's `main`. No release of
+  `@tabnas/yaml` has the repair: one waits on the maintainer's word.
+- **The C library is restamped at template v7**, the same day, in a
+  pull request of its own. It is the stamp of admin's
+  `tasks/adopt-clib.sh` at admin's `main`, with nothing edited here.
+  `go/clib/build.sh` says on stderr what it is building when it
+  starts, and how long it has been at it at least every 20 seconds
+  while a target compiles. Its stdout is the `built` lines alone, as
+  before, and a paragraph of `go/clib/README.md` says both. The other
+  nine stamped files, the two workflows of the C library among them,
+  change in the template's version alone, which `tabnas_version()`
+  reports as `v7`. No manifest changes. The module's tests pass, and
+  the C library's under the race detector too. The library builds from
+  an empty cache in about ten seconds, and with the interval set to
+  three seconds it printed a status line at each one. Admin's probe of
+  the C ABI passes, and the dry run of the stamp finds this repository
+  current. It is what the review of tabnas/openapi#15 asked for. The
+  other thirty components are the maintainer's rollout.
 
 **Since acceptance**, as T5 was begun:
 
