@@ -1,0 +1,40 @@
+{
+  "note": "The case of `loose-mapping-30.json` in a description of 3.1. Here a mapping value may make what it lands on a schema, whose `$ref` has the members beside it applied, where the documents read data and ignore them. So the operation is not written in the place of its reference, and is listed as `outside`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "options": { "slots": "all" },
+  "entry": {
+    "openapi": "3.1.0",
+    "info": { "title": "t", "version": "1" },
+    "paths": { "/a": { "post": { "$ref": "ops.json#/postA" } } },
+    "components": { "schemas": { "A": { "type": "object" } } }
+  },
+  "documents": {
+    "ops.json": {
+      "postA": {
+        "operationId": "postA",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [{ "$ref": "openapi.json#/components/schemas/A" }],
+                "discriminator": { "propertyName": "kind", "mapping": { "a": "openapi.json#/components/schemas/A" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "ok" } }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": { "title": "t", "version": "1" },
+      "paths": { "/a": { "post": { "$ref": "ops.json#/postA" } } },
+      "components": { "schemas": { "A": { "type": "object" } } }
+    },
+    "embedded": [],
+    "left": [["/paths/~1a/post", "ops.json#/postA", "outside"]],
+    "dialects": []
+  }
+}

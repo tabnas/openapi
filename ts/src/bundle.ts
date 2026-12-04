@@ -236,8 +236,12 @@ const MEANING = new Set([
 // Of those, the ones that still mean more in content that nothing gave a
 // type, where `slots: 'all'` reads it: a reference in it is read as one
 // in data is in the documents too, and an identifier or an anchor in it
-// is left out where it moves, and listed.
+// is left out where it moves, and listed. Before 3.1 no dialect is read,
+// and the members beside a reference are ignored in a schema as in data,
+// so a dialect, or a mapping value that makes such content a schema,
+// changes nothing it resolves to (`LOOSE_EARLY`).
 const LOOSE = new Set(['$schema', 'mapping', 'defaultMapping', 'operationRef'])
+const LOOSE_EARLY = new Set(['operationRef'])
 
 // What the references of a bundle name and do not find. A place is its
 // document and pointer, as the documents have it, and an anchor its
@@ -558,7 +562,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   }
   // Whether a part has a member that means more than its value, at any
   // depth. Each map and list is looked at once, and counted.
-  // `refs` false asks only for the members of LOOSE.
+  // `refs` false asks only for the members that mean more in content
+  // that nothing gave a type, as the description's version reads it.
+  const looseMembers = hasIds(mv) ? LOOSE : LOOSE_EARLY
   const meanings = [new WeakMap<object, boolean>(), new WeakMap<object, boolean>()]
   // Each step of these walks is counted with the reading, and held to
   // the index's allowance besides.
@@ -579,7 +585,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         .filter((v) => null !== v && 'object' === typeof v)
       if (!after) {
         spend()
-        if (!Array.isArray(n) && Object.keys(n).some((k) => (refs ? MEANING : LOOSE).has(k))) {
+        if (!Array.isArray(n) && Object.keys(n).some((k) => (refs ? MEANING : looseMembers).has(k))) {
           meaning.set(n, true)
           continue
         }
