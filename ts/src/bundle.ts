@@ -538,6 +538,11 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
 
   // How the bundle reads a place: by the description's version.
   const bOf = (d: Dest): Dest => d.b ?? d
+  // Whether a location is in a document of another version than the
+  // description's. What Decision 37 asks of a target, whether the bundle
+  // reads it as its document did, is asked only there: a set of one
+  // version is bundled as it was before.
+  const across = (loc: Loc | undefined): loc is Loc => undefined !== loc && loc.doc.mv !== mv
   // A state of another version as the description's version reads it,
   // where that version has a state of the name, and as data where not.
   const inMv = (d: Dest): Dest =>
@@ -1061,12 +1066,12 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // under `slots: 'all'`, which follows a reference in data too.
     const fits = (land: Landing, d: Dest): boolean => {
       const loc = land.loc
-      if (undefined === loc) return true
+      if (!across(loc)) return true
+      const loose = all && 'unknown' === loc.known
       if (all && undefined !== loc.site && isMap(land.node)) {
         const beside = readBeside(loc.doc.mv, loc.site, loc.site.alone)
         if (Object.keys(land.node).every((k) => '$ref' === k || !isRead(beside, k))) return true
       }
-      const loose = all && 'unknown' === loc.known
       const docs = readingOf(loc.doc.mv, 'typed' === loc.known ? loc.state : 'data', land.node)
       return docs === readingOf(mv, bOf(d).state, land.node) || !matters(land.node, !loose)
     }
@@ -1079,6 +1084,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // type may read the members beside a reference that stayed there as
     // written, which the documents ignore.
     const fitsWithin = (land: Landing, loc: Loc, gives: string | null): boolean => {
+      if (!across(loc)) return true
       for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) {
         const seat = seats.get(p)
         if (undefined === seat || undefined === rootSpace.defs.get(p)) continue
@@ -1388,10 +1394,14 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       if (undefined !== above && undefined !== hl) {
         let seat = within(space, above)
         if (undefined === seat) {
-          // A reference there that names nothing is left as that one is,
-          // as it is where nothing typed the place: the object above it
-          // is not copied for it. A mapping value has to land on a map.
-          const why = from.mapping ? undefined : danglingAt(land)
+          // A reference there that names nothing, read on through
+          // another reference or in a document of another version, is
+          // left as that one is, as it is where nothing typed the place:
+          // the object above it is not copied for it. Copied, the bundle
+          // of the bundle reads the pointer through the copy. A mapping
+          // value has to land on a map.
+          const leave = !from.mapping && (across(lloc) || 0 < (land.through?.length ?? 0))
+          const why = leave ? danglingAt(land) : undefined
           if (undefined !== why) return { left: why }
           if ('schema' !== typeAt(whole(above))) return { left: 'outside' }
           const names = holderOf(space, [key])
@@ -1428,7 +1438,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // One that the reference expected a type of, which its own version
       // has no state for, is data to the documents all the same, as `fits`
       // has it in the description's own space.
-      if (null === type && matters(land.node, !(all && 'unknown' === lloc?.known))) return { left: 'outside' }
+      if (null === type && across(lloc) && matters(land.node, !(all && 'unknown' === lloc?.known))) return { left: 'outside' }
       const names = holderOf(space, [key])
       if (null === names) return { left: 'outside' }
       return { ref: '#' + fragment(put(land, space, [key], names, 'schema', again)) }
@@ -1613,6 +1623,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         else if (
           undefined !== kid &&
           (moved || kid.doc !== home) &&
+          across(kid) &&
           'data' !== bd.state &&
           ('typed' === kid.known || 'data' === kid.known || 'typed' === kid.parent?.known) &&
           readingOf(kid.doc.mv, 'typed' === kid.known ? kid.state : 'data', v) !== readingOf(mv, bd.state, v) &&
@@ -1688,15 +1699,15 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // A string is what the documents read it as, and where they give
       // it no type, what the bundle will.
       //
-      // Where the bundle reads it as another thing than the documents
-      // did, a mapping value or a URL in one and data in the other, it is
-      // written as it was. A value the bundle reads as naming a schema or
+      // Where the bundle reads it as another thing than a document of
+      // another version did, a mapping value or a URL in one and data in
+      // the other, it is written as it was. A value the bundle reads as naming a schema or
       // an operation, which the documents read as data, may name one in
       // the bundle: the part it is in is listed.
       const text = (v: string, k: string | number, space: Space, into: any): string => {
         if (undefined === loc) return v
         const as = undefined !== was ? destFrom(was, [k]) : destOf(k)
-        if (moved || loc.doc !== home) {
+        if ((moved || loc.doc !== home) && across(loc)) {
           const now = leafOf(destFrom(bHere ?? ds, [k]))
           if (leafOf(as) !== now) {
             if ('mapping' === now || 'locator:operation' === now) edges.push({ at, loc, never: true })

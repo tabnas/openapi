@@ -1,5 +1,5 @@
 {
-  "note": "The case of `loose-mapping-30.json` in a description of 3.1. Here a mapping value may make what it lands on a schema, whose `$ref` has the members beside it applied, where the documents read data and ignore them. So the operation is not written in the place of its reference, and is listed as `outside`.",
+  "note": "The case of `loose-mapping-30.json` in a description of 3.1, with the operation in a document of 3.0. The bundle reads it by 3.1, where a mapping value may make what it lands on a schema, whose `$ref` has the members beside it applied, and its document read neither. So the operation is not written in the place of its reference, and is listed as `outside`. Where the operation's document has no version, or 3.1, the set is of one version and is bundled as `loose-mapping-30.json` is: the question is asked only of a document of another version.",
   "retrievalUri": "https://example.com/api/openapi.json",
   "options": { "slots": "all" },
   "entry": {
@@ -10,6 +10,8 @@
   },
   "documents": {
     "ops.json": {
+      "openapi": "3.0.3",
+      "info": { "title": "o", "version": "1" },
       "postA": {
         "operationId": "postA",
         "requestBody": {
