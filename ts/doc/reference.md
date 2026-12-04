@@ -1702,7 +1702,7 @@ bounds are the bundle's own, with no option given:
   it, which data ignores. From 3.1 a reference that would give it a
   type there, which may read those members, is listed as `outside`.
 - A discriminator's mapping value is written again to name its schema
-  in the bundle, as a URL or an identifier is. It is the new text
+  in the bundle, and so are URLs and identifiers. It is the new text
   wherever the mapping is read: a reference that reads the mapping as
   data, an extension under `slots: 'all'` among them, reads the new
   text, which names what the old text named. A mapping that a
