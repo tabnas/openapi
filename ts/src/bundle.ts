@@ -564,8 +564,12 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // depth. Each map and list is looked at once, and counted.
   // `refs` false asks only for the members that mean more in content
   // that nothing gave a type, as the description's version reads it.
+  // `beside` asks besides, from 3.1, for a reference with members beside
+  // it, which data ignores and a type may read: in content that stays
+  // where the bundle reads data, as it was written, and that a reference
+  // would give a type there.
   const looseMembers = hasIds(mv) ? LOOSE : LOOSE_EARLY
-  const meanings = [new WeakMap<object, boolean>(), new WeakMap<object, boolean>()]
+  const meanings = [new WeakMap<object, boolean>(), new WeakMap<object, boolean>(), new WeakMap<object, boolean>()]
   // Each step of these walks is counted with the reading, and held to
   // the index's allowance besides.
   let scanned = 0
@@ -573,9 +577,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     if (counting) tick()
     if (index.allowance < ++scanned) refuse('openapi_work', 'bundling this description takes more than ' + EXTRA_FACTOR + ' times the work of reading its documents once', '')
   }
-  const matters = (node: any, refs = true): boolean => {
+  const matters = (node: any, refs = true, beside = false): boolean => {
     if (null === node || 'object' !== typeof node) return false
-    const meaning = meanings[refs ? 0 : 1]
+    const meaning = meanings[refs ? 0 : beside ? 2 : 1]
     const stack: [any, boolean][] = [[node, false]]
     while (0 < stack.length) {
       const [n, after] = stack.pop()!
@@ -585,7 +589,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         .filter((v) => null !== v && 'object' === typeof v)
       if (!after) {
         spend()
-        if (!Array.isArray(n) && Object.keys(n).some((k) => (refs ? MEANING : looseMembers).has(k))) {
+        const keys = Array.isArray(n) ? [] : Object.keys(n)
+        const read = !refs && beside && hasIds(mv) && 'string' === typeof n.$ref && 1 < keys.length
+        if (read || keys.some((k) => (refs ? MEANING : looseMembers).has(k))) {
           meaning.set(n, true)
           continue
         }
@@ -999,7 +1005,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // target above it that has a seat reads it there.
     // Where the bundle reads data that is not plain JSON, the first
     // reference to land there gives it a type, as the index has it: one
-    // that does, on what the documents read as data, makes it more.
+    // that does, on what the documents read as data, makes it more. That
+    // type may read the members beside a reference that stayed there as
+    // written, which the documents ignore.
     const fitsWithin = (land: Landing, loc: Loc, gives: string | null): boolean => {
       for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) {
         const seat = seats.get(p)
@@ -1007,7 +1015,8 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         const d = destAt(p, seat, loc)
         const b = bOf(d)
         if ('data' !== b.state) return fits(land, d)
-        return true === b.plain || null === gives || 'typed' === loc.known || !matters(land.node, !(all && 'unknown' === loc.known))
+        const loose = all && 'unknown' === loc.known
+        return true === b.plain || null === gives || 'typed' === loc.known || !matters(land.node, !loose, loose)
       }
       return true
     }
