@@ -1,0 +1,56 @@
+{
+  "note": "Under `slots: 'all'` a schema resource brings, into its own `$defs`, a schema of another document whose discriminator has a mapping value that names a `default` of that schema, plain JSON holding a reference that names nothing. In the documents the mapping value lands on a map. Named from inside the resource, the place is in the object above it that has a type, which is already in the resource, and a first build of the repair of `dangling-in-plain-json-from-a-resource.json` left the value instead, naming nothing. Such a landing is left only where the object above it is not in the resource yet, and a mapping value is never left for it: it has to land on a map. The third generator failed this set under seed 30.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "info": { "title": "t", "version": "1" },
+        "paths": {
+          "/p": {
+            "get": {
+              "responses": {
+                "200": {
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "properties": {
+                          "q": {
+                            "properties": {
+                              "q": { "properties": { "q": { "$ref": "c.json#/X" } }, "$id": "Y.s" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "pet": {
+            "properties": { "q": { "default": { "$ref": "#/A/properties/q" } } },
+            "discriminator": { "mapping": { "m": "#/pet/properties/q/default" } }
+          }
+        },
+        "c.json": { "X": { "properties": { "q": { "$ref": "c.json" } } }, "Z": { "$ref": "a.json" } },
+        "d.json": {
+          "openapi": "3.1.0",
+          "info": {},
+          "paths": {
+            "/p": {
+              "get": {
+                "responses": { "200": { "content": { "a/b": { "schema": { "$ref": "a.json#/pet" } } } } }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

@@ -1296,6 +1296,11 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       if (undefined !== above && undefined !== hl) {
         let seat = within(space, above)
         if (undefined === seat) {
+          // A reference there that names nothing is left as that one is,
+          // as it is where nothing typed the place: the object above it
+          // is not copied for it. A mapping value has to land on a map.
+          const why = from.mapping ? undefined : danglingAt(land)
+          if (undefined !== why) return { left: why }
           if ('schema' !== typeAt(whole(above))) return { left: 'outside' }
           const names = holderOf(space, [key])
           if (null === names) return { left: 'outside' }
