@@ -630,18 +630,38 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // How the model reads a location below a place that holds `from` and
   // is read as `ds`: as a copy made there reads it, step by step. Content
   // that has the type of its place is read as it was.
+  // What it says of a location follows from what it says of the one
+  // above, so each is worked out once for a place and a reading, and
+  // counted.
+  const destMemo = new Map<Loc, { ds: Dest; at: Map<Loc, Dest> }>()
   const destAt = (from: Loc, ds: Dest, to: Loc): Dest => {
+    let memo = destMemo.get(from)
+    if (undefined === memo || memo.ds !== ds) destMemo.set(from, (memo = { ds, at: new Map() }))
     const chain: Loc[] = []
-    for (let p: Loc | undefined = to; undefined !== p && p !== from; p = p.parent) chain.push(p)
     let d = ds
     let cur = from
-    for (let i = chain.length - 1; 0 <= i && 'data' !== d.state; i--) {
+    for (let p: Loc | undefined = to; undefined !== p && p !== from; p = p.parent) {
+      const had = memo.at.get(p)
+      if (undefined !== had) {
+        d = had
+        cur = p
+        break
+      }
+      chain.push(p)
+    }
+    for (let i = chain.length - 1; 0 <= i; i--) {
+      if ('data' === d.state) {
+        memo.at.set(chain[i], d)
+        continue
+      }
+      spend()
       const was: Dest | undefined = 'data' !== cur.state ? { state: cur.state, v: cur.doc.mv } : undefined
       const keeps = undefined !== was && holds(was) === holds(d)
       const next = destFrom(keeps ? was : d, [chain[i].seg])
       if (undefined !== d.b || (keeps && was.v !== mv)) next.b = destFrom(bundleAbove(d, was, keeps), [chain[i].seg])
       d = next
       cur = chain[i]
+      memo.at.set(cur, d)
     }
     return d
   }
@@ -1210,27 +1230,48 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // that does, on what the documents read as data, makes it more. That
     // type may read the members beside a reference that stayed there as
     // written, which the documents ignore.
+    // The nearest place above a location that a target was put in, once
+    // for each location while no target is put.
+    const nearest = new Map<Loc, { stamp: number; at: Loc | null }>()
+    const seatedAbove = (loc: Loc): Loc | null => {
+      const stamp = seats.size + rootSpace.defs.size
+      const chain: Loc[] = []
+      let found: Loc | null = null
+      for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) {
+        const had = nearest.get(p)
+        if (undefined !== had && had.stamp === stamp) {
+          found = had.at
+          break
+        }
+        spend()
+        if (undefined !== seats.get(p) && undefined !== rootSpace.defs.get(p)) {
+          found = p
+          nearest.set(p, { stamp, at: p })
+          break
+        }
+        chain.push(p)
+      }
+      for (const p of chain) nearest.set(p, { stamp, at: found })
+      return found
+    }
     const fitsWithin = (land: Landing, loc: Loc, gives: string | null): boolean => {
       if (!across(loc)) return true
-      for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) {
-        const seat = seats.get(p)
-        if (undefined === seat || undefined === rootSpace.defs.get(p)) continue
-        const d = destAt(p, seat, loc)
-        const b = bOf(d)
-        if ('data' !== b.state) return fits(land, d)
-        const loose = all && 'unknown' === loc.known
-        if (true === b.plain || null === gives) return true
-        if ('typed' === loc.known) {
-          // The documents typed it by its own version's state of that type.
-          // The bundle types it by the description's, which may read a
-          // `$ref` in it as a reference where the other did not.
-          if ('schema' === gives || 'pathItem' === gives) return true
-          const ref = isMap(land.node) && 'string' === typeof land.node.$ref
-          return (ref ? 'ref' : 'object') === readingOf(loc.doc.mv, loc.state, land.node) || !matters(land.node)
-        }
-        return !matters(land.node, !loose, loose)
+      const p = seatedAbove(loc)
+      if (null === p) return true
+      const d = destAt(p, seats.get(p)!, loc)
+      const b = bOf(d)
+      if ('data' !== b.state) return fits(land, d)
+      const loose = all && 'unknown' === loc.known
+      if (true === b.plain || null === gives) return true
+      if ('typed' === loc.known) {
+        // The documents typed it by its own version's state of that type.
+        // The bundle types it by the description's, which may read a
+        // `$ref` in it as a reference where the other did not.
+        if ('schema' === gives || 'pathItem' === gives) return true
+        const ref = isMap(land.node) && 'string' === typeof land.node.$ref
+        return (ref ? 'ref' : 'object') === readingOf(loc.doc.mv, loc.state, land.node) || !matters(land.node)
       }
-      return true
+      return !matters(land.node, !loose, loose)
     }
     // Whether a place reads a `$ref` as a reference.
     const readsRef = (d: Dest): boolean => {
