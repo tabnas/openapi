@@ -1360,6 +1360,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         if (undefined !== why) return { left: why }
         return inline(land, space, at, dd, ds, from.lays, null)
       }
+      // One that the reference expected a type of, which its own version
+      // has no state for, is data to the documents all the same, as `fits`
+      // has it in the description's own space.
+      if (null === type && matters(land.node, !(all && 'unknown' === lloc?.known))) return { left: 'outside' }
       const names = holderOf(space, [key])
       if (null === names) return { left: 'outside' }
       return { ref: '#' + fragment(put(land, space, [key], names, 'schema', again)) }
