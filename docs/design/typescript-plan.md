@@ -1088,6 +1088,62 @@ what the code does.
   the preset comparison were not run: they read `parse` and `resolve`,
   and neither `ts/src/resolve.ts` nor `ts/src/site-index.ts` changed.
 
+**On the second review of Decision 37**, by a reviewer who had not
+written the repair:
+
+- **The check's allowances are held to the way a map is come to.**
+  The review found a bundle with a property more that passed: a
+  reference read a schema resource's `$defs` as `properties`, and the
+  allowance for a definition the bundle adds was keyed by the map's
+  object. That allowance is gone. A definition is allowed only where
+  the map is come to as `$defs` or `definitions`, under a name its
+  `embedded` rows give, and a pair of objects is done only for the
+  way it was come to. A mapping value written again is the new text
+  wherever its map is read, as a URL and an identifier are.
+- **`isLandedOn` is linear.** It walked every site for every map it
+  was asked about. It finds the maps once, in counted steps. Over the
+  five generators' sets, 20,000 to 30,000 each under seeds not run
+  before, the copying and the walks of `bundle` take at most 0.7% of
+  `index.allowance`; over the corpus's 925 descriptions in several
+  documents, at most 5.4%.
+- **A target that is a bare reference in data** reads the same
+  wherever it is written, and is no longer left `outside` for it.
+- **A set of one version is bundled as before Decision 37.** The
+  review found sets of `wider` that the repair wrote differently with
+  nothing to repair. Every question Decision 37 added is asked only
+  where the target's document is of another version than the
+  description, and a discriminator's `mapping` keeps the old writing
+  of its values in a set of one version. On 10,000 sets each of the
+  first, second and third generators, each way, no set of one version
+  is written differently from the earlier build.
+- **A left reference names what it named.** Measured on 6,000 sets,
+  every `left` row's text reads, against the base of the place it is
+  written in, as the reference read where it was written. The check
+  does not hold this: doing so needs every left text read against its
+  base and its resource in both trees, and was left for a ruling.
+- **A fifth generator**, the review's own, is in the suite
+  (`fifthSets`). It writes what the fourth writes, and beside it a
+  sibling of another dialect beside a schema's reference, `$schema`,
+  `$dynamicAnchor` and `$dynamicRef`, plain JSON in an `example` beside
+  a reference in a `not`, an extension holding a schema, a document
+  with no version, and pointers read on through references. What it
+  failed is held in `test/bundle-held/` in twelve files by cause, and
+  the commit that adds them says which fail on `main`. Two sets the
+  review named as a fault of the check
+  (`older-check-typed-by-unreached-doc-261` and `-2085`) are the
+  bundle's: a document the description never leads to types a region,
+  the documents read the region by that type, and the bundle cannot,
+  so the part is listed as `type`
+  (`typed-by-a-document-not-reached.json`).
+- **What the fifth generator still finds**, about one set in 6,000
+  under new seeds, fails on the build before Decision 37 as well: a
+  pointer read on through a reference that a 2.0 bundle writes as an
+  `allOf`, a `defaultMapping` that lands through a reference in data
+  on a member beside it that the bundle leaves out, and a pointer read
+  on through a reference to a string. They stand, and are not held,
+  since a held set is one the bundle passes.
+- **The final runs.** FINALRUNS
+
 **Since acceptance**, as T6 was begun:
 
 - **T5 is on `main`, and T6 was begun on the maintainer's word.** T5
@@ -1202,6 +1258,8 @@ what the code does.
     `prefixItems` or `$defs` among them. Nothing in the bundle says
     so, the check fails such a set, and no generator writes one. The
     reference says what is not kept.
+    It was taken up as Decision 37 on 4 December 2026, and the two
+    blocks on Decision 37 at the head of this section say what was done.
   - **The default base shows.** A description that is given no
     retrieval URI has a fixed `urn:uuid:` for one, and a relative
     reference resolved against it is in the `uri` of a row. A port

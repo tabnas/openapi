@@ -59,7 +59,13 @@ Three things about them:
   is kept; where not, the part is a `type` row of `left`, or its
   target is `outside`, and no new kind of row was added. The cases of
   `bundle/` named `version-*` pin a shape each, and the files of
-  `bundle-held/` the sets that the fourth generator failed on.
+  `bundle-held/` the sets that the fourth and fifth generators failed
+  on. A set in which every document has the description's version, or
+  none, is bundled as it was before Decision 37: the new questions are
+  asked only of a target in a document of another version, and
+  `one-version-in-place.json` pins one such set. A schema of 2.0 or
+  3.0 with a `$schema` or an identifier is a `type` row in a bundle of
+  3.1 or later, which reads the member.
   `loose-mapping-30.json` and `loose-mapping-31.json` pin content
   that nothing typed, under `slots: 'all'`: from 3.1 on, a mapping
   value or a dialect in it keeps it out of a place that reads a type,
@@ -70,7 +76,9 @@ Three things about them:
   read.** A URL, an identifier and a discriminator's mapping value
   are written again to name what they named, and a reference that
   reads one of them as data, such as an extension under
-  `slots: 'all'` that reads a mapping, reads the new text. The check
+  `slots: 'all'` that reads a mapping, reads the new text. A mapping
+  written in a reference's place is data there, and its values are
+  written as they were (`bundle-held/mapping-text-in-data.json`). The check
   allows that, and nothing else, where the map is read:
   `bundle/mapping-text-in-data.json` pins it. A definition the bundle
   adds to a schema resource's `$defs` is allowed only where the map is

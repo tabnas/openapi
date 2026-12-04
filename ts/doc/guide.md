@@ -544,7 +544,9 @@ is one document, so a document of another version is read in it by
 the description's version, and the two do not read everything alike.
 `left` lists a member beside a reference that is read another way, a
 part that the two versions read as different things, and a target
-that has no place where it is read as its document read it. The
+that has no place where it is read as its document read it. A schema
+of 2.0 or 3.0 that has a `$schema` or a `$id` is listed as well: its
+own version ignored the member, and a bundle of 3.1 reads it. The
 [reference](reference.md#what-a-bundle-does-not-keep) says what else
 is not kept.
 

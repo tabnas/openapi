@@ -1588,6 +1588,20 @@ data and the description is of 3.1 or later: a reference that lands
 on it in the bundle may give it a type that its own version had no
 object for, and read those members.
 
+A schema of a 2.0 or 3.0 document that has a `$schema`, a `$id`, a
+`$anchor` or a `$dynamicAnchor` is listed as `type` in a bundle of 3.1
+or later. Its own version read none of those members, and the bundle
+reads them: what is in the schema is read by the dialect that
+`$schema` names, or against the base that `$id` gives. A reference
+that the documents read, in a part that the bundle reads as data
+without `slots: 'all'`, is listed too.
+
+Under `slots: 'all'` a part that a reference typed, in a place that
+its own version reads as data and the bundle reads as a schema or a
+reference, goes among the components of its type, as it would in a
+set of one version. The place holds a reference to it, which both
+versions read.
+
 An identifier in a part that the documents read as another type than
 a schema is a plain member there. It is left out, and listed as `id`,
 where a reference of the bundle may read the part as a schema: the
@@ -1691,7 +1705,9 @@ bounds are the bundle's own, with no option given:
   in the bundle, as a URL or an identifier is. It is the new text
   wherever the mapping is read: a reference that reads the mapping as
   data, an extension under `slots: 'all'` among them, reads the new
-  text, which names what the old text named.
+  text, which names what the old text named. A mapping that a
+  reference names, and that is written in the reference's place, is
+  data there and not a mapping: its values are written as they were.
 - A bundle that lists a part under `type` is not its own bundle.
   Bundled again, that part is read as the bundle has it.
 - A server's `url` with variables, in a document from another

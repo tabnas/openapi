@@ -1218,6 +1218,67 @@ clean again at 300,000 sets under each of seeds 37 and 38, the last
 seeds to fail, with `slots: 'all'` on 38. About a quarter to a third
 of the fourth generator's sets list a `type` row.
 
+A second independent review of the branch bundled the generators'
+sets with this build and with the build before Decision 37, and wrote
+a generator of its own. What it found, and what holds each now:
+
+- **A set of one version moved.** Where every document has the
+  description's version, or none, Decision 37 has nothing to repair,
+  yet sets of `wider` were written differently, and the earlier bundle
+  passed the check. The questions Decision 37 added (`fits`,
+  `fitsWithin`, the readings in `below`, the text of a string) are now
+  asked only where the target's document is of another version
+  (`across`). A mapping in a reference's place keeps its values'
+  text in a set of one version too, unless it is still a
+  discriminator's `mapping`, where the earlier build wrote them again.
+  Compared with the earlier build on 10,000 sets each of `first`,
+  `review` and `wider`, each way, under seeds not run before, no set
+  of one version moves. `test/bundle/one-version-in-place.json` pins
+  the set the review found.
+- **A target that is a bare reference in data**, under
+  `slots: 'all'`, was left `outside` where it reads the same wherever
+  it is written: `fits` says so now
+  (`test/bundle-held/reference-to-a-string-in-data.json`).
+- **`isLandedOn` was quadratic**, a walk of every site for every map
+  asked. It finds the maps once, in counted steps. On the generators'
+  sets the copying and the walks of `bundle` take at most 0.7% of
+  `index.allowance`, and on the corpus's descriptions in several
+  documents at most 5.4%.
+- **A left reference names what it named.** `leftAs` and `rebase`
+  write the text of a reference that is left against the base of the
+  place it is written in. Measured on 6,000 sets of four generators,
+  every `left` row's text reads as the reference read where it was
+  written, once a fragment inside a schema resource is read against
+  the resource. The check does not hold this yet.
+- **A fifth generator**, `fifthSets`, is the review's: the fourth
+  with a sibling of another dialect beside a schema's reference,
+  `$schema`, `$dynamicAnchor` and `$dynamicRef` in a schema, a
+  reference in a `not` beside plain JSON in an `example`, an extension
+  that holds a schema, a document with no version, and pointers read
+  on through references. Its own choices come from a second stream,
+  so the fourth generator's sets are as they were. What it failed on
+  this branch is in
+  `test/bundle-held/`, by cause: a list where a reference expects an
+  object, a part of a schema of another version or dialect, a pointer
+  to a string beside a reference or into a member the bundle leaves
+  out (the member is found again by the next writing), a region that
+  a document the description never leads to typed (the bundle was
+  wrong there, not the check: the documents read the region by that
+  type, and the bundle cannot), a mapping in data, a 2.0 response
+  with `content`, a schema of 2.0 or 3.0 with a `$schema` or an
+  identifier that a bundle of 3.1 reads, a region typed before the
+  region around it had a dialect, and, under `slots: 'all'`, a part
+  that its own version reads as data and the bundle as a schema, which
+  goes among the components as in a set of one version.
+- **What the fifth generator still finds stands**: about one set in
+  6,000 under new seeds, each failing on the build before Decision 37
+  too. A pointer read on through a reference that a 2.0 bundle writes
+  as an `allOf`; a `defaultMapping` that lands, through a reference in
+  data, on a member beside it that the bundle leaves out; and a
+  pointer read on through a reference to a string, which the
+  documents leave as written and the bundle resolves.
+
+
 `test/resolve/*.tsv` pins the resolver, with
 `ts/test/resolve-spec.test.ts` as the runner (optional `select`,
 `connections`, `provenance`, `dialects`, `urls`, `operations` and
