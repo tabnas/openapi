@@ -542,9 +542,11 @@ reference of the bundle names a place in it.
 Keep the documents to the version the description declares. A bundle
 is one document, so a document of another version is read in it by
 the description's version, and the two do not read everything alike.
-`left` lists a member beside a reference that is read another way,
-and the [reference](reference.md#what-a-bundle-does-not-keep) says
-what the bundle cannot list.
+`left` lists a member beside a reference that is read another way, a
+part that the two versions read as different things, and a target
+that has no place where it is read as its document read it. The
+[reference](reference.md#what-a-bundle-does-not-keep) says what else
+is not kept.
 
 A name in the bundle is the last step of the pointer to its target, or
 the name of the target's file. Where the name is taken, as `Pet` is in

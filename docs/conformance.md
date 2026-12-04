@@ -50,18 +50,19 @@ that is not valid by the OpenAPI schema is read and resolved all the
 same, and nothing here says how many of the corpus's documents are
 valid.
 
-A bundle of documents of more than one version of OpenAPI is not held
-to meaning what its documents mean. The bundle is one document, read
-by one version, and the
-[reference](../ts/doc/reference.md#what-a-bundle-does-not-keep) says
-what is not kept.
+A bundle of documents of more than one version of OpenAPI is held to
+meaning what its documents mean only where it can. The bundle is one
+document, read by one version, and a part that the two versions read
+as different things is listed in its `left` report and not compared.
+The [reference](../ts/doc/reference.md#what-a-bundle-does-not-keep)
+says what is not kept.
 
 The corpus is what its sources publish, and it has little of some
 things the specification allows. The figures say how many of its
 descriptions are of 3.1 and of 3.2, and which features of YAML its
 documents use: some they do not use at all. What the corpus lacks is
 held by fixtures written from the specification's text, and by sets of
-documents that three generators write.
+documents that four generators write.
 
 ## The figures
 
@@ -268,11 +269,13 @@ packages named above.
   apidef's `main` that has its own parsing still. The gate also
   compares what the two commits make of 120 descriptions, and all 120
   results are the same, byte for byte.
-- **The generated sets** are behind claim 3, beside the corpus. Three
+- **The generated sets** are behind claim 3, beside the corpus. Four
   generators write sets of documents in shapes the corpus has few of:
   a pointer that is read on through a reference, two schemas with one
-  identifier, a reference that lands on plain JSON. Each set is
-  resolved and written as one document, and the bundle is held to
-  resolving to what its documents resolve to. The suite holds 2,300
-  sets on every run. Run for longer, under seeds they had not had, the
-  generators wrote 500,000 sets, and no bundle failed.
+  identifier, a reference that lands on plain JSON, and documents of
+  two versions that read a place differently. Each set is resolved and
+  written as one document, and the bundle is held to resolving to what
+  its documents resolve to, with what it lists in `left`. The suite
+  holds 3,300 sets on every run. Run for longer, under seeds they had
+  not had, the generators wrote 800,000 sets, 100,000 each way for
+  each, and no bundle failed.

@@ -221,8 +221,10 @@ whether it means the same to the runner. A rule of `bundle` that a
 review found has a case here under a name of its own: `occupied`,
 `hoped`, `seat`, `one-identifier`, `two-identifiers`, `type` and the
 rest. `ts/test/bundle.test.ts` has what a case cannot carry: the sets
-of documents that three generators write, and the bundles that the
-check has to fail.
+of documents that the four generators of `ts/test/bundle-sets.ts`
+write, and the bundles that the check has to fail.
+`tools/corpus/bundle-sets.cjs` runs a generator by the hundred
+thousand, under a seed the suite does not run.
 
 A case of `load/` is one JSON file: a `note`, the `entry` document
 and its `retrievalUri`, the `options` of `resolveAll` if any, the

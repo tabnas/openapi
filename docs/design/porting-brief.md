@@ -51,6 +51,21 @@ Three things about them:
   `node tools/corpus/bundle-agree.cjs <file.json>`. The documents and
   the bundle are both resolved by this package, so a port can hold its
   `bundle` to the documents before it has ported the check.
+- **A bundle of documents of several versions lists what it does not
+  keep.** The maintainer took Decision 37 on 4 December 2026: a place
+  that the object models of the description's version and a
+  document's read differently is treated as a part that a reference
+  typed. Where the bundle reads such content as its document did, it
+  is kept; where not, the part is a `type` row of `left`, or its
+  target is `outside`, and no new kind of row was added. The cases of
+  `bundle/` named `version-*` pin a shape each, and the files of
+  `bundle-held/` the sets that the fourth generator failed on.
+  `loose-mapping-30.json` and `loose-mapping-31.json` pin content
+  that nothing typed, under `slots: 'all'`: from 3.1 on, a mapping
+  value or a dialect in it keeps it out of a place that reads a type,
+  and before 3.1 neither does. A port
+  that keeps more than this lists less, and the check holds it to
+  that: it compares what is not listed.
 
 `corpus/` is a record, not a contract for a port. The corpus sweep, the
 apidef gate and the preset comparison are run by hand on the TypeScript
@@ -290,7 +305,7 @@ pins each in its own language, or does not have it.
 | The file loader and the HTTP loader | a file system and a network | `loaders.test.ts` |
 | The site index by its own interface: its rounds, and that a round carried forward equals one worked out from nothing | internal. A port tests its own index | `site-index.test.ts` |
 | The object model's generator, and that the committed model is what its inputs generate | the generator is not ported: the model is embedded | `model.test.ts` |
-| Sets of documents that are generated: a description in one document is its own bundle, and a bundle resolves to what its documents resolve to | three generators, in `bundle.test.ts`. The sets that one of them failed on are in `bundle-held/` | `bundle.test.ts` |
+| Sets of documents that are generated: a description in one document is its own bundle, and a bundle resolves to what its documents resolve to | four generators, in `bundle-sets.ts`, which `bundle.test.ts` runs a few hundred sets of and `tools/corpus/bundle-sets.cjs` runs by the hundred thousand. The sets that one of them failed on are in `bundle-held/` | `bundle.test.ts` |
 | The check of a bundle fails a bundle that is wrong | it is the check's own test | `bundle.test.ts` |
 | The preset gives what apidef's resolver gives | it runs apidef. `resolve/apidef.tsv` and `apidef-extra.tsv` hold the rows | `tools/apidef-preset.cjs`, by hand |
 

@@ -1408,7 +1408,15 @@ follows from its type:
   type go: a value that is no map, or under `slots: 'all'` a reference
   to a document. Nothing is put there, and no such place is made where
   a reference names it and finds nothing. A target of that type is
-  then written in the place of a reference too.
+  then written in the place of a reference too. Nothing is put in a
+  map that a reference lands on either, whether it is among the
+  components or is a schema resource's `$defs`: the reference would
+  resolve to more. That is a reference the bundle may have: one of the
+  description, or of a document that something in it leads to. Where
+  the bundle brings none of the references that land on such a map,
+  it is written again with the map taking targets, and keeps that
+  writing where nothing it then brings lands on the map. A target with
+  no other place is listed in `left` as `outside`.
 - A target is written in the place of a reference only where that
   keeps what the documents mean. The place has to read the type the
   target has, or read data. And the members beside the reference have
@@ -1417,11 +1425,30 @@ follows from its type:
   other reference has to be alone. A reference that cannot hold its target
   names the place where another one does, and is listed in `left` as
   `outside` where none does.
+- A target is put in a place only where the bundle reads it as the
+  documents read it: a reference where they read a reference, an
+  object of the type they read, or data. A target from a document of
+  another version may be read otherwise in the bundle: a `$ref` map in
+  the `links` of a 2.0 response is data there, and a reference among
+  the links of a 3.1 description. Where that changes what it resolves
+  to, the target has no place, and the reference is listed in `left`
+  as `outside`. The same holds where a reference names a part of a
+  target that the bundle has already, and gives it a type there: the
+  description's version reads that type, and a Media Type of 3.1 is
+  never a reference where one of 3.2 may be.
+- In 2.0 a parameter or a response among the components is no
+  reference. A target that is itself a reference, from a document of
+  3.0 or later, is named there by where its chain of references ends,
+  where nothing beside a reference on the way is read.
 - A schema that declares an identifier of its own with `$id` is a
   schema resource. It is brought whole into `components.schemas` and
   keeps its identifier, so a reference that names it by the identifier
   still does, and a reference inside it stands as written. A JSON
-  Schema document whose `$id` is its own URI is such a resource.
+  Schema document whose `$id` is its own URI is such a resource. One
+  inside another target stays there only where the description's
+  version reads a schema in that place as well as its own version: a
+  3.1 description reads the `itemSchema` of a 3.2 Media Type as data,
+  so a resource there is brought by itself as well.
 - A reference inside a resource is read in the resource, so a fragment
   there cannot name the rest of the bundle. What such a reference
   names outside the resource is copied into the resource's own
@@ -1484,7 +1511,9 @@ writes four things again, each to mean what it meant:
 - A relative `$id` of a resource names the same URI from its new
   place.
 - A schema that was read under another dialect than its new place is
-  given that dialect as `$schema`.
+  given that dialect as `$schema`, unless it is a `$ref` alone: beside
+  a `$ref` of 2020-12 the member would be read, and the reference with
+  it, where the documents read the reference alone.
 
 A reference of the description's own that is a fragment alone stands
 as written, since every place of the description is where it was. One
@@ -1497,7 +1526,8 @@ name where the bundle has what it named.
 Under `slots: 'all'` a reference in data may be written where the
 bundle reads a type: in a file that holds an operation, say, which is
 written where an operation is. The members beside such a reference
-were not read, and there they would be, so it is written alone. What
+were not read, and there they would be, so it is written alone,
+unless its chain ends on no map, where no place reads them. What
 it names had no type either. Where the bundle has that only in a
 place that reads data, it is brought again where the type is read, and
 the copy that is data stays data.
@@ -1519,11 +1549,11 @@ are these:
 | `why` | What was left |
 |---|---|
 | `cycle` | a reference to a target that would be written inside itself without end, and that no other reference holds alone |
-| `outside` | a reference, a mapping value or an `operationRef` whose target is in a document of the set, where the bundle has no place for the target |
+| `outside` | a reference, a mapping value or an `operationRef` whose target is in a document of the set, where the bundle has no place for the target, or none that reads it as the documents do |
 | `dynamic` | a `$dynamicRef` or a `$recursiveRef` in content that moved, where what it names first did not move with it |
 | `anchor` | an anchor that was left out, because the place it moved to has one of that name, or has a reference that names one and finds none |
 | `id` | an identifier that was left out. It named the resource it was already in, or another schema has it, or the description's version reads none, or it was not read, and in its place in the bundle it would start a resource |
-| `type` | a part of a target that the documents read as one type, where the bundle may read it as another, or as data |
+| `type` | a part of a target that the documents read as one type, or as data, where the bundle may read it as another, or as data |
 | `sibling` | a member beside a reference, in a document of another version than the description's, that was left out |
 | `version` | a field beside a reference, in a document of a later version than the description's, that stands unread |
 
@@ -1536,6 +1566,27 @@ the bundle has a type of its own or is one that the model reads plain
 JSON in. What is in a listed part is not read as the documents read
 it, and `ref` is where the part came from. A description that names
 each thing as one type has no such row.
+
+A `type` row is also for a part of a document of another version than
+the description's, where the two versions' object models read the
+place differently: a schema in `prefixItems`, `$defs` or
+`dependentSchemas` of a 3.1 document, which is data in a description
+of 3.0, or a `$ref` map in such a member of a 3.0 document, which was
+data and is a reference in a description of 3.1. A part that its
+document reads with a type, where the bundle reads data, is listed as
+a part that a reference typed is: unless a reference of its type lands
+on it in the bundle. A part that the bundle reads as another thing
+than its document did, or gives a type where its document read data,
+is listed where that changes what it resolves to: where a reference,
+an identifier, an anchor, a dialect, a mapping value or an
+`operationRef` is in it. A string that its own version read as data,
+and the bundle would read as a mapping value or an `operationRef`,
+stands as written, and the part it is in is listed. Under
+`slots: 'all'` a reference in data from a document of another version,
+with members beside it, is listed where the bundle reads its place as
+data and the description is of 3.1 or later: a reference that lands
+on it in the bundle may give it a type that its own version had no
+object for, and read those members.
 
 An identifier in a part that the documents read as another type than
 a schema is a plain member there. It is left out, and listed as `id`,
@@ -1610,12 +1661,14 @@ bounds are the bundle's own, with no option given:
   resource of 3.1 is plain content in a description of 3.0. The
   members beside a reference are written to keep their meaning, or are
   listed in `left`. A place that one version's object model reads and
-  the other's does not is not: a schema in `prefixItems` or `$defs`,
-  from a document of 3.1, is data in a description of 3.0, and a
-  reference in it is not followed there; and a `$ref` map in such a
-  member of a 3.0 document, which was data, is a reference in a
-  description of 3.1. Nothing in the bundle says so. Give `bundle`
-  documents of the description's own version where that matters.
+  the other's does not is read as the description's version reads it:
+  a schema in `prefixItems` or `$defs`, from a document of 3.1, is
+  data in a description of 3.0, and a reference in it is not followed
+  there; and a `$ref` map in such a member of a 3.0 document, which
+  was data, is a reference in a description of 3.1. Such a part is
+  listed in `left` as `type`, or its target as `outside`. Give
+  `bundle` documents of the description's own version where that
+  matters.
 - A schema that is brought in becomes a component with a name. A
   discriminator that lists it then has that name as an implicit
   mapping value, where the schema had no name before.
@@ -1624,7 +1677,16 @@ bounds are the bundle's own, with no option given:
   brings in is not in it.
 - Under `slots: 'all'`, content that nothing typed may be written where
   the bundle reads a type. An identifier in it was a plain member, and
-  is left out where it would start a schema resource.
+  is left out where it would start a schema resource. In a description
+  of 3.1 or later, content with a `$schema`, a discriminator's mapping
+  value or an `operationRef` in it is written only where the bundle
+  reads data, and its reference is listed as `outside` elsewhere:
+  read there, a dialect, or a schema that a mapping value makes, could
+  change what the content resolves to. Before 3.1 neither does, and
+  only an `operationRef` keeps such content out. Content that stays
+  where the bundle reads data keeps the members beside a reference in
+  it, which data ignores. From 3.1 a reference that would give it a
+  type there, which may read those members, is listed as `outside`.
 - A bundle that lists a part under `type` is not its own bundle.
   Bundled again, that part is read as the bundle has it.
 - A server's `url` with variables, in a document from another

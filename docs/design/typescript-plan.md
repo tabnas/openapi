@@ -880,7 +880,7 @@ Numbered from 16, after the earlier plan's fifteen.
 | 34 | The engine's rule history on this package's parser. Bounded at 3 it reads every YAML document of the corpus that is read at all to the same tree, in under half the memory, under a third for the largest, and three times the time (section 11) | bounded for a text past the present limit of 16 MiB, and the limit raised to what the bound then allows, measured as T2 measured the present one; unbounded below it, where nothing changes. That reads both Microsoft Graph descriptions, the last two the sweep refuses. The other courses are a bound for every text, or none. **Taken, 22 November 2026: bounded past 16 MiB, and the limit raised.** Built with the turn on work as well as on size, and the limit at 128 MiB (section 11) | T2b item 5 |
 | 35 | The rate of the bound on work. The grammar is given a step for each ten bytes of `maxBytes`, set when descriptions were thought to take one for each eight to eleven. Measured, they take one for each seven to nine, so a description meets the bound on its work at seven to nine tenths of the limit on its size (section 11) | ten, as it is: the limit is a guard, and a caller with a denser description raises `maxBytes`. The other course is seven, which makes the size limit the one a description meets, and gives every `maxBytes` a caller sets 43% more steps. **Taken, 24 November 2026: ten, as it is** | T6 |
 | 36 | What a description in several documents may cost with no option given. A description names its documents, so each limit on one text is met once for every document: a floor of 100,000 steps, and of 1,000,000 bytes that aliases copy out. Twenty documents of 50 kB of small values took four seconds to read, and a chain of 800 documents that each name the next took 2.6 seconds to find, the square of its length (section 11) | as built: the texts of a description's other documents are held together to the limits of one text, `parse.maxBytes` in size, its steps in work and one alias budget; `load` is asked for 10,000 documents at most, counting the ones it does not have; and the documents are found in 64 rounds at most, where the corpus's deepest description takes 7. The other courses are the limits of each document alone, which leave a set unbounded, or an index carried from round to round, which would lift the bound on rounds and is the larger work. **Taken, 24 November 2026: as built** | T4 |
-| 37 | What `bundle` does with a document of another version than the description's. The bundle is one document, read by one version, and the two versions read some things differently. The hand-off found it (section 11): on 26 November 2026 a set with such a document failed the check of a bundle wherever a reference had members beside it, or a schema used a member that the other version's object model does not read | as built: the members beside a reference are written to keep their meaning, or are listed in `left`; a place that the two object models read differently is not, and the reference says so. The other courses are to treat such a place as a `type` row treats a part that a reference typed, which is the larger work and is wanted before `bundle` is ported; or to refuse a set with a document of another version unless the caller allows it. **Taken, 4 December 2026: such a place is treated as a `type` row treats a part that a reference typed, and the repair is made now, in a pull request of its own** | porting |
+| 37 | What `bundle` does with a document of another version than the description's. The bundle is one document, read by one version, and the two versions read some things differently. The hand-off found it (section 11): on 26 November 2026 a set with such a document failed the check of a bundle wherever a reference had members beside it, or a schema used a member that the other version's object model does not read | as built: the members beside a reference are written to keep their meaning, or are listed in `left`; a place that the two object models read differently is not, and the reference says so. The other courses are to treat such a place as a `type` row treats a part that a reference typed, which is the larger work and is wanted before `bundle` is ported; or to refuse a set with a document of another version unless the caller allows it. **Taken, 4 December 2026: such a place is treated as a `type` row treats a part that a reference typed. Content is kept where the bundle reads it as its documents read it, and is listed in `left` where not; refusing such sets was not chosen** (section 11) | porting |
 
 ## 7. Work in other repositories
 
@@ -951,6 +951,143 @@ holds, the ledger says what changed, and its documentation page says
 what the code does.
 
 ## 11. What each revision changed
+
+**On Decision 37**, which the maintainer took on 4 December 2026:
+
+- **The course.** A place that the object models of the description's
+  version and a document's read differently is treated as a `type`
+  row treats a part that a reference typed. Content is kept where the
+  bundle reads it as its documents read it, and is listed in `left`
+  where it does not, so the check allows exactly that. Refusing such
+  sets was the other course, and was not taken.
+- **A generator came first.** `versionSets`, the fourth, in
+  `ts/test/bundle-sets.ts` with the other three, writes a description
+  and documents of other versions, every ordered pair of 2.0, 3.0,
+  3.1 and 3.2, from the object models. A member that the two read
+  differently is chosen six times as often as one they read alike, so
+  the places come from the models and not from a list. On the build
+  before the repair it failed 20,522 of 100,000 sets under seed 1 and
+  the default slots, 20.5%, and 4,181 of 100,000 under seed 2 and
+  `slots: 'all'`, 4.2%. `tools/corpus/bundle-sets.cjs` runs any of the
+  four for a seed and a count.
+- **What failed**, cut down into `test/bundle-held/` by cause: a
+  `$ref` map that its own version reads as data and the bundle as a
+  reference, and the reverse; a target that is itself such a map, put
+  among components that may be references; a 2.0 description's
+  parameter that is a reference in its 3.0 document; a mapping value
+  or an `operationRef` that one version reads and the other does not;
+  a `$schema` written beside a `$ref` alone, which 2020-12 reads with
+  the reference; and two allowances of the check that were keyed by a
+  path, where a reference reads the same map by another.
+- **The repair.** A `Dest` carries the bundle's reading beside its
+  document's (`b`), and every rule that asks what the bundle reads
+  asks it. A part that the two readings resolve differently is a
+  `type` row where a member that means more than its value is in it
+  (`matters`, counted against `index.allowance`). A target is put
+  only where the bundle reads it as its document did (`fits`,
+  `fitsWithin`), else it is `outside`. In 2.0 a target that is itself
+  a reference is named by where its chain ends (`passOn`). No new kind
+  of row: `type` and `outside` say it. A schema that is a `$ref` alone
+  is no longer given its dialect as `$schema`, which moved one case,
+  `test/bundle/version-boolean.json`.
+- **The check gained two allowances, each keyed by a map of the
+  bundle's own tree**: the `$defs` of a schema resource that the
+  bundle writes in, and a mapping value where the bundle's
+  `connections` and `provenance` say its map is read. Neither is keyed
+  by an object of the documents' tree, so neither reaches a target's
+  own field, the hole that the `version` rows once opened.
+  `ts/test/bundle.test.ts` holds the check to failing a wrong mapping
+  value, the same text in data, and a member of the definitions that
+  no row gives.
+- **Runs under seeds not run before** found three more, each repaired
+  and held: a field beside a reference that `around` named later, read
+  by the description's rule with nothing said; a reference in data
+  with a member beside it, which a landing in the bundle may type as a
+  Reference Object that reads the member; and, from a first build of
+  the repair, a reference in data written alone where its chain ends
+  on no map. On that build the fourth generator failed 1 of 100,000
+  sets under seed 21 and 6 of 100,000 under seed 22 and
+  `slots: 'all'`.
+- **The documents run found one more**, of the repair itself: it
+  asked content that nothing typed, under `slots: 'all'`, for a
+  dialect and a mapping value in every version. Eleven of
+  DigitalOcean's operations and responses, in a 3.0 description, were
+  listed as `outside` where they had been written in place, ten for a
+  mapping value and one for a `$schema` in an example, and the
+  record moved. Before 3.1 neither member changes what such content
+  resolves to: no dialect is read, and the members beside a reference
+  are ignored in a schema as in data. So only an `operationRef` keeps
+  it out there (`LOOSE_EARLY`), and the record is as it was.
+  `test/bundle/loose-mapping-30.json` and `loose-mapping-31.json`
+  hold the two sides.
+- **Runs under more seeds found ten more**, each one set in 100,000
+  or fewer, each repaired and held in `test/bundle-held/` by cause.
+  Seven fail on the build before Decision 37 as well, and three were
+  first builds of these repairs:
+  - `dangling-in-plain-json-from-a-resource.json`, the third
+    generator under seed 28 and `slots: 'all'`: from inside a schema
+    resource, a reference that lands in plain JSON on a reference that
+    names nothing copied the object above it into the resource's
+    `$defs`, and the bundle was not its own bundle. Such a reference
+    is left as that one is. A first build of that left a mapping value
+    too, which has to land on a map
+    (`mapping-to-plain-json-in-a-resource.json`, seed 30).
+  - `landing-gives-a-type-beside-a-reference.json`, the fourth under
+    seed 30 and `slots: 'all'`: content that nothing typed stayed
+    where the bundle reads data, with a `summary` beside its `$ref`,
+    and an Example reference gave it a type there that reads the
+    `summary`. `fitsWithin` asks such content, from 3.1, for a
+    reference with members beside it.
+  - `holder-a-reference-lands-on.json`, the fourth under seed 31: a
+    schema went among a resource's `$defs`, a map that a reference
+    with a `summary` beside it lands on, which then resolved to a
+    member more. `holderOf` takes no map that a reference lands on. A
+    first build counted the references of documents the bundle never
+    has, and its bundle was not its own bundle
+    (`landing-from-a-document-not-brought.json`, seed 36). Nor does it
+    have every reference of a document it does have: one in a part
+    that nothing brings counted all the same
+    (`holder-a-reference-not-brought-lands-on.json`, seed 38 and
+    `slots: 'all'`). A writing that refused a map only for references
+    it did not bring is written again with that map spared, and kept
+    where what it then brings lands on none of the maps spared.
+  - `plain-json-read-as-a-reference.json`, the fourth under seed 31:
+    a reference to plain JSON is named in the object above it, and
+    3.1 gives no state to a 2.0 response's `examples`, so the landing
+    gave the value one. That branch asks `fitsWithin` too.
+  - `data-put-among-definitions.json`, the fourth under seed 33: from
+    inside a resource, data that the reference expected a type of,
+    which its own version has no state for, went among the resource's
+    `$defs` and was read as a schema.
+  - `reference-read-by-the-newer-version.json`, the fourth under seed
+    35: a part the documents typed as a 3.1 Media Type, where a `$ref`
+    is data, was named where the bundle types it as a 3.2 one, where a
+    `$ref` is a reference.
+  - `resource-seated-where-the-description-reads-data.json`, the
+    fourth under seed 37: a schema resource under a 3.2 Media Type's
+    `itemSchema` was taken to be seated in a Header Object brought
+    among a 3.1 description's headers, where 3.1 reads that member as
+    data, and a reference written by its identifier named nothing. A
+    resource is seated only where both versions read a schema.
+- **The final runs**, on the build with every repair, from a frozen
+  copy of it, two at a time. Each generator wrote 100,000 sets under
+  the default slots and 100,000 under `slots: 'all'`, under seeds not
+  run before: 39 and 40 for the second, third and fourth, and
+  1,600,001 and 1,700,001 for the first, `slots: 'all'` on the second
+  of each pair. None failed. The second refused 190 sets of seed 39
+  for a bound and the third 150, which the runner counts apart, and
+  none under seed 40. The fourth listed a `type` row in 31,004 sets of
+  seed 39 and 23,881 of seed 40. It then wrote 300,000 sets under each
+  of seeds 37 and 38, the last two to fail, `slots: 'all'` on 38, and
+  none failed: 1,400,000 sets in all.
+- **The other gates.** `npm test` passes, 1,769 tests and the 11 of
+  the prose test. `node tools/corpus/documents.cjs` gives the figures
+  `test/corpus/documents.json` records: all 925 descriptions agree
+  with their documents, and DigitalOcean's 2,551 targets in the place
+  of a reference are as they were. The Vale counts were measured again
+  with Vale 3.22.0 and written. The corpus sweep, the apidef gate and
+  the preset comparison were not run: they read `parse` and `resolve`,
+  and neither `ts/src/resolve.ts` nor `ts/src/site-index.ts` changed.
 
 **Since acceptance**, as T6 was begun:
 
