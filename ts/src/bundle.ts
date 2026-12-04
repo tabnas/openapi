@@ -2105,7 +2105,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // may give it a type that its own version had no state for, and a
       // description of 3.1 or later reads members beside some of those.
       // The part is listed.
-      if (written !== mv && 0 < beside.length && 'data' === site.kind && hasIds(mv) && 'data' === bOf(ds).state && true !== bOf(ds).plain && true !== ds.edge) {
+      const pointedBeside = beside.some((k) => isPointedAt(loc!.doc, [...pathOf(loc!), k]))
+      const besideKept = !('ref' in to) || !isMap(endOf(land)) || pointedBeside
+      if (written !== mv && 0 < beside.length && 'data' === site.kind && hasIds(mv) && 'data' === bOf(ds).state && true !== bOf(ds).plain && true !== ds.edge && besideKept) {
         edges.push({ at, loc: loc!, never: true })
       }
       if ('ref' in to) {
@@ -2114,7 +2116,14 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // it is written in a place that has a type, what is beside it
         // would be: it is written alone. Where it comes to no map in the
         // end, no place reads what is beside it, and it stays.
-        if ('data' === site.kind && null !== expectAt(bOf(ds)) && isMap(endOf(land))) {
+        // Nor where a reference of the bundle's may give the place a type
+        // that reads them, which a document of another version had no
+        // state for, unless a pointer reads one of them.
+        if (
+          'data' === site.kind &&
+          isMap(endOf(land)) &&
+          (null !== expectAt(bOf(ds)) || (written !== mv && !pointedBeside))
+        ) {
           for (const k of beside) {
             delete out[k]
             dropOut(loc!, k)
