@@ -1,4 +1,4 @@
-# pkg-config for libtabnasopenapi (tabnas-clib-template: v6)
+# pkg-config for libtabnasopenapi (tabnas-clib-template: v7)
 # Install alongside the built library; substitute @PREFIX@ at install.
 # Libs links the CANONICAL basename (libtabnasopenapi.so/.dylib). Release
 # artifacts carry a target suffix; installing means copying (or

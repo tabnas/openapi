@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build libtabnasopenapi, the C-ABI shared library, for one or more targets.
 #
-# tabnas-clib-template: v6 (stamped by admin tasks/adopt-clib.sh;
+# tabnas-clib-template: v7 (stamped by admin tasks/adopt-clib.sh;
 # edit the template and re-stamp, not this file).
 #
 #   ./build.sh                 # host only, into ./dist
@@ -18,6 +18,11 @@
 # needs Apple's SDK, which zig cannot redistribute. Build darwin
 # artifacts on a macOS host; releases do not block on them (ADR-12
 # clause 5 — the darwin lane is best-effort and additive).
+#
+# STATUS GOES TO STDERR, AT LEAST EVERY 20 SECONDS (ADR-23). A build
+# prints `clib: building <target> …` as it starts and a line with the
+# elapsed seconds while `go build` runs; CLIB_HEARTBEAT sets the interval.
+# Stdout carries the `built <file>` lines alone, as it always has.
 set -eu
 
 ZIG="${ZIG:-zig}"
@@ -68,11 +73,59 @@ lib_ext() {
   esac
 }
 
+# The heartbeat is a subshell that outlives no one: the EXIT trap stops it
+# when the script ends, and it stops by itself at its next tick, about a
+# second away at most, when the script is killed. Neither the script nor the heartbeat traps a signal for
+# it, so the script dies of ^C or of TERM as it did without a heartbeat,
+# and a caller's loop that stops when its child dies of a signal still
+# stops.
+BEAT="${CLIB_HEARTBEAT:-20}"
+# A whole number of seconds with no leading zero, which arithmetic would
+# read as octal; anything else is the default.
+case "$BEAT" in ''|*[!0-9]*|0*) BEAT=20 ;; esac
+beat_pid=""
+beat_start() { # what, progress
+  main=$$
+  (
+    start=$(date +%s); next=$((start + BEAT))
+    while :; do
+      # The sleep is given none of the script's streams. One that is still
+      # running when the heartbeat is stopped ends within its second, and
+      # holds no pipe open meanwhile.
+      sleep 1 </dev/null >/dev/null 2>&1
+      kill -0 "$main" 2>/dev/null || exit 0
+      now=$(date +%s)
+      if [ "$now" -ge "$next" ]; then
+        echo "clib: still building $1, $((now - start))s elapsed, $2" >&2
+        next=$((now + BEAT))
+      fi
+    done
+  ) &
+  beat_pid=$!
+}
+beat_stop() {
+  [ -n "$beat_pid" ] || return 0
+  kill "$beat_pid" 2>/dev/null || :
+  wait "$beat_pid" 2>/dev/null || :
+  beat_pid=""
+}
+trap beat_stop EXIT
+
+total=0
+for t in $targets; do total=$((total + 1)); done
+built=0
+
 mkdir -p "$OUT"
 
 for t in $targets; do
   os=${t%%/*}
   arch=${t##*/}
+  if [ "$total" -gt 1 ]; then
+    progress="target $((built + 1)) of $total, $((built * 100 / total))% done"
+  else
+    progress="percentage unknown"
+  fi
+  built=$((built + 1))
   ext=$(lib_ext "$os")
   out="$OUT/$LIB-$os-$arch$ext"
   # A skipped target must leave no stale artifact from an earlier run —
@@ -80,8 +133,11 @@ for t in $targets; do
   rm -f "$out"
 
   if [ "$os" = "$host_os" ] && [ "$arch" = "$host_arch" ]; then
+    echo "clib: building $t ($progress)" >&2
+    beat_start "$t" "$progress"
     CGO_ENABLED=1 GOOS="$os" GOARCH="$arch" \
       go build -buildmode=c-shared -o "$out" "$PKG"
+    beat_stop
     # Canonical basename for the host: release artifacts carry the
     # target suffix, but the linker (and the pkg-config Libs line)
     # wants lib$LIB$ext — installers copy or link this name into libdir.
@@ -103,8 +159,11 @@ for t in $targets; do
     cc="$OUT/.zigcc-$os-$arch"
     printf '#!/bin/sh\nexec "%s" cc -target %s "$@"\n' "$ZIG" "$zt" > "$cc"
     chmod +x "$cc"
+    echo "clib: building $t ($progress)" >&2
+    beat_start "$t" "$progress"
     CGO_ENABLED=1 GOOS="$os" GOARCH="$arch" CC="$(cd "$(dirname "$cc")" && pwd)/$(basename "$cc")" \
       go build -buildmode=c-shared -o "$out" "$PKG"
+    beat_stop
     rm -f "$cc"
   fi
 
