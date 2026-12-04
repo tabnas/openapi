@@ -6,6 +6,7 @@
 
 import { describe, test } from 'node:test'
 import assert from 'node:assert'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import * as O from '../dist/openapi'
@@ -542,6 +543,36 @@ describe('the check of a bundle', () => {
       assert.ok(held.why.some((line: string) => line.startsWith('left /components/schemas/R/properties/p: ')), held.why.join('; '))
     })
   }
+
+  // A set of test/bundle-held/, with its bundle changed in one way.
+  const heldChecked = (file: string, change: (b: any) => void) => {
+    const c = JSON.parse(readFileSync(join(ROOT, 'test', 'bundle-held', file), 'utf8'))
+    const set = c.sets[0]
+    return agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          change(b)
+          return b
+        },
+      },
+      U,
+      parse(JSON.stringify(set.entry)),
+      { retrievalUri: c.retrievalUri, documents: set.documents, ...(set.options ?? {}) },
+    )
+  }
+
+  test('fails a reference restored past a version row that names another place', async () => {
+    const held = await heldChecked('version-field-read-through-a-chain.json', (b) => (b.tree.components.parameters['1'].examples.r.$ref = '#/components/examples/N0_2'))
+    assert.equal(held.ok, false)
+  })
+
+  test('fails a dialect that moved where the bundle says it gave none', async () => {
+    const held = await heldChecked('dialect-given-before-a-field.json', (b) => (b.dialects = []))
+    assert.equal(held.ok, false)
+    assert.ok(held.why.some((line: string) => /members \$dynamicRef,\$schema \/ \$schema,\$dynamicRef$/.test(line)), held.why.join('; '))
+  })
 
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
