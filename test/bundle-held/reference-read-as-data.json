@@ -1,0 +1,80 @@
+{
+  "note": "A reference in a schema of a 3.1 or 3.2 document, in `contains`, `unevaluatedItems`, `patternProperties` or `$defs`, is in a place that a 2.0 or 3.0 description reads as data. In the bundle the reference was not followed, where the documents followed it. Such a part is now listed in `left` as `type`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "swagger": "2.0",
+        "info": { "title": "t", "version": "1" },
+        "definitions": { "N0": { "allOf": [{ "items": { "$ref": "a.json#/components/schemas/N1" } }] } }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "info": {},
+          "components": { "schemas": { "N1": { "contains": { "$ref": "#/paths/~1p/patch/responses" } } } },
+          "paths": { "/p": { "patch": { "responses": {} } } }
+        }
+      }
+    },
+    {
+      "entry": {
+        "swagger": "2.0",
+        "info": { "title": "t", "version": "1" },
+        "paths": {
+          "/p": {
+            "put": { "tags": [] },
+            "get": { "parameters": [{ "$ref": "a.json#/components/schemas/N0/unevaluatedItems" }] }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "info": {},
+          "components": {
+            "schemas": {
+              "N0": {
+                "unevaluatedItems": { "patternProperties": { "r": { "$ref": "openapi.json#/paths/~1p/put/tags" } } }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": {
+              "oneOf": [
+                {
+                  "additionalProperties": {
+                    "additionalProperties": { "$ref": "https://example.com/api/a.json#/components/schemas/N0" }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "info": {},
+          "components": {
+            "schemas": {
+              "N0": {
+                "patternProperties": {
+                  "r": { "$defs": { "r": { "$ref": "#/components/schemas/N0/patternProperties" } } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

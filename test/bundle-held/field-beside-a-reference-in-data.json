@@ -1,0 +1,165 @@
+{
+  "note": "Under `slots: 'all'` a `$ref` map in a 2.0 document's data has a `summary` or a `description` beside it. A 2.0 document has no state for the type that a reference landing there expects, so the documents read it as a reference in data, with nothing beside it read. In a bundle of 3.1 or 3.2 the same reference landing on it may give it a type whose Reference Object reads that member in the place of its target's own. Such a part, in a place the bundle reads as data, is now listed in `left` as `type`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "headers": {
+            "N0": {
+              "examples": { "r": { "$ref": "a.json#/paths/~1p/parameters/1/examples/r" } },
+              "content": { "r": { "$ref": "a.json#/paths/~1p/parameters/1/examples" } }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "paths": {
+            "/p": {
+              "parameters": [
+                {},
+                { "examples": { "r": { "$ref": "sub/b.json#/paths/~1p/parameters/0/examples/r", "summary": "mine" } } }
+              ]
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "paths": { "/p": { "parameters": [{ "examples": { "r": {} } }] } }
+        }
+      },
+      "options": { "slots": "all" }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "examples": { "N0": { "$ref": "sub/b.json#/parameters/N0/content/r/examples/r" }, "N1": {} },
+          "mediaTypes": {
+            "N0": {
+              "schema": {
+                "contains": { "$ref": "https://example.com/api/sub/b.json#/parameters/N0/content/r/examples" }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "parameters": {
+            "N0": {
+              "content": {
+                "r": {
+                  "examples": { "r": { "$ref": "../openapi.json#/components/examples/N1", "description": "mine" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "parameters": {
+            "N1": {
+              "content": { "r": { "examples": { "r": { "$ref": "sub/b.json#/responses/N0/headers/r/examples/r" } } } }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": {
+            "N0": {
+              "headers": {
+                "r": { "examples": { "r": { "$ref": "#/responses/N0/headers/r/examples", "description": "mine" } } }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": {
+            "N0": { "headers": { "r": { "$ref": "a.json#/paths/~1p/additionalOperations/r/responses/default" } } }
+          },
+          "schemas": { "N1": { "items": { "allOf": [{ "$ref": "a.json#/paths/~1p/additionalOperations/r" }] } } }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "paths": {
+            "/p": {
+              "additionalOperations": {
+                "r": {
+                  "responses": {
+                    "default": {
+                      "$ref": "https://example.com/api/openapi.json#/components/responses/N0",
+                      "description": "mine"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": {
+            "N1": {
+              "content": { "r": { "examples": { "r": { "$ref": "a.json#/parameters/N0/content/r/examples/r" } } } }
+            }
+          },
+          "schemas": {
+            "N0": {
+              "then": {
+                "prefixItems": [{ "unevaluatedItems": { "$ref": "a.json#/parameters/N0/content/r/examples" } }]
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "parameters": {
+            "N0": {
+              "content": { "r": { "examples": { "r": { "$ref": "#/parameters/N0/examples/r", "summary": "mine" } } } },
+              "examples": { "r": {} }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

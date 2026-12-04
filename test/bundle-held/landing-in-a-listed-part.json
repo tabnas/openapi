@@ -1,0 +1,40 @@
+{
+  "note": "A reference of the description lands on a part that the bundle lists as `type`, or on one inside it, where its own document read a reference as data. The reference was written to name the part, which the bundle does not read as the documents did. It is now left `outside`, and names the part where it was written.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "mediaTypes": { "N0": { "$ref": "a.json#/paths/~1p/parameters/0/content/r" } },
+          "pathItems": { "N0": { "parameters": [{ "$ref": "https://example.com/api/a.json#/paths/~1p" }] } }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "paths": { "/p": { "parameters": [{ "content": { "r": { "$ref": "#/parameters/N0/content/r" } } }] } }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "info": { "title": "t", "version": "1" },
+        "components": { "callbacks": { "N0": { "$ref": "a.json#/paths/~1p/trace/callbacks/r" } } },
+        "paths": { "/p": { "patch": { "responses": { "200": { "$ref": "a.json#/paths/~1p/trace" } } } } }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "paths": {
+            "/p": { "trace": { "callbacks": { "r": { "$ref": "openapi.json#/paths/~1p/patch/responses/default" } } } }
+          }
+        }
+      }
+    }
+  ]
+}

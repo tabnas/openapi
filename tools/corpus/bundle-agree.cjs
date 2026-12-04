@@ -16,7 +16,11 @@
 //   - The maps that targets are put in have more members: the root,
 //     `components` and its sections, and in 2.0 `definitions`,
 //     `parameters` and `responses`.
-//   - A schema resource has the `$defs` members its `embedded` rows name.
+//   - A schema resource has the `$defs` members its `embedded` rows name,
+//     at that map of the bundle's tree by whatever path it is reached:
+//     a reference may name the map itself. The allowance is keyed by the
+//     map the bundle wrote, so it reaches the places that read that map
+//     and no other.
 //   - A schema has the `$schema` that a `dialects` row gives it.
 //   - A member is gone that a `left` row says was left out.
 //   - A string names by another text what it named: a relative URI that
@@ -25,7 +29,13 @@
 //     which is read on through a reference lands on. Only a string that
 //     a bundle writes again may: a reference, an identifier, a mapping
 //     value, an `operationRef`, and a member that the `urls` report
-//     lists. A base is the URI of a document, or one that a schema of
+//     lists. A mapping value is such a string at every place that reads
+//     its map: where the bundle's `connections` report has it, and
+//     where a reference whose `provenance` row lands there, through
+//     others or with fields laid over it, puts the map. Only those maps
+//     of the bundle's tree are allowed it, keyed by member name, so a
+//     string elsewhere that has the same text is compared as it is.
+//     A base is the URI of a document, or one that a schema of
 //     the documents declares with an identifier: the check reads those
 //     off the documents as they are given or loaded, since a part of a
 //     schema resource may be brought without the schema that declares
@@ -253,17 +263,18 @@ function allowances(U, bundle, home, loose, unread, urls, vouched, sites, declar
     const k = path[path.length - 1]
     return WRITTEN.has(k) || urls.has(k) || 'mapping' === path[path.length - 2]
   }
-  return { defs, dialects, gone, explained, rewrites, originsOf, loose, unread }
+  return { defs, dialects, gone, explained, rewrites, originsOf, loose, unread, mappings: new Map(), holders: new Set() }
 }
 
 // Two graphs, member by member and in order, each pair of objects once.
 // `seen` has every pair that was started: a graph that comes round to
 // itself is done when a pair comes round, and the two need not come
 // round at the same place.
-function same(a, b, path, allow, seen, why) {
+function same(a, b, path, allow, seen, why, holder) {
   if (a === b) return true
   if ('string' === typeof a && 'string' === typeof b) {
-    if (allow.rewrites(path) && allow.explained(a, b)) return true
+    const mapped = allow.mappings.get(holder)?.has(path[path.length - 1]) === true
+    if ((allow.rewrites(path) || mapped) && allow.explained(a, b)) return true
     why.push(`${path.join('/')}: ${JSON.stringify(a).slice(0, 80)} / ${JSON.stringify(b).slice(0, 80)}`)
     return false
   }
@@ -286,7 +297,7 @@ function same(a, b, path, allow, seen, why) {
     const inDefs = 0 < path.length && DEFS.has(path[path.length - 1])
     const more = (k) =>
       loose(path) ||
-      (inDefs && allow.defs.has(k)) ||
+      ((inDefs || allow.holders.has(b)) && allow.defs.has(k)) ||
       ('$schema' === k && allow.dialects.has(b[k])) ||
       (DEFS.has(k) && isObj(b[k]) && Object.keys(b[k]).every((name) => allow.defs.has(name)))
     kb = kb.filter((k) => own(a, k) || !more(k))
@@ -296,7 +307,7 @@ function same(a, b, path, allow, seen, why) {
     why.push(`${path.join('/')}: members ${ka.join(',').slice(0, 100)} / ${kb.join(',').slice(0, 100)}`)
     return false
   }
-  for (const k of ka) if (!same(a[k], b[k], [...path, k], allow, seen, why)) return false
+  for (const k of ka) if (!same(a[k], b[k], [...path, k], allow, seen, why, b)) return false
   return true
 }
 
@@ -447,6 +458,40 @@ async function agree(O, U, raw, options) {
     else gather(doc, uri, new Set())
   }
   const allow = allowances(U, bundle, home, objects(loosely), partsOf(unread), urls, vouched, passes, [...declared])
+  // The maps of the bundle's resolved tree that the bundle put schemas
+  // in for a resource, each the object the tree has there: a reference
+  // may resolve to one, and its members are then come to by another
+  // path.
+  for (const e of bundle.embedded) {
+    if ('defs' !== e.as) continue
+    const node = valueAt(after.tree, e.at.slice(0, e.at.lastIndexOf('/')))
+    if (isObj(node) && !Array.isArray(node)) allow.holders.add(node)
+  }
+  // The mapping maps of the bundle's resolved tree, each the object the
+  // tree has there, with the names of its values. A reference may
+  // resolve to one, and its values are then come to by another path, as
+  // what they are: mapping values. Where the reference has fields of its
+  // own that are laid over the map, it resolves to a copy, which has the
+  // map's values under the same names.
+  const mappingAt = new Map()
+  for (const row of after.connections) {
+    if ('mapping' !== row.kind) continue
+    const at = row.at.slice(0, row.at.lastIndexOf('/'))
+    const node = valueAt(after.tree, at)
+    if (isObj(node) && !Array.isArray(node)) mappingAt.set(at, new Set(Object.keys(node)))
+  }
+  for (let grew = true; grew; ) {
+    grew = false
+    for (const p of after.provenance) {
+      if (null == p.landing || mappingAt.has(p.at) || !mappingAt.has(p.landing)) continue
+      mappingAt.set(p.at, mappingAt.get(p.landing))
+      grew = true
+    }
+  }
+  for (const [at, names] of mappingAt) {
+    const node = valueAt(after.tree, at)
+    if (isObj(node) && !Array.isArray(node)) allow.mappings.set(node, names)
+  }
   const why = []
 
   // A field that the bundle says stands unread beside a reference. The

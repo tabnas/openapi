@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import * as O from '../dist/openapi'
 import * as U from '../dist/uri'
 import { bundle, bundleAll, parse, ResolveError } from '../dist/openapi'
-import { firstSet, reviewSets, widerSets } from './bundle-sets'
+import { firstSet, reviewSets, widerSets, versionSets } from './bundle-sets'
 
 const ROOT = join(__dirname, '..', '..')
 const { agree, checkWritten } = require(join(ROOT, 'tools', 'corpus', 'bundle-agree.cjs'))
@@ -533,6 +533,73 @@ describe('the check of a bundle', () => {
     assert.deepEqual(newer['new.json'].components.responses.R, { $ref: '#/components/responses/S', description: 'mine' })
   })
 
+  // A reference may resolve to a map that the bundle writes in: a
+  // discriminator's mapping, whose values it writes again, and a schema
+  // resource's definitions, which it adds to. The check allows that where
+  // the tree has such a map, by whatever path it is come to, and nothing
+  // else there.
+  const reaching = (change: (b: any) => void) =>
+    agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          change(b)
+          return b
+        },
+      },
+      U,
+      description(
+        {
+          paths: {},
+          'x-note': { cat: 'a.json#/Cat' },
+          components: {
+            schemas: {
+              Animal: { discriminator: { propertyName: 'kind', mapping: { cat: 'a.json#/Cat' } } },
+              Defs: { $ref: 'b.json#/components/schemas/S/$defs' },
+            },
+            responses: { Map: { $ref: '#/components/schemas/Animal/discriminator/mapping' } },
+            examples: { Over: { $ref: '#/components/schemas/Animal/discriminator/mapping', description: 'mine' } },
+          },
+        },
+        { openapi: '3.2.0' },
+      ),
+      {
+        retrievalUri: HOME,
+        documents: {
+          'a.json': { Cat: { type: 'string' }, N1: { type: 'number' } },
+          'b.json': { openapi: '3.2.0', info, components: { schemas: { S: { $id: 'I.s', contains: { $ref: 'a.json#/N1' }, $defs: {} } } } },
+        },
+      },
+    )
+
+  test('allows a map that the bundle writes in, by any path to it, and only that', async () => {
+    const held = await reaching(() => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const schemas = held.bundle.tree.components.schemas
+    assert.equal(schemas.Animal.discriminator.mapping.cat, '#/components/schemas/Cat')
+    assert.deepEqual(Object.keys(schemas.S.$defs), ['N1'])
+    // A mapping value that names another schema is wrong.
+    const moved = await reaching((b) => (b.tree.components.schemas.Animal.discriminator.mapping.cat = '#/components/schemas/S'))
+    assert.equal(moved.ok, false)
+    assert.ok(moved.why.some((line: string) => line.startsWith('components/schemas/Animal/discriminator/mapping/cat: ')), moved.why.join('; '))
+    // So is a map of the same member, which the bundle has in the place
+    // of the reference to the mapping, and which is no mapping.
+    const copied = await reaching((b) => (b.tree.components.responses.Map = { cat: '#/components/schemas/S' }))
+    assert.equal(copied.ok, false)
+    assert.ok(copied.why.some((line: string) => line.startsWith('components/responses/Map/cat: ')), copied.why.join('; '))
+    // The text of a mapping value, written again, is no allowance for a
+    // string of data that the bundle had to keep as written.
+    const noted = await reaching((b) => (b.tree['x-note'].cat = '#/components/schemas/Cat'))
+    assert.equal(noted.ok, false)
+    assert.ok(noted.why.some((line: string) => line.startsWith('x-note/cat: ')), noted.why.join('; '))
+    // A member of the definitions that no `embedded` row gives is one
+    // more, by the reference to them too.
+    const more = await reaching((b) => (b.tree.components.schemas.S.$defs.Extra = {}))
+    assert.equal(more.ok, false)
+    assert.ok(more.why.some((line: string) => line.startsWith('components/schemas/Defs: members ')), more.why.join('; '))
+  })
+
   test('checks a bundle that was written elsewhere, as it is given', async () => {
     const set = { entry: C(entry()), documents }
     const b = bundle(entry(), { retrievalUri: HOME, documents })
@@ -748,5 +815,28 @@ describe('bundle, on sets with what the generators before never wrote', () => {
 
   test("and under slots: 'all'", async () => {
     await held(widerSets(2), 2, 400, { slots: 'all' })
+  })
+})
+
+describe('bundle, on sets of documents of every version', () => {
+  // A description and documents of other versions than its own, with
+  // content in the places that the object models of the two versions
+  // read differently: a schema in a member one dialect has and another
+  // lacks, a component that is a reference where the other version has
+  // no Reference Object, a section of components one version lacks, and
+  // the 2.0 shapes of a parameter, a response and a header. References,
+  // mapping values and `operationRef` values land on such places and in
+  // them, and schemas there have identifiers and anchors.
+  //
+  // Before the repair one set in five failed under the default slots,
+  // and one in twenty-four under `slots: 'all'`: a reference read where
+  // the documents read data, a response that is itself a reference put
+  // where 2.0 reads none, and a schema of one dialect read by another.
+  test('the bundle resolves to what the documents resolve to', async () => {
+    await held(versionSets(1), 1, 600, {})
+  })
+
+  test("and under slots: 'all'", async () => {
+    await held(versionSets(2), 2, 400, { slots: 'all' })
   })
 })

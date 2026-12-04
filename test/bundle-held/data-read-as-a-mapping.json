@@ -1,0 +1,48 @@
+{
+  "note": "A 2.0 schema's `discriminator` is the name of a property, so a `mapping` in it is data, and the description's version reads it as a discriminator's mapping. Its values were written as they stood, and the bundle of the bundle read them as mapping values and wrote them again. Such a part is now listed in `left` as `type`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "pathItems": { "N0": { "get": { "parameters": [{ "$ref": "a.json#/definitions/N0/discriminator" }] } } }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "definitions": {
+            "N0": {
+              "discriminator": {},
+              "additionalProperties": {
+                "discriminator": { "mapping": { "r": "openapi.json#/components/headers/N0/content/r/schema" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": { "N0": { "content": { "r": { "schema": { "$ref": "a.json#/definitions/N0" } } } } }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "definitions": {
+            "N0": { "discriminator": { "mapping": { "r": "openapi.json#/components/callbacks/N0/r" } } }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

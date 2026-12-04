@@ -207,7 +207,37 @@ type Space = {
 // is written as the documents read it, a part that a reference gave a
 // type: a reference of the bundle may give it that type again, or
 // another.
-type Dest = { state: string; v: ModelVersion; plain?: boolean; edge?: boolean }
+//
+// `b` is how the bundle reads the place, by the description's version,
+// where that is not the version of the Dest: content of a document of
+// another version is read by its own where its place keeps its type, and
+// the bundle reads it by the description's.
+type Dest = { state: string; v: ModelVersion; plain?: boolean; edge?: boolean; b?: Dest }
+
+// The members by which a part means more than its values: a reference,
+// an identifier, an anchor, a dialect, and the strings that locate a
+// schema or an operation. A part that has none of them, anywhere in it,
+// resolves to its own values whatever type it is read as.
+const MEANING = new Set([
+  '$ref',
+  '$id',
+  'id',
+  '$anchor',
+  '$dynamicAnchor',
+  '$recursiveAnchor',
+  '$dynamicRef',
+  '$recursiveRef',
+  '$schema',
+  'mapping',
+  'defaultMapping',
+  'operationRef',
+])
+
+// Of those, the ones that still mean more in content that nothing gave a
+// type, where `slots: 'all'` reads it: a reference in it is read as one
+// in data is in the documents too, and an identifier or an anchor in it
+// is left out where it moves, and listed.
+const LOOSE = new Set(['$schema', 'mapping', 'defaultMapping', 'operationRef'])
 
 // What the references of a bundle name and do not find. A place is its
 // document and pointer, as the documents have it, and an anchor its
@@ -496,9 +526,69 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         'none' !== how.how &&
         !('rest' === how.how && 'schema' === from)
     }
-    return plain ? { state, v: start.v, plain } : { state, v: start.v }
+    const out: Dest = plain ? { state, v: start.v, plain } : { state, v: start.v }
+    if (undefined !== start.b) out.b = destFrom(start.b, path)
+    return out
   }
   const rootDest: Dest = { state: index.root.state, v: mv }
+
+  // How the bundle reads a place: by the description's version.
+  const bOf = (d: Dest): Dest => d.b ?? d
+  // A state of another version as the description's version reads it,
+  // where that version has a state of the name, and as data where not.
+  const inMv = (d: Dest): Dest =>
+    d.v === mv ? d : { state: 'data' !== slot(mv, d.state).kind ? d.state : 'data', v: mv }
+  // How the bundle reads a place below one that keeps the reading of its
+  // own version (`was`): by the description's, from how it reads the
+  // place above. A schema is the one exception: it is read under the
+  // dialect it was read under, which a `$schema` written in it says.
+  const bundleAbove = (ds: Dest, was: Dest | undefined, keeps: boolean): Dest =>
+    keeps && was!.v !== mv && 'schema' === slot(was!.v, was!.state).kind && 'schema' === slot(mv, was!.state).kind
+      ? { state: was!.state, v: mv }
+      : bOf(ds)
+  // What a place is read as, coarsely: a reference, a schema, another
+  // object or a list, or data. Two readings of one part that differ here
+  // resolve it to different things, where it has a member that means
+  // more than its value.
+  const readingOf = (v: ModelVersion, state: string, node: any): string => {
+    if ('data' === state) return 'data'
+    const s = slot(v, state)
+    if ('refable' === s.kind) return isMap(node) && 'string' === typeof node.$ref ? 'ref' : readingOf(v, s.target!, node)
+    return 'schema' === s.kind ? 'schema' : 'object' === s.kind ? 'object' : 'list' === s.kind ? 'list' : 'data'
+  }
+  // Whether a part has a member that means more than its value, at any
+  // depth. Each map and list is looked at once, and counted.
+  // `refs` false asks only for the members of LOOSE.
+  const meanings = [new WeakMap<object, boolean>(), new WeakMap<object, boolean>()]
+  // Each step of these walks is counted with the reading, and held to
+  // the index's allowance besides.
+  let scanned = 0
+  const spend = (): void => {
+    if (counting) tick()
+    if (index.allowance < ++scanned) refuse('openapi_work', 'bundling this description takes more than ' + EXTRA_FACTOR + ' times the work of reading its documents once', '')
+  }
+  const matters = (node: any, refs = true): boolean => {
+    if (null === node || 'object' !== typeof node) return false
+    const meaning = meanings[refs ? 0 : 1]
+    const stack: [any, boolean][] = [[node, false]]
+    while (0 < stack.length) {
+      const [n, after] = stack.pop()!
+      if (meaning.has(n)) continue
+      const kids = Object.keys(n)
+        .map((k) => n[k])
+        .filter((v) => null !== v && 'object' === typeof v)
+      if (!after) {
+        spend()
+        if (!Array.isArray(n) && Object.keys(n).some((k) => (refs ? MEANING : LOOSE).has(k))) {
+          meaning.set(n, true)
+          continue
+        }
+        stack.push([n, true])
+        for (const k of kids) if (!meaning.has(k)) stack.push([k, false])
+      } else meaning.set(n, kids.some((k) => true === meaning.get(k)))
+    }
+    return true === meaning.get(node)
+  }
 
   // How the model reads a location below a place that holds `from` and
   // is read as `ds`: as a copy made there reads it, step by step. Content
@@ -510,7 +600,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     let cur = from
     for (let i = chain.length - 1; 0 <= i && 'data' !== d.state; i--) {
       const was: Dest | undefined = 'data' !== cur.state ? { state: cur.state, v: cur.doc.mv } : undefined
-      d = destFrom(undefined !== was && holds(was) === holds(d) ? was : d, [chain[i].seg])
+      const keeps = undefined !== was && holds(was) === holds(d)
+      const next = destFrom(keeps ? was : d, [chain[i].seg])
+      if (undefined !== d.b || (keeps && was.v !== mv)) next.b = destFrom(bundleAbove(d, was, keeps), [chain[i].seg])
+      d = next
       cur = chain[i]
     }
     return d
@@ -764,7 +857,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // whose target was being written around it, and one that the bundle
     // had no place for. The target may get a place of its own later in
     // the writing.
-    const around: { out: any; at: At; loc: Loc; row: Left; gives: string | null }[] = []
+    const around: { out: any; at: At; loc: Loc; row: Left; gives: string | null; lost: string[] }[] = []
     // The targets being written in the place of a reference, and the
     // places being written that a reference's own fields will be laid
     // over, each with the names of those fields: such a place is no
@@ -780,7 +873,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // the bundle, each with where it is written. A mapping value is one,
     // of a schema: it types what it names, as a reference does.
     const landings: { at: At; to: string; gives: string | null; loc: Loc }[] = []
-    const givenBy = (from: From, ds: Dest): string | null => (from.mapping ? 'schema' : expectAt(ds))
+    const givenBy = (from: From, ds: Dest): string | null => (from.mapping ? 'schema' : expectAt(bOf(ds)))
     // The parts of targets that a reference gave a type, each where it
     // was written in a place the bundle reads as data, or as another
     // type: `never` says that the place has a type of its own, or is one
@@ -836,7 +929,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       if (undefined !== had && !again) return had
       const name = unique(space, section, names, nameOf(land))
       const rel = [...section, name]
-      const ds = destFrom(null === space.res ? rootDest : { state: space.res.state, v: space.res.doc.mv }, rel)
+      const start: Dest = null === space.res ? rootDest : { state: space.res.state, v: space.res.doc.mv }
+      if (start.v !== mv) start.b = inMv(start)
+      const ds = destFrom(start, rel)
       if (undefined === loc) space.values.set(key, rel)
       else space.defs.set(loc, rel)
       if (undefined !== loc && space === rootSpace) {
@@ -880,6 +975,64 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         loc = next.loc
       }
       return undefined
+    }
+
+    // Whether a target is read in a place as the documents read it,
+    // where that matters to what it resolves to. Under `slots: 'all'`
+    // content that nothing gave a type is read where it goes, as a
+    // reference in data is read in the documents.
+    const fits = (land: Landing, d: Dest): boolean => {
+      const loc = land.loc
+      if (undefined === loc) return true
+      const loose = all && 'unknown' === loc.known
+      const docs = readingOf(loc.doc.mv, 'typed' === loc.known ? loc.state : 'data', land.node)
+      return docs === readingOf(mv, bOf(d).state, land.node) || !matters(land.node, !loose)
+    }
+    // The same, for a target that the description's own space has inside
+    // another, where the bundle reads it with a type: as the nearest
+    // target above it that has a seat reads it there.
+    // Where the bundle reads data that is not plain JSON, the first
+    // reference to land there gives it a type, as the index has it: one
+    // that does, on what the documents read as data, makes it more.
+    const fitsWithin = (land: Landing, loc: Loc, gives: string | null): boolean => {
+      for (let p: Loc | undefined = loc; undefined !== p; p = p.parent) {
+        const seat = seats.get(p)
+        if (undefined === seat || undefined === rootSpace.defs.get(p)) continue
+        const d = destAt(p, seat, loc)
+        const b = bOf(d)
+        if ('data' !== b.state) return fits(land, d)
+        return true === b.plain || null === gives || 'typed' === loc.known || !matters(land.node, !(all && 'unknown' === loc.known))
+      }
+      return true
+    }
+    // Whether a place reads a `$ref` as a reference.
+    const readsRef = (d: Dest): boolean => {
+      const b = bOf(d)
+      if ('data' === b.state) return false
+      const s = slot(mv, b.state)
+      return 'refable' === s.kind || 'schema' === s.kind || ('object' === s.kind && 'pathItem' === s.type)
+    }
+    // Where a reference comes to in the end, through the references on
+    // the way, where nothing beside one of them is read: it stands for
+    // that. One that names nothing is left as it is, and one with members
+    // beside it that are read has no place.
+    const passOn = (land: Landing): { land: Landing } | { left: string } => {
+      const why = danglingAt(land)
+      if (undefined !== why) return { left: why }
+      const seen = new Set<Loc>()
+      let cur = land
+      for (let loc = cur.loc; undefined !== loc && undefined !== loc.site; loc = cur.loc) {
+        const site = loc.site
+        if (seen.has(loc)) return { left: 'outside' }
+        seen.add(loc)
+        spend()
+        if (limit < seen.size) refuse('openapi_depth', 'a chain of references is longer than maxDepth (' + limit + ')', '')
+        const beside = isMap(loc.raw) ? Object.keys(loc.raw).filter((k) => '$ref' !== k) : []
+        const read = readBeside(loc.doc.mv, site, site.alone)
+        if (('pathItem' === site.kind && 0 < beside.length) || beside.some((k) => isRead(read, k))) return { left: 'outside' }
+        cur = index.landing(site)
+      }
+      return { land: cur }
     }
 
     // Write a target in the place of the reference that names it, in the
@@ -1077,6 +1230,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               undefined === seated(lloc) &&
               ((from.placed && 'unknown' === lloc.known) || isPlainPart(lloc))
             if (!again) {
+              if (!fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
               landings.push({ at, to: pointer(got), gives: givenBy(from, ds), loc: hl })
               return { ref: '#' + fragment([...got, ...rest]) }
             }
@@ -1084,8 +1238,22 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         }
         const expect = typeAt(land) ?? from.expect
         const place = placeOf(expect)
+        // A target that is itself a reference, where the components of
+        // its type read none: 2.0's parameters and responses. It is named
+        // by where it comes to in the end, as resolving reads it, where
+        // nothing beside a reference on the way is read.
+        if (null !== place && undefined !== lloc?.site && !readsRef(destFrom(rootDest, [...place.section, '_']))) {
+          const end = passOn(land)
+          if ('left' in end) return end
+          return refer(from, end.land, space, at, dd, ds)
+        }
+        // A target that the place would read as another thing than the
+        // documents read it as, a reference where they read an object or
+        // data, has no place in the bundle.
+        if (null !== place && !fits(land, destFrom(rootDest, [...place.section, '_']))) return { left: 'outside' }
         if (null === place) {
           if (!from.inline) return { left: 'outside' }
+          if (!fits(land, ds)) return { left: 'outside' }
           const why = danglingAt(land)
           if (undefined !== why) return { left: why }
           // A target that has a type is written where that type is read,
@@ -1216,6 +1384,15 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       return v
     }
 
+    // What a string is read as: a mapping value, an operation's locator,
+    // a URL that a bundle writes again, or data.
+    const leafOf = (d: Dest): string => {
+      if ('mapping' === d.state || 'locator:operation' === d.state) return d.state
+      if ('data' === d.state) return 'data'
+      const s = slot(d.v, d.state)
+      return 'url' === s.kind && ('description' === s.type || 'retrieval' === s.type) ? 'url:' + s.type : 'data'
+    }
+
     // Copy what a location holds, as written, into a space of the
     // bundle. `dd` is the schema dialect in force where the copy goes,
     // and `ds` how the object model reads the place.
@@ -1265,22 +1442,26 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // was, by the model of its own version.
       const was: Dest | undefined = undefined !== loc && 'data' !== loc.state ? { state: loc.state, v: loc.doc.mv } : undefined
       const keeps = undefined !== was && 'data' !== ds.state && holds(was) === holds(ds)
+      // How the bundle reads this place, where that is not how `ds` does.
+      const bHere = undefined !== ds.b || (keeps && was!.v !== mv) ? bundleAbove(ds, was, keeps) : undefined
       const destOf = (k: string | number): Dest => {
-        if ('data' === ds.state) return ds
+        if ('data' === ds.state) return undefined === bHere ? ds : { ...ds, b: destFrom(bHere, [k]) }
         const d = destFrom(keeps ? was! : ds, [k])
         if (true === ds.edge) d.edge = true
+        if (undefined !== bHere) d.b = destFrom(bHere, [k])
         return d
       }
       const below = (k: string | number, v: any, space: Space, dialect: string): any => {
         const kid = child(k, v)
         const next = down(at, k)
         let d = destOf(k)
+        const bd = bOf(d)
         // A schema resource in plain content that moved. The content may
         // be written in more places than one, and the resource is
         // written in one: where the bundle has it, which is here only if
         // this is that place. Anywhere else a reference to it stands for
         // it, so that the bundle declares its identifier once.
-        if (moved && undefined !== kid && ('data' !== d.state || all) && isMap(v) && isResource(kid)) {
+        if (moved && undefined !== kid && ('data' !== bd.state || all) && isMap(v) && isResource(kid)) {
           const seat = kid.doc === home ? pathOf(kid) : seated(kid)
           if (undefined === seat || pointer(seat) !== pointerAt(next)) {
             const from: From = {
@@ -1315,14 +1496,37 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         ) {
           edges.push({ at: next, loc: kid, never: true })
         }
+        // A part that the bundle reads by the description's version, and
+        // the documents by another, as something else: a reference in a
+        // place that reads none, a schema where an object is, or a part
+        // the bundle gives a type where the documents read it as data,
+        // or as a member of an object that the object does not have. It
+        // resolves to something else in the bundle where it has a member
+        // that means more than its value.
+        else if (
+          undefined !== kid &&
+          (moved || kid.doc !== home) &&
+          'data' !== bd.state &&
+          ('typed' === kid.known || 'data' === kid.known || 'typed' === kid.parent?.known) &&
+          readingOf(kid.doc.mv, 'typed' === kid.known ? kid.state : 'data', v) !== readingOf(mv, bd.state, v) &&
+          matters(v)
+        ) {
+          edges.push({ at: next, loc: kid, never: true })
+        }
         // And where the model reads plain JSON, in a schema resource that
         // came whole as in anything else, no reference makes the part
         // what it was.
-        if (!moved && undefined !== kid && kid.doc !== home && 'typed' === kid.known && 'data' === d.state && true === d.plain) {
+        if (!moved && undefined !== kid && kid.doc !== home && 'typed' === kid.known && 'data' === bd.state && true === bd.plain) {
           edges.push({ at: next, loc: kid, never: true })
         }
-        if (moved && 'data' === d.state && undefined !== kid && 'typed' === kid.known) {
-          if (all) {
+        if (moved && 'data' === bd.state && undefined !== kid && 'typed' === kid.known) {
+          const holder = holds({ state: kid.state, v: kid.doc.mv })
+          if (('map' === holder || 'list' === holder) && true !== bd.plain) {
+            // A map or a list of things with a type, which has none of its
+            // own: no reference gives it one. Each thing in it is a part
+            // that a reference may.
+            d = { state: kid.state, v: kid.doc.mv, edge: true, b: { state: 'data', v: mv } }
+          } else if (all) {
             const land = whole(kid)
             // A reference that names nothing stands where it is: one to
             // it would be left as it is left, with another text. And the
@@ -1355,7 +1559,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
             // was only if a reference lands on it here, and never where
             // the model names the place as plain JSON.
             if (!stands) edges.push(true === d.plain ? { at: next, loc: kid, never: true } : { at: next, loc: kid })
-          } else if (true === d.plain) {
+          } else if (true === bd.plain) {
             // The model names the place and reads plain JSON there. No
             // reference that lands on it makes the part what it was.
             edges.push({ at: next, loc: kid, never: true })
@@ -1366,6 +1570,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
             // and looked at again once every reference is written.
             edges.push({ at: next, loc: kid })
             d = { state: kid.state, v: kid.doc.mv, edge: true }
+            if (kid.doc.mv !== mv) d.b = inMv(d)
           }
         }
         goKid = kid
@@ -1375,8 +1580,24 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       }
       // A string is what the documents read it as, and where they give
       // it no type, what the bundle will.
-      const text = (v: string, k: string | number, space: Space, into: any): string =>
-        undefined === loc ? v : leaf(v, loc, k, space, down(at, k), into, undefined !== was ? destFrom(was, [k]) : destOf(k))
+      //
+      // Where the bundle reads it as another thing than the documents
+      // did, a mapping value or a URL in one and data in the other, it is
+      // written as it was. A value the bundle reads as naming a schema or
+      // an operation, which the documents read as data, may name one in
+      // the bundle: the part it is in is listed.
+      const text = (v: string, k: string | number, space: Space, into: any): string => {
+        if (undefined === loc) return v
+        const as = undefined !== was ? destFrom(was, [k]) : destOf(k)
+        if (moved || loc.doc !== home) {
+          const now = leafOf(destFrom(bHere ?? ds, [k]))
+          if (leafOf(as) !== now) {
+            if ('mapping' === now || 'locator:operation' === now) edges.push({ at, loc, never: true })
+            return v
+          }
+        }
+        return leaf(v, loc, k, space, down(at, k), into, as)
+      }
       if (Array.isArray(node)) {
         const list: any[] = []
         for (let i = 0; i < node.length; i++) {
@@ -1413,7 +1634,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         undefined !== loc &&
         undefined === rules &&
         hasIds(mv) &&
-        (('data' !== ds.state && 'schema' === slot(ds.v, ds.state).kind) ||
+        (('data' !== bOf(ds).state && 'schema' === slot(mv, bOf(ds).state).kind) ||
           true === ds.edge ||
           (all && 'data' === ds.state && true !== ds.plain))
           ? dialectOf(dd).dialect
@@ -1423,9 +1644,13 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // A schema is read under the dialect it declares, else the one in
       // force where it is. One that was read under another than its new
       // place has in force says so, so that it is read as it was.
+      // A schema that is a `$ref` alone reads the same under every
+      // dialect, and a `$schema` beside it would be a member beside the
+      // reference, which a dialect from 2019-09 applies with it.
       let inside = dd
       if (undefined !== loc && undefined !== rules && '' !== loc.dialect) {
-        if (!own(node, '$schema') && normalizeUri(loc.dialect) !== normalizeUri(dd)) {
+        const lone = 1 === Object.keys(node).length && 'string' === typeof node.$ref
+        if (!lone && !own(node, '$schema') && normalizeUri(loc.dialect) !== normalizeUri(dd)) {
           define(out, '$schema', loc.dialect)
           dialects.push({ at: pointerAt(at), dialect: loc.dialect })
         }
@@ -1505,6 +1730,15 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         const text = ('outside' === why && undefined !== to ? outsideAs(site.ref, site.base, to, space) : undefined) ?? leftAs(site.ref, site.base, space)
         if (text !== site.ref) define(out, '$ref', text)
       }
+      // Leave out the members beside a reference that the description's
+      // rule reads and the document's did not.
+      const unread = (beside: string[], then: Beside, now: Beside): void => {
+        for (const k of beside) {
+          if (!own(out, k) || !isRead(now, k) || isRead(then, k)) continue
+          left.push({ at: pointerAt(down(at, k)), ref: out[k], why: 'sibling' })
+          delete out[k]
+        }
+      }
       const land = index.landing(site)
       if (!land.found) {
         // What it names and does not find, it hopes for.
@@ -1521,8 +1755,8 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         base: site.base,
         // Where the documents read it as a reference in data, it expects
         // what the model reads its new place as.
-        expect: expectOf(site) ?? expectAt(ds),
-        placed: null === expectOf(site) && null !== expectAt(ds),
+        expect: expectOf(site) ?? expectAt(bOf(ds)),
+        placed: null === expectOf(site) && null !== expectAt(bOf(ds)),
         // A target can be written in the place of a reference where the
         // members beside the reference are not read: beside one in data,
         // one of 2.0 or 3.0, or a schema's of a dialect whose `$ref`
@@ -1541,18 +1775,32 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         mapping: false,
       }
       const to = refer(from, land, space, at, dd, ds)
+      // Whether the description's rule for what is beside a reference
+      // is another than the rule of the document it was written in, where
+      // the bundle reads it as a reference that comes to a map.
+      const ruled = written !== mv && 0 < beside.length && ('data' !== bOf(ds).state || true === ds.edge) && isMap(endOf(land))
+      // A reference in data, from a document of another version, with
+      // members beside it, in a place the bundle reads as data that no
+      // model names: the first reference to land on it in the bundle
+      // may give it a type that its own version had no state for, and a
+      // description of 3.1 or later reads members beside some of those.
+      // The part is listed.
+      if (written !== mv && 0 < beside.length && 'data' === site.kind && hasIds(mv) && 'data' === bOf(ds).state && true !== bOf(ds).plain && true !== ds.edge) {
+        edges.push({ at, loc: loc!, never: true })
+      }
       if ('ref' in to) {
         define(out, '$ref', to.ref)
         // A reference in data has nothing beside it that is read. Where
         // it is written in a place that has a type, what is beside it
-        // would be: it is written alone.
-        if ('data' === site.kind && null !== expectAt(ds)) for (const k of beside) delete out[k]
+        // would be: it is written alone. Where it comes to no map in the
+        // end, no place reads what is beside it, and it stays.
+        if ('data' === site.kind && null !== expectAt(bOf(ds)) && isMap(endOf(land))) for (const k of beside) delete out[k]
         // And a reference of a document of another version than the
         // description's is read in the bundle by the description's rule
         // for what is beside it. Where it comes to no map in the end, a
         // schema that is `false` say, or to nothing, no version reads
         // what is beside it, and it stands as it was written.
-        else if (written !== mv && 0 < beside.length && ('data' !== ds.state || true === ds.edge) && isMap(endOf(land))) {
+        else if (ruled) {
           const then = readBeside(written, site, site.alone)
           const now = readBeside(mv, site, hasIds(mv) ? dialectOf(inside).dialect.refAlone : true)
           // What that rule reads, and the document's own did not, is
@@ -1560,11 +1808,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           // 3.0, which 3.1 would apply, and a `summary` beside a
           // response's reference in 3.1, which 3.2 would put in the
           // place of the response's own.
-          for (const k of beside) {
-            if (!own(out, k) || !isRead(now, k) || isRead(then, k)) continue
-            left.push({ at: pointerAt(down(at, k)), ref: out[k], why: 'sibling' })
-            delete out[k]
-          }
+          unread(beside, then, now)
           // What the document's rule read, and the description's does
           // not. Beside a schema's `$ref` it is what applies with the
           // reference, which every version can say: the reference is
@@ -1594,8 +1838,19 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         }
       } else if ('left' in to) {
         stands(to.left, land)
-        if (('cycle' === to.left || 'outside' === to.left) && null === space.res && undefined !== land.loc) {
-          around.push({ out, at, loc: land.loc, row: left[left.length - 1], gives: expectAt(ds) })
+        // A reference that is left may still name what it named, by a
+        // URI the bundle has: what is beside it is read by the rule of
+        // the description there too.
+        const then = readBeside(written, site, site.alone)
+        const now = readBeside(mv, site, hasIds(mv) ? dialectOf(inside).dialect.refAlone : true)
+        if (ruled) unread(beside, then, now)
+        // Named later, it is read by the description's rule too: a field
+        // that only its own version read stands unread, and is said. A
+        // schema's would have to be written as an `allOf`, which a
+        // reference named later is not: it stays as it is.
+        const lost = ruled ? beside.filter((k) => own(out, k) && isRead(then, k) && !isRead(now, k)) : []
+        if (('cycle' === to.left || 'outside' === to.left) && null === space.res && undefined !== land.loc && (0 === lost.length || 'schema' !== site.kind)) {
+          around.push({ out, at, loc: land.loc, row: left[left.length - 1], gives: expectAt(ds), lost })
         }
       } else {
         if (null === from.lays || !isMap(to.inline)) return to.inline
@@ -1629,9 +1884,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     const placed = new Set<Left>()
     for (const c of around) {
       const got = within(rootSpace, c.loc)
-      if (undefined === got) continue
+      if (undefined === got || !fitsWithin(whole(c.loc), c.loc, c.gives)) continue
       define(c.out, '$ref', '#' + fragment(got))
       landings.push({ at: c.at, to: pointer(got), gives: c.gives, loc: c.loc })
+      for (const k of c.lost) left.push({ at: pointerAt(down(c.at, k)), ref: c.out[k], why: 'version' })
       placed.add(c.row)
     }
     if (0 < placed.size) left.splice(0, left.length, ...left.filter((row) => !placed.has(row)))

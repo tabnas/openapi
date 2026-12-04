@@ -1,0 +1,30 @@
+{
+  "note": "A description of 2.0 names a response of a 3.1 document that is a reference to another. Among the responses of a 2.0 description a `$ref` is no reference, so the first response cannot be brought there as it is. The reference is written to name the end of the chain, which is brought among the responses.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "entry": {
+    "swagger": "2.0",
+    "info": { "title": "t", "version": "1" },
+    "paths": { "/p": { "get": { "responses": { "200": { "$ref": "new.json#/components/responses/Ok" } } } } }
+  },
+  "documents": {
+    "new.json": {
+      "openapi": "3.1.0",
+      "info": { "title": "t", "version": "1" },
+      "paths": {},
+      "components": {
+        "responses": { "Ok": { "$ref": "#/components/responses/Done" }, "Done": { "description": "done" } }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "swagger": "2.0",
+      "info": { "title": "t", "version": "1" },
+      "paths": { "/p": { "get": { "responses": { "200": { "$ref": "#/responses/Done" } } } } },
+      "responses": { "Done": { "description": "done" } }
+    },
+    "embedded": [["/responses/Done", "https://example.com/api/new.json", "/components/responses/Done", "component"]],
+    "left": [],
+    "dialects": []
+  }
+}
