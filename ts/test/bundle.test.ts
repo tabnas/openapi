@@ -574,6 +574,13 @@ describe('the check of a bundle', () => {
     assert.ok(held.why.some((line: string) => /members \$dynamicRef,\$schema \/ \$schema,\$dynamicRef$/.test(line)), held.why.join('; '))
   })
 
+  test('fails a reader field changed at a place reached by more than one way', async () => {
+    const held = await heldChecked('reader-reached-by-more-than-one-way.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('reader-reached-by-more-than-one-way.json', (b) => (b.tree.paths['/q'].summary = 'p'))
+    assert.equal(wrong.ok, false)
+  })
+
   // A `type` row excuses one part: its own content, where it is and where
   // a reference that lands on it puts it. Each of these bundles is wrong
   // outside that.

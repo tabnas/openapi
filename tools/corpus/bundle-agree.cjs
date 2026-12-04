@@ -510,15 +510,16 @@ async function agree(O, U, raw, options) {
   const givers = after.provenance.filter((p) => undefined !== pointed(p)).map((p) => ({ at: p.at, landing: pointed(p) }))
   // The places the part's content is come to: its own, each reference
   // that lands on it or above it with what is below, and each that lands
-  // inside it. A place is come to once, by the map of the resolved tree
-  // that holds it and its name: around a loop of references the places
-  // are without end, and the places of the tree are not.
+  // inside it. Around a loop of references the places are without end,
+  // and the places of the resolved tree, each a map and a name, are not.
   const reached = new Set()
   const placeOf = (at) => {
     if ('' === at) return after.tree
     const holder = valueAt(after.tree, at.slice(0, at.lastIndexOf('/')))
     return isObj(holder) ? holder : undefined
   }
+  // A place of the tree may be come to by a few ways, each of which a
+  // reference may land on: by eight at most.
   const met = new Map()
   const first = (at) => {
     const holder = placeOf(at)
@@ -526,9 +527,10 @@ async function agree(O, U, raw, options) {
     if (undefined === holder) return false
     const name = '' === at ? '' : stepsOf(at).pop()
     let names = met.get(holder)
-    if (undefined === names) met.set(holder, (names = new Set()))
-    if (names.has(name)) return false
-    names.add(name)
+    if (undefined === names) met.set(holder, (names = new Map()))
+    const ways = names.get(name) ?? 0
+    if (8 <= ways) return false
+    names.set(name, ways + 1)
     return true
   }
   const parts = unread.filter(first)
