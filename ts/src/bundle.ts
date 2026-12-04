@@ -1348,6 +1348,8 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // for a document that is one such value.
       const hl = lloc ?? (0 === path.length ? undefined : index.landingAt(path.slice(0, -1), land.doc).loc)
       if (undefined === hl && 0 < path.length) return { left: 'not-found' }
+      // A value that is no map or list is given no type by what lands
+      // on it, and neither is the container that holds it.
       const rest: Path = undefined === lloc && 0 < path.length ? [path[path.length - 1]] : []
 
       if (undefined !== hl) {
@@ -1410,7 +1412,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           // From the description's own space a pointer reaches it, and
           // from another resource its identifier does.
           const there = lres.doc === home ? pathOf(lres) : seated(lres)
-          if (undefined !== there) landings.push({ at, to: pointer([...there, ...inner]), gives: givenBy(from, ds), loc: hl })
+          if (undefined !== there && 0 === rest.length) landings.push({ at, to: pointer([...there, ...inner]), gives: givenBy(from, ds), loc: hl })
           if (null === space.res && undefined !== there) return { ref: '#' + fragment([...there, ...rel]) }
           const uri = lres.base + (0 === rel.length ? '' : '#' + fragment(rel))
           return { ref: ABSOLUTE.test(text) ? uri : relativeTo(space.base, uri) }
@@ -1468,7 +1470,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               ((from.placed && 'unknown' === lloc.known) || isPlainPart(lloc))
             if (!again) {
               if (!fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
-              landings.push({ at, to: pointer(got), gives: givenBy(from, ds), loc: hl })
+              if (0 === rest.length) landings.push({ at, to: pointer(got), gives: givenBy(from, ds), loc: hl })
               return { ref: '#' + fragment([...got, ...rest]) }
             }
           }
@@ -1548,7 +1550,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // has inside something else: it is put again, by itself.
       const again = undefined !== lloc && isPlainPart(lloc) && !space.defs.has(lloc)
       if (undefined !== got && undefined !== hl && !again) {
-        landings.push({ at, to: pointer([...space.at, ...got]), gives: givenBy(from, ds), loc: hl })
+        if (0 === rest.length) landings.push({ at, to: pointer([...space.at, ...got]), gives: givenBy(from, ds), loc: hl })
         return { ref: '#' + fragment([...got, ...rest]) }
       }
       if (from.mapping && !schemaAt(land)) return { left: 'outside' }
