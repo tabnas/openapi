@@ -1610,7 +1610,8 @@ what a failure is does run in `npm test`, on small inline values:
 ## Releasing
 
 **The restamp for this repository merged on 2 December 2026, its
-workflows are staged, and nothing is published yet.** Admin has a template for each
+workflows are live, and nothing is published yet.** Admin has a
+template for each
 of `release.yml`, `crates-release.yml`, `deps-gate.yml`,
 `notify-status.yml`, `scorecard.yml` and `ci.yml`
 (`rollout/workflows/openapi__*.yml` there). `clib.yml`,
@@ -1620,20 +1621,19 @@ of `release.yml`, `crates-release.yml`, `deps-gate.yml`,
 here in the same reviewed pull request: admin's `scripts/verify.sh`
 compares each with its source, and fails a stamp edited by hand.
 
-**Seven of those workflows are staged in `ci/workflows/`, and are not
-live:** every one but `ci.yml`. The session that prepared the restamp
-could not write `.github/workflows/`. Until a maintainer promotes them,
-the live `release.yml` is the one of the template this repository was
-made from. It asks npm about `@tabnas/zon` where it decides whether to
-publish, so it must not be dispatched.
-[`ci/README.md`](ci/README.md) lists the seven and says how they are
-promoted.
+**Every one of those workflows is live.** Seven were staged in
+`ci/workflows/` by the restamp, since the session that prepared it
+could not write `.github/workflows/`, and were promoted in a reviewed
+pull request of 4 December 2026. `release.yml` asks
+npm about `@tabnas/openapi` where it decides whether to publish, and
+`clib-release.yml` builds `libtabnasopenapi`.
+[`ci/README.md`](ci/README.md) has the record.
 
 `@tabnas/openapi` is not on npm. A new package's first publish is the
 maintainer's, by hand, and its trusted publisher follows (admin ADR-5,
 and `rollout/setup-npm-trusted-publishing.sh` there). Do not dispatch
-`release.yml` before both, with the promotion done: its publish step
-would have no publisher to exchange its token with.
+`release.yml` before both: its publish step would have no publisher to
+exchange its token with.
 
 What a dispatch releases is decided by its `go` input. With it false,
 the run publishes the npm package and writes `ts/v*`, and nothing else.
@@ -1860,20 +1860,21 @@ when the sibling checkout is missing. There is no Go equivalent.
 
 - `clib.yml`, stamped by admin, runs the C library's contract tests
   under the race detector and builds the library for the runner, on a
-  pull request that changes `go/`. It is staged, so it does not run
-  yet. Until it does, the Go job of `ci.yml` runs those tests without
-  the race detector, since `go/clib/` is a package of the module.
+  pull request that changes `go/`. The Go job of `ci.yml` runs those
+  tests too, without the race detector, since `go/clib/` is a package
+  of the module.
+- `release.yml`, `crates-release.yml`, `clib-release.yml`,
+  `deps-gate.yml`, `notify-status.yml` and `scorecard.yml` are admin's
+  texts for this repository: "Releasing" above says what the first
+  three do, and when the first may be dispatched.
 
-**Seven workflow files are staged, and are not live:** the restamped
-`release.yml`, `crates-release.yml`, `deps-gate.yml`,
-`notify-status.yml`, `scorecard.yml` and `clib-release.yml`, and the
-new `clib.yml`, all in `ci/workflows/`. The session that prepared them
-had a token without the `workflow` scope, as the one that bootstrapped
-this repository had: that one's `ci.yml` and `rust.yml` were staged
-the same way, and have been promoted.
-[`ci/README.md`](ci/README.md) lists what is staged, says how it is
-promoted, and says how a session stages a workflow edit it cannot
-push.
+**No workflow file is staged.** Whether a session can push a change to
+`.github/workflows/` depends on its token. Two sessions here could not:
+the one that bootstrapped this repository, and the one that prepared
+the restamp. Each staged its files in `ci/workflows/`, and each set has
+been promoted since, the second by a session whose push was accepted.
+[`ci/README.md`](ci/README.md) says how a session stages a workflow
+edit it cannot push, and how it is promoted.
 
 ## Agent tooling
 

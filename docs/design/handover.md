@@ -1,8 +1,11 @@
 # Handover
 
 Written on 4 December 2026 by the session at
-https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, so that a new
-session can continue the work. It describes `main` at 841959e.
+https://claude.ai/code/session_01U5hnDoZ2CRhGiY9rk6rRYF, so that a new
+session can continue the work. It describes the tree of the pull
+request that carries it, on `main` at 0b92869. The session before it,
+at https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, wrote the
+page this one replaces.
 
 Read [`AGENTS.md`](../../AGENTS.md) first. It is the guide to this
 repository, and it loads by itself as `CLAUDE.md`. This page says only
@@ -13,23 +16,27 @@ guide does not say. A session that hands over rewrites this page.
 
 - **The TypeScript package is built, but for its release.** T0 to T6 of
   [`typescript-plan.md`](typescript-plan.md) are done, all but T6's
-  items 4 and 5: the release, and apidef's merge after it. T6's items
-  1, 2, 3 and 6 merged as tabnas/openapi#14 on 27 November 2026. The
-  plan holds the record of every phase and every decision the
-  maintainer has taken.
-- **The restamp that the release needs merged on 2 December 2026**, as
-  tabnas/openapi#15 and tabnas/admin#171. The C library is stamped as
-  `libtabnasopenapi`, `tabnas.plugin.json` is generated, and admin
-  names this repository in its templates, its tables and its release
-  order.
-- **Seven workflow files are staged in `ci/workflows/`, and are not
-  live.** The session that wrote them could not push
-  `.github/workflows/`: its token had no `workflow` scope. The live
-  `release.yml` is still the one of the template this repository was
-  made from, and asks npm about `@tabnas/zon`, so it must not be
-  dispatched. [`ci/README.md`](../../ci/README.md) lists the seven.
+  items 4 and 5: the release, and apidef's merge after it. The plan
+  holds the record of every phase and every decision the maintainer
+  has taken.
+- **The restamp that the release needs is merged, and its workflows are
+  live.** The restamp merged on 2 December 2026, as tabnas/openapi#15
+  and tabnas/admin#171. Seven of its workflow files were staged in
+  `ci/workflows/`, since the session that wrote them could not push
+  `.github/workflows/`. This session's push of them was accepted, so
+  the pull request that carries this page promotes them. Each is
+  admin's text for this repository, byte for byte, the live
+  `release.yml` asks npm about `@tabnas/openapi`, and the dry run of
+  admin's `tasks/adopt-clib.sh` finds this repository current.
+  [`ci/README.md`](../../ci/README.md) has the record.
 - **Nothing is published.** npm has no `@tabnas/openapi`, this
   repository has no tag, and its version sites say 0.1.0.
+- **apidef's branch is level with apidef's `main`** at 3edaf0d, which
+  is apidef 8.38.0, since 4 December 2026. The apidef gate passes
+  there, and voxgig/apidef#230 is not in conflict.
+- **Three repairs are in hand**, each by a ruling of the maintainer of
+  4 December 2026: Decision 37 here, W14 in tabnas/yaml, and two
+  changes in admin. Item 3 below says where each stands.
 - **Porting is deferred** until the TypeScript version is finished, by
   the maintainer's direction. [`porting-brief.md`](porting-brief.md) is
   what a port is held to, with the default each option should have when
@@ -37,80 +44,9 @@ guide does not say. A session that hands over rewrites this page.
 
 ## What is open, in order
 
-### 1. apidef's branch is in conflict with apidef's `main`
+### 1. The first publish
 
-voxgig/apidef#230 is apidef's side of the swap:
-[`apidef-swap/`](apidef-swap/README.md) describes it. It is not to
-merge until after this package's first release, and its six build jobs
-fail by design until then, on `TS2307: Cannot find module
-'@tabnas/openapi'`. A comment on the pull request says so, so a new
-failure of that kind needs no second comment.
-
-The branch, `claude/jolly-maxwell-jhjgus`, was level with apidef's
-`main` at c9ff187 on 27 November. apidef's `main` has since moved 22
-commits, to 3edaf0d, which is 8.38.0, and GitHub reports the pull
-request in conflict. A trial merge conflicts in one file, a source map
-that the build writes, `ts/dist-test/tsv.test.js.map`, as each of the
-twelve merges before it did. The merge also brings a change to apidef's
-`ts/package.json` and its lockfile, so its `node_modules` has to be
-installed again.
-
-A pull request's events go to one session at a time, so this session
-unsubscribed from it, for the next one to subscribe. The unsubscribe
-warned that this session may still hold the events under another name
-for the repository. If the next session is told that another session
-holds them, ending this one frees them.
-The pull request's head is the branch above. A session whose own
-instructions name another branch needs the maintainer's word to push to
-this one.
-
-Then, with apidef cloned beside this repository, this repository built
-(`npm run build` in `ts/`), and Node 24:
-
-```bash
-cd ../apidef
-git checkout claude/jolly-maxwell-jhjgus && git fetch origin main
-git merge --no-ff --no-commit origin/main     # never a rebase: the branch is shared
-git diff --name-only --diff-filter=U          # expect the one source map, and nothing else
-(cd ts && npm ci)
-ln -s ../../../../openapi/ts ts/node_modules/@tabnas/openapi   # npm ci removes the link
-(cd ts && npx tsc --build src test --force)   # the map is the rebuild's own
-git add ts/dist-test/tsv.test.js.map
-git commit -m "Merge main (8.38.0, at 3edaf0d) into the switch to @tabnas/openapi"
-(cd ts && npm run build) && git status --short   # a plain rebuild leaves nothing to commit
-make check-model && make comments && make deps && make all
-```
-
-Stop if anything but a file under `ts/dist/` or `ts/dist-test/`
-conflicts: that is a change to the parse stage, which the gate's
-comparison has to see. Then run the apidef gate from here (below), push
-the branch, and bring the pull request's description up to date: its
-count of commits and merges, a paragraph for the merges of this month,
-and the figures of the new run. The apidef bullet of T6's record in
-[`typescript-plan.md`](typescript-plan.md) follows, in a pull request
-here.
-
-### 2. The staged workflows are promoted
-
-That is the maintainer's: it needs a token with the `workflow` scope,
-which no session has had. From admin it is one command:
-
-```bash
-rollout/apply-ci-folders.sh --apply openapi
-```
-
-It copies each file to `.github/workflows/` and deletes the staged copy.
-When it has run, take the staging out of the pages, in one pull
-request: the section "Staged, waiting for promotion" of
-`ci/README.md`, the paragraph of `AGENTS.md` that says seven workflows
-are staged, in "Releasing", and the one in "CI", and the phrase in T6's
-record of the plan. Check that the live `release.yml` no longer names
-`@tabnas/zon`, and that admin's `tasks/adopt-clib.sh` finds this
-repository current.
-
-### 3. The first publish
-
-Also the maintainer's. The first publish of a new package is by hand,
+It is the maintainer's. The first publish of a new package is by hand,
 and its trusted publisher follows (admin ADR-5). The crate needs a
 first publish of its own (admin `docs/crates-maintainer-steps.md`).
 After both, a release is a dispatch of `release.yml`, and its `go` input
@@ -119,43 +55,112 @@ the check that fails when a tag names the wrong commit.
 
 Admin's `publish.sh` lists this repository in its release order, and the
 comment above the list says why a release wave must not reach it before
-the first publish and the promotion: it would take 0.1.0 for the top
-version and release 0.1.1. Until then, a wave names its repositories.
+the first publish: it would take 0.1.0 for the top version and release
+0.1.1. Until then, a wave names its repositories.
 
-### 4. apidef's merge, after the publish
+### 2. apidef's merge, after the publish
 
-apidef's CI installs published packages, so voxgig/apidef#230 merges
-after the first release. Before it can, apidef's `ts/package.json` has
-to declare `@tabnas/openapi`, and what becomes of its `@tabnas/jsonic`
-and `@tabnas/yaml` entries has to be decided: the branch no longer
-imports either. Both are dependency changes, and wait for the
-maintainer's instruction. `docs/reference/pipeline.md` in apidef changes
-with the manifest.
+voxgig/apidef#230 is apidef's side of the swap:
+[`apidef-swap/`](apidef-swap/README.md) describes it. apidef's CI
+installs published packages, so it merges after the first release, and
+its six build jobs fail by design until then, on `TS2307: Cannot find
+module '@tabnas/openapi'`. A comment on the pull request says so, so a
+new failure of that kind needs no second comment.
+
+Before it can merge, apidef's `ts/package.json` has to declare
+`@tabnas/openapi`, and what becomes of its `@tabnas/jsonic` and
+`@tabnas/yaml` entries has to be decided: the branch no longer imports
+either. Both are dependency changes, and wait for the maintainer's
+instruction. `docs/reference/pipeline.md` in apidef changes with the
+manifest.
 
 The branch names `reading: 'base'` where the parse stage calls the
 reader, so the change of default the plan has for when porting starts
 (Decision 21) cannot move apidef's output.
 
-### 5. Decisions the maintainer has not taken
+**Until then the branch is kept level with apidef's `main`**, which
+moves most days. The branch is `claude/jolly-maxwell-jhjgus`, and it is
+the pull request's head. A session whose own instructions name another
+branch needs the maintainer's word to push to it. The maintainer gave
+that word to this session on 4 December 2026, with the instruction to
+merge `main` into the branch again whenever the pull request is in
+conflict.
 
-- **A heartbeat in the C library's build script.** `build.sh` prints
-  nothing while a target compiles. An automated review of
-  tabnas/openapi#15 found it, and its thread is answered and left open.
-  The script is admin's stamp, the same bytes in every component, so a
-  heartbeat belongs in `tasks/clib-template/build.sh.tmpl` with a new
-  template version and a restamp of every component.
-- **Decision 37:** a bundle of documents of more than one version does
-  not keep its meaning, where the two object models read a place
-  differently. The plan and [the reference](../../ts/doc/reference.md)
-  say what is not kept.
-- **W14:** under the base reading, a flow collection after a `/*`
-  comment that runs over a line break is misread. It is the yaml
-  grammar's, recorded and not repaired.
-- **A gap in admin's verification:** `check_ci_promotion` in admin's
-  `scripts/verify.sh` reads `ci/*.yml` only, so files staged in
-  `ci/workflows/`, as this repository's are, go unreported by it. Its
-  WORKFLOWS and CLIB checks report them all the same. Noted in
-  tabnas/admin#171 and left alone.
+There have been thirteen merges so far. One that conflicts has done so
+in one file each time but once: a source map that the build writes,
+`ts/dist-test/tsv.test.js.map`. The once was on 25 November, in
+`ts/src/parse.ts`, when apidef's `main` gained a step of its parse
+stage. With apidef cloned beside this repository, this repository
+built (`npm run build` in `ts/`), and Node 24:
+
+```bash
+cd ../apidef
+git checkout claude/jolly-maxwell-jhjgus && git fetch origin main
+git merge --no-ff --no-commit origin/main     # never a rebase: the branch is shared
+git diff --name-only --diff-filter=U          # expect the one source map, and nothing else
+(cd ts && npm ci)                             # when the merge changes the manifest or the lockfile
+ln -s ../../../../openapi/ts ts/node_modules/@tabnas/openapi   # npm ci removes the link
+(cd ts && npx tsc --build src test --force)   # the map is the rebuild's own
+git add ts/dist-test/tsv.test.js.map
+git commit -m "Merge main (<version>, at <commit>) into the switch to @tabnas/openapi"
+(cd ts && npm run build) && git status --short   # a plain rebuild leaves nothing to commit
+make check-model && make comments && make deps && make all
+```
+
+Stop if anything but a file under `ts/dist/` or `ts/dist-test/`
+conflicts: that is a change to the parse stage, which the gate's
+comparison has to see. Then run the apidef gate from here (below), push
+the branch, and bring the pull request's description up to date: its
+count of commits and merges, a paragraph for the merges of the month,
+and the figures of the new run. A bullet of T6's record in
+[`typescript-plan.md`](typescript-plan.md) follows, in a pull request
+here. apidef's commits carry no trailer that names a tool.
+
+A pull request's events go to one session at a time. This session's
+call to subscribe to voxgig/apidef#230 was refused each time it was
+made, before its push and after, so it read the pull request's checks
+by hand.
+
+### 3. The repairs in hand
+
+The maintainer ruled on each on 4 December 2026, and this session began
+all three. Each is a pull request of its own. Where one of them is not
+open when this page is read, its work was not pushed, and it starts
+again from the ruling.
+
+- **Decision 37, here.** A bundle of documents of more than one version
+  does not keep its meaning where the two versions' object models read
+  a place differently. The ruling: repair it now, by treating such a
+  place as `bundle` treats a part that a reference typed, held to the
+  generators and to the documents run. The plan's row and "Bundling"
+  in `AGENTS.md` say what the gap is. A generator that writes such sets
+  comes first, since no generator writes one today.
+- **W14, in tabnas/yaml.** Under the base reading a flow collection
+  after a `/*` comment that runs over a line break is misread. The
+  ruling: repair it in the yaml repository, in every implementation
+  there, with shared fixtures, as a pull request there. A release of
+  `@tabnas/yaml` waits on the maintainer's word. After one, three
+  things follow here: cases 9 and 10 of `test/long/parse.json` can hold
+  what they count, the gotcha in `AGENTS.md` and the paragraph of the
+  plan's section 2.3 are rewritten, and the peer floor moves to that
+  release if a test here comes to need the repaired reading, which
+  `tools/peer-floors.cjs` measures.
+- **Two changes in admin**, in one pull request there.
+  `check_ci_promotion` in admin's `scripts/verify.sh` read `ci/*.yml`
+  only, so the seven files this repository staged in `ci/workflows/`
+  went unreported by it: it is to read both. And the C library's build
+  script prints nothing while a target compiles, so it is to print a
+  heartbeat, from `tasks/clib-template/build.sh.tmpl` at a new template
+  version. That means a restamp of `go/clib/` here, in a pull request
+  of its own once admin's has merged, and of every other component,
+  which is the maintainer's rollout. The review thread on
+  tabnas/openapi#15 that asked for the heartbeat is answered and left
+  open, and is resolved by the restamp.
+
+### 4. Decisions the maintainer has not taken
+
+None is open here. The four the page before this one listed were taken
+on 4 December 2026, and are the repairs above.
 
 ## The gates, and their last runs
 
@@ -175,8 +180,8 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 
 | Gate | Last run | Result |
 |---|---|---|
-| The suite, `npm test` in `ts/` | 27 November, on the tree `main` has now | 1,736 tests and the 11 of the prose gate, all passing |
-| The apidef gate | 27 November, apidef 61f7cda against c9ff187 | 2,854 of 2,855 tests, one skipped as on apidef's `main`; 122 of 122 definitions byte-identical |
+| The suite, `npm test` in `ts/` | 4 December, on this pull request's tree | 1,736 tests and the 11 of the prose gate, all passing |
+| The apidef gate | 4 December, apidef c4a50f4 against 3edaf0d | 3,076 of 3,077 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps and the documents run | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The bundle generators | 26 November, on T6's build | 500,000 sets, none failing: "Bundling" in `AGENTS.md` names the seeds |
@@ -184,7 +189,9 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 Nothing in `ts/src/` has changed since the T6 build but where the error
 messages are declared, and an instance holds the same messages and
 hints as before, byte for byte. So no gate but the suite and the apidef
-gate was run again for the restamp.
+gate was run again for the restamp, or for the promotion. The repair of
+Decision 37 changes `bundle`, and runs the generators and the documents
+run again.
 
 ## Working with the maintainer
 
@@ -196,6 +203,10 @@ What the maintainer has asked for, that `AGENTS.md` does not say:
 - Porting is deferred, and until it starts a reply does not raise the
   other two implementations.
 - aless is set aside for now.
+- A question that is the maintainer's to answer is put to the
+  maintainer, and the work that does not wait on it goes on meanwhile.
+  The four rulings of 4 December 2026 were answers to questions put
+  that way, and T6's record in the plan has them.
 
 ## The container this session ran in
 
@@ -203,14 +214,18 @@ Facts about one machine, not about the repository. Check yours.
 
 - `node` was version 22, and Node 24, which `engines` asks for, was at
   `/opt/node24/bin`. The suite and the gates ran under Node 24.
-- A push to a branch worked. A push of a tag failed with HTTP 403, and
-  a push that changed `.github/workflows/` was refused for the missing
-  `workflow` scope.
-- The GitHub tools of the session were retired while it ran, and
-  `gh api` then served GitHub's REST API. GitHub's GraphQL API was
-  refused, so `gh pr` and its kind did not work.
-- admin, apidef, expr, parser, yaml and json were cloned beside this
-  repository, as the gates and admin's scripts expect.
+- A push to a branch worked, and so did one that changed
+  `.github/workflows/`, which the two sessions before this one were
+  refused. A push of a tag was not tried: it has failed with HTTP 403
+  in every session so far.
+- `gh api` served GitHub's REST API. GitHub's GraphQL API was refused,
+  so `gh pr` and its kind did not work.
+- admin, apidef, yaml, parser, jsonic, json, support and debug were
+  cloned beside this repository, as the gates, the Rust builds and
+  admin's scripts expect.
+- The corpus was not fetched whole. The apidef gate needs only two of
+  its sources, the OpenAPI Initiative's examples and GitHub's
+  description, which were fetched by themselves.
 - admin's `tasks/adopt-clib.sh --root DIR` refuses to run unless the
   repositories in `DIR` marked `COMPONENT` are the rows of
   `tasks/clib-rollout.tsv`. With only some checked out, a folder with a
@@ -219,8 +234,12 @@ Facts about one machine, not about the repository. Check yours.
   in for the fleet.
 - admin's `make test` runs the suite of every repository in the folder
   around it, and rewrote a lockfile of one of them in the minute it ran
-  here: it is not admin's own test. admin's own tools are tested by
-  `port-deps.yml`: `node --test
+  in an earlier session: it is not admin's own test. admin's own tools
+  are tested by `port-deps.yml`: `node --test
   tasks/port-deps-template/port-deps.selftest.cjs tasks/port-deps.test.js
-  tasks/adopt-port-deps.test.js tasks/ts-peers.test.js`, 212 tests on 27
-  November.
+  tasks/adopt-port-deps.test.js tasks/ts-peers.test.js`.
+- No release binary of Vale was to be had: apidef's install script was
+  refused its download. `go install
+  github.com/vale-cli/vale/v3/cmd/vale@v3.22.0` built this repository's
+  version from source, as "Verify your work" in `AGENTS.md` says, and
+  the same command with apidef's version builds apidef's.
