@@ -9,40 +9,12 @@ them there in a reviewed pull request. Whether a session can push such an
 edit depends on its token: admin `DECISIONS.md` ADR-8, as amended on
 2026-09-24, allows it, but a token without GitHub's `workflow` scope is
 refused, by `git push` and by the API alike. A session refused that way
-stages the workflow here, under [`workflows/`](workflows/), for a
-maintainer to promote. Seven are staged at present.
-
-## Staged, waiting for promotion
-
-The restamp for this repository was prepared on 27 November 2026, in a
-session whose token lacked the `workflow` scope. The seven workflow
-files it changes are therefore staged, and the live ones are as they
-were:
-
-| Staged | What the live file has in its place |
-|---|---|
-| [`workflows/release.yml`](workflows/release.yml) | `@tabnas/zon`, the package of the template this repository was made from, where it asks npm whether a version is published |
-| [`workflows/clib-release.yml`](workflows/clib-release.yml) | `libtabnaszon`, as the library it builds, attaches and names in the release notes |
-| [`workflows/crates-release.yml`](workflows/crates-release.yml), [`workflows/deps-gate.yml`](workflows/deps-gate.yml), [`workflows/notify-status.yml`](workflows/notify-status.yml), [`workflows/scorecard.yml`](workflows/scorecard.yml) | `tabnas/zon` in the `Target:` line, a comment: the rest of each is the same |
-| [`workflows/clib.yml`](workflows/clib.yml) | nothing: there is no live `clib.yml` |
-
-To promote them, run `rollout/apply-ci-folders.sh --apply openapi` from
-admin, which copies each to `.github/workflows/` and deletes the staged
-copy. By hand, it is the same two steps. Then delete this section, and
-what `AGENTS.md` says of the staging, in one change.
-
-Until then:
-
-- **Do not dispatch `release.yml`.** The live one decides whether to
-  publish, and whether a repair is safe, by the versions of another
-  package.
-- No `clib` job runs on a pull request. The Go job of `ci.yml` runs the
-  C library's contract tests all the same, since `go/clib/` is a
-  package of the module, though not under the race detector, and
-  nothing builds the library.
-- Admin's `scripts/verify.sh` finds five templates that differ from
-  what is deployed here, and a stamp of the C library that is not
-  current.
+stages the workflow here, under `workflows/`. A maintainer promotes
+what is staged with `rollout/apply-ci-folders.sh --apply openapi` from
+admin, which copies each file to `.github/workflows/` and deletes the
+staged copy. A later session whose push is accepted does the same two
+steps by hand, in a reviewed pull request. Nothing is staged at
+present.
 
 ## Stamped by admin
 
@@ -52,8 +24,8 @@ Admin has a template for each of `crates-release.yml`, `release.yml`,
 `clib-release.yml` are stamped with `go/clib/` by admin's
 `tasks/adopt-clib.sh`, from `tasks/clib-template/` and this
 repository's row in `tasks/clib-rollout.tsv`, as `libtabnasopenapi`.
-The staged copies above are those texts, byte for byte, and so is the
-live `ci.yml`.
+Each of the eight, as it is in `.github/workflows/`, is admin's text
+for it, byte for byte.
 
 Do not edit any of them here alone. Change the template or the row in
 admin, and bring the file here in the same reviewed pull request:
@@ -92,6 +64,20 @@ These were staged here and now run from `.github/workflows/`:
   dependencies, although all of them are on crates.io.
   `make test-rs` is the fast local loop; the script is what CI runs.
 
-`clib.yml` was retired with the grammar of the template this
-repository was copied from, whose C library it built. It is back as a
-stamp, which is staged: see above.
+- **The seven of the restamp**, in a pull request of 4 December 2026:
+  `release.yml`,
+  `crates-release.yml`, `deps-gate.yml`, `notify-status.yml`,
+  `scorecard.yml`, `clib-release.yml` and `clib.yml`. The restamp was
+  prepared on 27 November 2026 in a session whose token lacked the
+  `workflow` scope, so they were staged here until a session that could
+  push them did, in a reviewed pull request. Until then the live
+  `release.yml` asked npm about `@tabnas/zon`, the package of the
+  template this repository was made from, and the live
+  `clib-release.yml` built `libtabnaszon`.
+
+  `clib.yml` had been retired with the grammar of that template, whose
+  C library it built, and came back with the stamp. It runs the C
+  library's contract tests under the race detector and builds the
+  library, on a pull request that changes `go/`. The Go job of `ci.yml`
+  runs those tests too, without the race detector, since `go/clib/` is
+  a package of the module.

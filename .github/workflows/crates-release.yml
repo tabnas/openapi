@@ -1,4 +1,4 @@
-# Target: tabnas/zon -> .github/workflows/crates-release.yml
+# Target: tabnas/openapi -> .github/workflows/crates-release.yml
 #
 # crates.io publishing for this repository's Rust crate, rs/ (admin
 # ADR-21).

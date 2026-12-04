@@ -1,6 +1,6 @@
-# Target: tabnas/zon -> .github/workflows/release.yml
+# Target: tabnas/openapi -> .github/workflows/release.yml
 #
-# Publishes @tabnas/zon to npm via GitHub OIDC Trusted Publishing (no
+# Publishes @tabnas/openapi to npm via GitHub OIDC Trusted Publishing (no
 # token), and writes the release tags. The fleet-standard shape — see
 # lsp__release.yml, where the reasoning is worked through at length.
 #
@@ -164,7 +164,7 @@ jobs:
           if [ -z "$ANCHOR" ]; then
             ANCHOR="$HEAD_C"
           elif [ "$ANCHOR" != "$HEAD_C" ]; then
-            if ! npm view "@tabnas/zon@$V" version >/dev/null 2>&1; then
+            if ! npm view "@tabnas/openapi@$V" version >/dev/null 2>&1; then
               echo "::error::$V is tagged at $ANCHOR but is not on npm — publishing would ship HEAD while the tags name an older commit; resolve by hand"
               exit 1
             fi
@@ -183,8 +183,8 @@ jobs:
         run: |
           V="${{ steps.v.outputs.version }}"
           npm install -g npm@latest
-          if npm view "@tabnas/zon@$V" version >/dev/null 2>&1; then
-            echo "@tabnas/zon@$V is already on npm — skipping publish"
+          if npm view "@tabnas/openapi@$V" version >/dev/null 2>&1; then
+            echo "@tabnas/openapi@$V is already on npm — skipping publish"
           else
             npm i
             npm run build --if-present

@@ -15,37 +15,46 @@ same row. A pin fails when its runtime starts to give the fixture's
 value, so a repair upstream forces the entry's deletion here, with its
 pin, in the same change.
 
-## Two JSON maps on two lines
+## JSON with a comment on a line of its own
 
-`{"a":1}` and `{"b":2}` on consecutive lines, `raw-fast.tsv`, all three
-fast settings (the fast path refuses the text, so the grammar decides).
+`{`, then `// c`, then `"a": 1`, then `}`, a line each; and a list with
+`/* c */` on a line of its own before its first item. Both are rows of
+`raw-json.tsv`, under the default reader, which reads JSON with
+comments. The fast path refuses a text with a comment in it, so the
+grammar decides.
 
-| Runtime | Result |
-|---|---|
-| TypeScript | `unexpected` at 2:1 |
-| Rust | `unexpected` at 2:1 |
-| Go | `openapi_root` at 1:1: the Go yaml grammar reads the two maps as a list |
+| Runtime | The map | The list |
+|---|---|---|
+| TypeScript | `{"// c \"a\"": 1}` | `{"a": ["/* c */ 1", 2]}` |
+| Rust | `{"// c \"a\"": 1}` | `{"a": ["/* c */ 1", 2]}` |
+| Go | `{"a": 1}` | `{"a": [1, 2]}` |
 
-A YAML document has one root node, so the text is an error; TypeScript
-and Rust give the right code. **Repair: the Go yaml grammar**
-(tabnas/yaml, Go port 0.5.27). Pinned: the row (TypeScript, Rust),
-`goDivergent` (Go).
+Go is right. A comment after a comma or after a collection's end, on
+that line, is passed over in all three, and one directly after a number
+is part of a plain scalar in all three: the rows before these hold
+both. One on a line of its own inside a map or a list is text in
+TypeScript and Rust, and joins what follows it. Nothing is refused, so
+a description written that way is read with its comments in its member
+names: with one before `"openapi"`, the member is `// c "openapi"` and
+`version` gives `unknown`. Under `strict` a comment is `unexpected` in
+all three.
 
-## JSON text after a blank first line
+The yaml matcher steps over the line break inside a flow collection and
+declines. The TypeScript engine then asks only the matchers it lists
+for the character the fetch began on, the line break, and the comment
+matcher is not among them: the text matcher takes the comment with what
+follows it. The Rust engine does as TypeScript does, on purpose. Go's
+tries every matcher. With the engine's table of matchers taken away
+from a parser this package made, TypeScript gives Go's two values.
 
-`\n{"a":1}` with `{"fast":false}`, `raw-json.tsv`. On the default fast
-path every runtime reads it.
-
-| Runtime | Result |
-|---|---|
-| TypeScript | `unexpected` at 2:1 |
-| Rust | `unexpected` at 2:1 |
-| Go | `{"a":1}` |
-
-The text is valid JSON and valid YAML; Go is right. **Repair: the
-TypeScript and Rust yaml grammars** (tabnas/yaml, 0.5.27). Pinned: the
-row, which holds the defect so that its repair shows (TypeScript, Rust),
-and `goDivergent` (Go).
+**Repair: the engine** (tabnas/parser). Its own `DIVERGENCE.md` has the
+split as "The matchers tried after a custom matcher steps over a
+Latin-1 character", measured there with a test matcher, and deferred
+for a ruling on which implementation moves. These rows are what it does
+to a document. Measured on parser 0.12.21 in TypeScript and Rust and
+0.12.20 in Go, with yaml 0.5.34 and with the yaml grammar of
+tabnas/yaml#157, which gives the same six values. Pinned: the two rows
+(TypeScript, Rust), `goDivergent` (Go).
 
 ## Values the fixtures cannot carry
 

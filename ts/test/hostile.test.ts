@@ -270,7 +270,15 @@ describe('hostile: aliases the measure does not see', () => {
       assert.deepEqual(parse(text, { aliasBudget: 100000 }), whole)
       const r = timed(() => parse(text, { aliasBudget: 500 }))
       assert.equal(r.error?.code, 'openapi_alias_budget')
-      assert.deepEqual(r.error.details, { size: 501, budget: 500 })
+      assert.deepEqual(Object.keys(r.error.details).sort(), ['budget', 'size'])
+      assert.equal(r.error.details.budget, 500)
+      // Stopped at the copy that passed the budget. The count takes a
+      // list in one step, and no list or map here has more than ten
+      // members, so it is past the budget by ten at most. The size
+      // itself is not held: it follows what the grammar makes of `l0`
+      // after the comment, which the yaml grammar's releases read two
+      // ways (W14 of the plan).
+      assert.ok(500 < r.error.details.size && r.error.details.size <= 510, String(r.error.details.size))
       // A budget under the size of the text allows no copy at all.
       assert.equal(timed(() => parse(text, { aliasBudget: 0 })).error?.code, 'openapi_alias_budget')
     }

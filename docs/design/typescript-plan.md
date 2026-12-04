@@ -341,6 +341,41 @@ comment: the text is refused. It is not repaired. It was found when
 two cases of `test/long/` were made to read deeper than a count, and
 they read as deep as they did.
 
+**W14, as its repair measured it.** The repair is tabnas/yaml#157,
+which the maintainer ruled for on 4 December 2026 and which no release
+has yet. The misreading is wider than the shape above. The comment
+need not run over a line break: `a: /* c */ [x, y]` gives a list of
+the one string `x, y]`. A bracket or a quote in a comment inside a
+flow collection is counted, so `k: [x, /* ] */ y]` gives the items `x`
+and `y]`. All of it has one cause, in each implementation of the yaml
+grammar: its scans did not know that the engine reads a comment there.
+
+**Found by that repair's review: W15.** Under the base reading a `//`
+or `/* */` comment is read in fewer places than JSON with comments has
+one. Measured through this package in the three implementations, on
+`@tabnas/yaml` 0.5.34 and on the repair, which changes none of it:
+
+| Where the comment is | Read as |
+|---|---|
+| After a comma, a colon, an opening brace, a quoted string or a collection's end, on that line | a comment, in all three |
+| On the first or the last line of a document | a comment, in all three |
+| Directly after a number or a literal, on its line or on the next: `"a": 1 // c` | part of a plain scalar, as YAML reads the line, in all three: the string `1 // c` |
+| On a line of its own between two block members | refused, as `unexpected`, in all three |
+| On a line of its own inside a map or a list of JSON, before a member or an item | text that joins what follows it, in TypeScript and Rust: `{`, `// c`, `"a": 1`, `}` gives the one member `// c "a"`. Go passes it over |
+| On a line of its own after a quoted value, before the closing brace | a member of its own with no value, in TypeScript and Rust. Go passes it over |
+
+The last two rows are the engine's, and nothing is refused in either.
+After the yaml matcher has stepped over the line break and declined,
+the TypeScript engine asks only the matchers it lists for the
+character the fetch began on, and the comment matcher is not among
+them. The Rust engine does the same on purpose, and Go's tries every
+matcher. The engine's own record of divergences has that split,
+deferred for a ruling on which implementation moves, and measured
+there with a test matcher: these rows are what it does to a document.
+[`DIVERGENCE.md`](../../DIVERGENCE.md) has this package's entry, and
+`test/spec/raw-json.tsv` its rows, with Go held to its own values. The
+other rows are the yaml grammar's reading of a line, and stand.
+
 **Found in T2b.** Four shapes were read, each wrongly, and are refused
 by that change. No document of the corpus has one. The first three are
 not YAML, and the reference parser refuses them as well. The fourth is
@@ -844,7 +879,7 @@ Numbered from 16, after the earlier plan's fifteen.
 | 34 | The engine's rule history on this package's parser. Bounded at 3 it reads every YAML document of the corpus that is read at all to the same tree, in under half the memory, under a third for the largest, and three times the time (section 11) | bounded for a text past the present limit of 16 MiB, and the limit raised to what the bound then allows, measured as T2 measured the present one; unbounded below it, where nothing changes. That reads both Microsoft Graph descriptions, the last two the sweep refuses. The other courses are a bound for every text, or none. **Taken, 22 November 2026: bounded past 16 MiB, and the limit raised.** Built with the turn on work as well as on size, and the limit at 128 MiB (section 11) | T2b item 5 |
 | 35 | The rate of the bound on work. The grammar is given a step for each ten bytes of `maxBytes`, set when descriptions were thought to take one for each eight to eleven. Measured, they take one for each seven to nine, so a description meets the bound on its work at seven to nine tenths of the limit on its size (section 11) | ten, as it is: the limit is a guard, and a caller with a denser description raises `maxBytes`. The other course is seven, which makes the size limit the one a description meets, and gives every `maxBytes` a caller sets 43% more steps. **Taken, 24 November 2026: ten, as it is** | T6 |
 | 36 | What a description in several documents may cost with no option given. A description names its documents, so each limit on one text is met once for every document: a floor of 100,000 steps, and of 1,000,000 bytes that aliases copy out. Twenty documents of 50 kB of small values took four seconds to read, and a chain of 800 documents that each name the next took 2.6 seconds to find, the square of its length (section 11) | as built: the texts of a description's other documents are held together to the limits of one text, `parse.maxBytes` in size, its steps in work and one alias budget; `load` is asked for 10,000 documents at most, counting the ones it does not have; and the documents are found in 64 rounds at most, where the corpus's deepest description takes 7. The other courses are the limits of each document alone, which leave a set unbounded, or an index carried from round to round, which would lift the bound on rounds and is the larger work. **Taken, 24 November 2026: as built** | T4 |
-| 37 | What `bundle` does with a document of another version than the description's. The bundle is one document, read by one version, and the two versions read some things differently. The hand-off found it (section 11): on 26 November 2026 a set with such a document failed the check of a bundle wherever a reference had members beside it, or a schema used a member that the other version's object model does not read | as built: the members beside a reference are written to keep their meaning, or are listed in `left`; a place that the two object models read differently is not, and the reference says so. The other courses are to treat such a place as a `type` row treats a part that a reference typed, which is the larger work and is wanted before `bundle` is ported; or to refuse a set with a document of another version unless the caller allows it | porting |
+| 37 | What `bundle` does with a document of another version than the description's. The bundle is one document, read by one version, and the two versions read some things differently. The hand-off found it (section 11): on 26 November 2026 a set with such a document failed the check of a bundle wherever a reference had members beside it, or a schema used a member that the other version's object model does not read | as built: the members beside a reference are written to keep their meaning, or are listed in `left`; a place that the two object models read differently is not, and the reference says so. The other courses are to treat such a place as a `type` row treats a part that a reference typed, which is the larger work and is wanted before `bundle` is ported; or to refuse a set with a document of another version unless the caller allows it. **Taken, 4 December 2026: such a place is treated as a `type` row treats a part that a reference typed, and the repair is made now, in a pull request of its own** | porting |
 
 ## 7. Work in other repositories
 
@@ -1146,7 +1181,7 @@ what the code does.
   request here and one in admin, and both merged on 2 December. The
   five stamped workflows name the
   template this repository was made from. Their texts for this
-  repository are admin's templates now, and here they are staged in
+  repository are admin's templates now, and here they were staged in
   `ci/workflows/`, with the two workflows of the C library, for a
   maintainer to promote: the session's token could not write
   `.github/workflows/`. The C library is stamped again, from a row
@@ -1157,10 +1192,56 @@ what the code does.
   `error` option, so the four shared codes are written out there, in
   TypeScript and in Go, and the four that are TypeScript's alone are
   declared apart: an instance holds the same eight messages and hints
-  as before, byte for byte. What is left of item 4 is the
+  as before, byte for byte. What was left of item 4 then was the
   maintainer's: promoting the staged workflows, the first publish by
   hand, the trusted publisher, and the choice of what a dispatch
   releases, which its `go` input makes.
+- **The staged workflows are promoted**, on 4 December 2026, in the
+  pull request that carries this record. The session that opened it
+  could push a change to `.github/workflows/`, which the two before
+  it could not, so the promotion is a commit of that pull request and
+  not a maintainer's command. Each of the seven is admin's text for
+  this repository, byte for byte. The live `release.yml` asks npm
+  about `@tabnas/openapi`, and the dry run of admin's stamp of the C
+  library finds this repository current. Nothing in `ts/src/`
+  changes. What is left of item 4 is the maintainer's: the first
+  publish by hand, the trusted publisher, and the choice of what a
+  dispatch releases.
+- **apidef's branch is level with apidef 8.38.0**, since the same day.
+  apidef's `main` had moved 22 commits in the week, which are four
+  pull requests, to 3edaf0d. None of them touches the parse stage. One
+  definition came with them, `hmac-guide-def.json`, which has no
+  header that apidef ignores and no repeated parameter. The merge is
+  the branch's thirteenth, and it conflicted in the one source map
+  that the build writes. The gate passes at apidef c4a50f4 against
+  3edaf0d: 3,076 of 3,077 tests, one skipped as on apidef's `main`,
+  and 123 of 123 definitions byte-identical.
+- **Four rulings of the maintainer, on 4 December 2026**, each an
+  answer to a question the session put:
+  - **Decision 37 is taken.** The gap is repaired now, by the first of
+    the other courses its row names, in a pull request of its own.
+  - **W14 is repaired where it is**, in tabnas/yaml, in every
+    implementation there and with shared fixtures. A release of that
+    package waits on the maintainer's word, and this repository's
+    cases and notes follow it. The repair is tabnas/yaml#157, opened
+    the same day. Section 2.3 has what it measured, and W15, which its
+    review found. One test here held a size that followed the
+    misreading: `ts/test/hostile.test.ts` named 501 as the size at
+    which a hidden chain of aliases passes a budget of 500, and with
+    the repair one of its two texts gives 505. It holds what the count
+    guarantees under either reading, past the budget by ten at most,
+    so that this repository's suite passes before the repair merges
+    and after.
+  - **Two changes in admin.** `check_ci_promotion` in its
+    `scripts/verify.sh` read `ci/*.yml` only, so the seven files
+    staged here in `ci/workflows/` went unreported by it, and it is to
+    read both. And the build script of the C library prints nothing
+    while a target compiles, which an automated review of
+    tabnas/openapi#15 found: it is to print a heartbeat, from a new
+    version of admin's template, with a restamp here.
+  - **The session may push to apidef's branch**, which its own
+    instructions did not name, and is to merge apidef's `main` into
+    it whenever voxgig/apidef#230 is in conflict.
 
 **Since acceptance**, as T5 was begun:
 

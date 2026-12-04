@@ -4,7 +4,7 @@
 #
 # tabnas-clib-template: v6
 #
-# The GitHub Release and the C artifacts for libtabnaszon (ADR-19).
+# The GitHub Release and the C artifacts for libtabnasopenapi (ADR-19).
 #
 # A RELEASE IS npm + Go + C. release.yml calls this workflow once the
 # go/v tag is on the remote, so every publish also produces a GitHub
@@ -76,9 +76,9 @@ jobs:
           else
             V="${TAG#*v}"
             NOTES="$(printf '%s\n' \
-              "- npm: [\`@tabnas/zon@$V\`](https://www.npmjs.com/package/@tabnas/zon/v/$V)" \
-              "- Go: \`github.com/tabnas/zon/go@v$V\`" \
-              "- C: \`libtabnaszon\` per target, attached below; \`manifest.json\` records which targets are present.")"
+              "- npm: [\`@tabnas/openapi@$V\`](https://www.npmjs.com/package/@tabnas/openapi/v/$V)" \
+              "- Go: \`github.com/tabnas/openapi/go@v$V\`" \
+              "- C: \`libtabnasopenapi\` per target, attached below; \`manifest.json\` records which targets are present.")"
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
               --title "$TAG" --notes "$NOTES" --generate-notes
             echo "created draft Release $TAG"
@@ -89,7 +89,7 @@ jobs:
     needs: release
     uses: tabnas/.github/.github/workflows/clib-release.yml@main
     with:
-      lib: libtabnaszon
+      lib: libtabnasopenapi
       tag: ${{ needs.release.outputs.tag }}
 
   publish:
@@ -101,14 +101,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release.outputs.tag }}
         run: |
-          # build.sh leaves unsuffixed libtabnaszon.so / .dylib copies beside the
+          # build.sh leaves unsuffixed libtabnasopenapi.so / .dylib copies beside the
           # target artifacts, and the shared assemble step uploads them. No
           # manifest names them, so each is an unlabelled second copy of one
           # architecture. Remove exactly those names, and headers, and never
           # anything else a maintainer may have attached.
           for A in $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); do
             case "$A" in
-              libtabnaszon.so|libtabnaszon.dylib|libtabnaszon.dll|*.h)
+              libtabnasopenapi.so|libtabnasopenapi.dylib|libtabnasopenapi.dll|*.h)
                 gh release delete-asset "$TAG" "$A" --repo "$GITHUB_REPOSITORY" --yes
                 echo "removed $A (not a manifest target)" ;;
             esac
@@ -133,5 +133,5 @@ jobs:
     if: ${{ inputs.darwin_only }}
     uses: tabnas/.github/.github/workflows/clib-darwin-attach.yml@main
     with:
-      lib: libtabnaszon
+      lib: libtabnasopenapi
       tag: ${{ inputs.tag }}

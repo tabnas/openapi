@@ -292,7 +292,7 @@ do not affect the comparison.
 
 | File | What it pins |
 |---|---|
-| `raw-json.tsv` | JSON text under both readers, and what only the strict reader refuses |
+| `raw-json.tsv` | JSON text under both readers, what only the strict reader refuses, and where the default reader takes a `//` or `/* */` comment |
 | `raw-yaml.tsv` | YAML under the default reader, its refusal under strict, and the YAML typing rules an OpenAPI author meets |
 | `raw-errors.tsv` | the engine's codes the reference pages name, and the plugin's `openapi_root`, `openapi_stream` and `openapi_duplicate_key` |
 | `raw-versions.tsv` | version detection: lenient by default, `openapi_version` under strict |

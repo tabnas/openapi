@@ -16,3 +16,15 @@ a: 1	ERROR:unexpected	{"strict":true}
 # does the yaml grammar from 0.5.33 on, which refused it before.
 \n{"a":1}	{"a":1}
 \n{"a":1}	{"a":1}	{"fast":false}
+# JSON with comments. The default reader passes over a comment after a
+# comma or after a collection's end, on that line. Strict takes none.
+{\n  "a": 1, // c\n  "b": [1, 2] /* d */\n}	{"a":1,"b":[1,2]}
+{\n  "a": 1 // c\n}	ERROR:unexpected	{"strict":true}
+# Directly after a number or a literal it is part of a plain scalar, as
+# YAML reads the line, and the value is text.
+{\n  "a": 1 // c\n}	{"a":"1 // c"}
+# On a line of its own inside a map or a list, it is text in TypeScript
+# and Rust, joined to what follows it, and a comment in Go.
+# DIVERGENCE.md, "JSON with a comment on a line of its own".
+{\n  // c\n  "a": 1\n}	{"// c \"a\"":1}
+{\n  "a": [\n    /* c */\n    1,\n    2\n  ]\n}	{"a":["/* c */ 1",2]}
