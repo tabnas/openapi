@@ -643,6 +643,14 @@ describe('the check of a bundle', () => {
     assert.ok(inPart.ok, inPart.why.join('; '))
   })
 
+  test('does not hold the text of a left reference inside a listed part to the documents', async () => {
+    const held = await heldChecked('left-inside-a-listed-part.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    // Outside a listed part it does.
+    const wrong = await heldChecked('left-named-where-its-pointer-came-to.json', (b) => (b.tree.components.schemas.pet_2.properties.q.default.k.$ref = 'sub/b.json#/pet'))
+    assert.equal(wrong.ok, false)
+  })
+
   test('fails a locator that only its own version reads, written to name another place', async () => {
     const held = await heldChecked('locator-only-its-version-reads.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))

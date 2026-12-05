@@ -1031,6 +1031,9 @@ async function agree(O, U, raw, options, came) {
       if ('string' !== typeof there && !(isObj(there) && 'string' === typeof there.$ref)) why.push(`left ${l.at}: the bundle has no reference there`)
       continue
     }
+    // In a part listed as `type` the documents read the reference as
+    // the part was read, which the bundle does not.
+    if (unread.some((part) => l.at === part || l.at.startsWith(part + '/'))) continue
     const origins = [spot(home[0], stepsOf(l.at)), ...allow.originsOf(stepsOf(l.at))]
     const was = origins.flatMap((o) => wasNamed.get(o) ?? [])
     if (0 === was.length) continue
