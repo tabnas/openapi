@@ -579,6 +579,17 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     const r = readingOf(mv, d.state, { $ref: '' })
     return 'ref' === r || 'schema' === r
   }
+  // Whether a list put among a resource's definitions has an item that
+  // the state of its new place reads as other than data.
+  const listReadOtherwise = (space: Space, key: string, list: any[]): boolean => {
+    const top = schemaStates(mv)[dialectOf(space.dialect).dialect.name]
+    if (undefined === top) return true
+    let state = step(mv, top, key)
+    if ('data' !== state) state = step(mv, state, 'x')
+    if ('data' === state) return false
+    const item = step(mv, state, 0)
+    return list.some((v) => 'data' !== readingOf(mv, item, v))
+  }
   const readingOf = (v: ModelVersion, state: string, node: any): string => {
     if ('data' === state) return 'data'
     const s = slot(v, state)
@@ -1667,9 +1678,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // has no state for, is data to the documents all the same, as `fits`
       // has it in the description's own space.
       if (null === type && across(lloc) && matters(land.node, !(all && 'unknown' === lloc?.known))) return { left: 'outside' }
-      // Nor is a list, which is no schema: a reference in it that the
-      // documents read as data would be read there.
-      if (null === type && Array.isArray(land.node) && matters(land.node)) return { left: 'outside' }
+      // Nor is a list whose items the resource's definitions read as
+      // something other than data, which is what the documents read them
+      // as: a reference in one would be read there.
+      if (null === type && Array.isArray(land.node) && listReadOtherwise(space, key, land.node) && matters(land.node)) return { left: 'outside' }
       const names = holderOf(space, [key])
       if (null === names) return { left: 'outside' }
       return { ref: '#' + fragment(put(land, space, [key], names, 'schema', again)) }
