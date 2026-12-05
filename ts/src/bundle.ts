@@ -552,11 +552,19 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
 
   // How the bundle reads a place: by the description's version.
   const bOf = (d: Dest): Dest => d.b ?? d
-  // Whether a location is in a document of another version than the
-  // description's. What Decision 37 asks of a target, whether the bundle
-  // reads it as its document did, is asked only there: a set of one
-  // version is bundled as it was before.
-  const across = (loc: Loc | undefined): loc is Loc => undefined !== loc && loc.doc.mv !== mv
+  // Whether what Decision 37 asks of a target, whether the bundle
+  // reads it as its document did, is asked of a location. It is asked
+  // of one in a document of another version than the description's.
+  // It is asked too of content that nothing gave a type, in a set that
+  // has a document of another version: its own document may be read by
+  // the description's version, a document that declares none is, and
+  // it may still be named from a place that the two versions read
+  // differently, which gives it a type in the bundle that it did not
+  // have. A set of one version has no such place, and is bundled as it
+  // was before.
+  const mixedSet = index.docs.some((d) => d.mv !== mv)
+  const across = (loc: Loc | undefined): loc is Loc =>
+    undefined !== loc && (loc.doc.mv !== mv || (mixedSet && 'unknown' === loc.known))
   // A state of another version as the description's version reads it,
   // where that version has a state of the name, and as data where not.
   const inMv = (d: Dest): Dest =>

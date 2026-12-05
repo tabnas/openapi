@@ -1,0 +1,81 @@
+{
+  "note": "Under `slots: 'all'`, a 3.2 description names a schema of a 2.0 document, and a member of that schema which 2.0 reads as data and 3.2 reads as a schema names content of a document that declares no version. Nothing gave that content a type, so a reference in it gives none either, and a reference in data that it lands on stays one. An earlier build of this change asked what Decision 37 asks only of a target whose own document is of another version, and a document that declares none is read by the description's: the content was put among the schemas, where its reference gave a type to the part it lands on, and a reference in that part came to an `allOf` with the member beside it. It is asked of content that nothing typed too, wherever the set has a document of another version. The set is the fifth generator's, cut down, and passes on the base.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "contains": {
+                "prefixItems": [
+                  {
+                    "unevaluatedItems": {
+                      "$ref": "c.json#/components/schemas/N0/contains/$defs/r/contains",
+                      "summary": "mine"
+                    }
+                  }
+                ],
+                "$schema": "https://json-schema.org/draft/2019-09/schema",
+                "not": {
+                  "$ref": "a.json#/definitions/N0/example/k"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "prefixItems": [
+                {
+                  "propertyNames": {
+                    "$ref": "c.json#/components/schemas/N1"
+                  }
+                }
+              ],
+              "example": {
+                "k": {}
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "schemas": {
+              "N0": {
+                "contains": {
+                  "properties": {
+                    "r": {
+                      "unevaluatedItems": {
+                        "$ref": "openapi.json#/components/schemas/N0/contains/prefixItems/0"
+                      }
+                    }
+                  },
+                  "$defs": {
+                    "r": {
+                      "contains": {}
+                    }
+                  },
+                  "$schema": "https://json-schema.org/draft/2019-09/schema"
+                }
+              },
+              "N1": {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/N0"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}
