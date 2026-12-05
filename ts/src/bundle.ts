@@ -2148,14 +2148,17 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         for (const k of Object.keys(node)) if (!isMap(has) || !own(has, k)) wishAt(home, [...SCHEMES, k], 0)
       }
 
-      // A member that is left out takes the rows written for it along.
+      // A member that is left out takes the rows written for it along,
+      // and no others: a target written in its place has its own.
       const mark = left.length
       const markDialects = dialects.length
+      let end = mark
+      let endDialects = markDialects
       const forget = (k: string): void => {
         const under = pointerAt(down(at, k))
         const gone = (row: { at: string }): boolean => row.at === under || row.at.startsWith(under + '/')
-        for (let i = left.length - 1; i >= mark; i--) if (gone(left[i])) left.splice(i, 1)
-        for (let i = dialects.length - 1; i >= markDialects; i--) if (gone(dialects[i])) dialects.splice(i, 1)
+        for (let i = end - 1; i >= mark; i--) if (gone(left[i])) { left.splice(i, 1); end-- }
+        for (let i = endDialects - 1; i >= markDialects; i--) if (gone(dialects[i])) { dialects.splice(i, 1); endDialects-- }
       }
       for (const k of Object.keys(node)) {
         const v = node[k]
@@ -2197,6 +2200,8 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         }
         define(out, k, text(v, k, space, out))
       }
+      end = left.length
+      endDialects = dialects.length
 
       // A resource's identifier is read against the base URI above it.
       // Where that is another than it was, a relative one is written to
