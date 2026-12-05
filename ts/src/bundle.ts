@@ -2065,6 +2065,15 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         for (const k of Object.keys(node)) if (!isMap(has) || !own(has, k)) wishAt(home, [...SCHEMES, k], 0)
       }
 
+      // A member that is left out takes the rows written for it along.
+      const mark = left.length
+      const markDialects = dialects.length
+      const forget = (k: string): void => {
+        const under = pointerAt(down(at, k))
+        const gone = (row: { at: string }): boolean => row.at === under || row.at.startsWith(under + '/')
+        for (let i = left.length - 1; i >= mark; i--) if (gone(left[i])) left.splice(i, 1)
+        for (let i = dialects.length - 1; i >= markDialects; i--) if (gone(dialects[i])) dialects.splice(i, 1)
+      }
       for (const k of Object.keys(node)) {
         const v = node[k]
         // A member that a reference's own is laid over is not written.
@@ -2136,6 +2145,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       const unread = (beside: string[], then: Beside, now: Beside): void => {
         for (const k of beside) {
           if (!own(out, k) || !isRead(now, k) || isRead(then, k)) continue
+          forget(k)
           left.push({ at: pointerAt(down(at, k)), ref: out[k], why: 'sibling' })
           delete out[k]
           dropOut(loc!, k)
@@ -2207,6 +2217,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           (null !== expectAt(bOf(ds)) || (written !== mv && !pointedBeside))
         ) {
           for (const k of beside) {
+            forget(k)
             delete out[k]
             dropOut(loc!, k)
           }
@@ -2272,7 +2283,11 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // The target takes the reference's place, and what was beside
         // the reference is gone, but for the fields it lays over the
         // target.
-        for (const k of beside) if (null === from.lays || !from.lays.includes(k)) dropOut(loc!, k)
+        for (const k of beside) {
+          if (null !== from.lays && from.lays.includes(k)) continue
+          forget(k)
+          dropOut(loc!, k)
+        }
         if (null === from.lays || !isMap(to.inline)) return to.inline
         for (const k of from.lays) define(to.inline, k, out[k])
         return to.inline
