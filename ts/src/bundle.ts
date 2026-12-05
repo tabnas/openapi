@@ -561,10 +561,44 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // it may still be named from a place that the two versions read
   // differently, which gives it a type in the bundle that it did not
   // have. A set of one version has no such place, and is bundled as it
-  // was before.
-  const mixedSet = index.docs.some((d) => d.mv !== mv)
+  // was before. The set is the documents that the description leads
+  // to: the ones a reference or a mapping value of it names or lands
+  // in, and of those in turn. A document that is given and that
+  // nothing leads to brings nothing into the bundle, and decides
+  // nothing of it.
+  let mixed: boolean | undefined
+  const mixedSet = (): boolean => {
+    if (undefined !== mixed) return mixed
+    mixed = false
+    if (!index.docs.some((d) => d.mv !== mv)) return mixed
+    const ways = new Map<DocFacts, DocFacts[]>()
+    const way = (from: DocFacts, to: DocFacts | undefined): void => {
+      if (undefined === to || to === from) return
+      const list = ways.get(from)
+      if (undefined === list) ways.set(from, [to])
+      else list.push(to)
+    }
+    const lead = (from: DocFacts, named: DocFacts | undefined, land: Landing): void => {
+      spend()
+      way(from, named)
+      way(from, land.doc)
+      way(from, land.miss?.doc)
+    }
+    for (const site of index.sites) lead(site.loc.doc, site.targetDoc, index.landing(site))
+    for (const m of index.mappings) lead(m.loc.doc, m.targetDoc, index.mappingLanding(m))
+    const led = new Set<DocFacts>([home])
+    for (const todo = [home]; 0 < todo.length; ) {
+      for (const next of ways.get(todo.pop()!) ?? []) {
+        if (led.has(next)) continue
+        led.add(next)
+        todo.push(next)
+      }
+    }
+    for (const doc of led) if (doc.mv !== mv) mixed = true
+    return mixed
+  }
   const across = (loc: Loc | undefined): loc is Loc =>
-    undefined !== loc && (loc.doc.mv !== mv || (mixedSet && 'unknown' === loc.known))
+    undefined !== loc && (loc.doc.mv !== mv || ('unknown' === loc.known && mixedSet()))
   // A state of another version as the description's version reads it,
   // where that version has a state of the name, and as data where not.
   const inMv = (d: Dest): Dest =>
