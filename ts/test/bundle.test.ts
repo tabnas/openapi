@@ -643,6 +643,14 @@ describe('the check of a bundle', () => {
     assert.ok(inPart.ok, inPart.why.join('; '))
   })
 
+  test('fails a locator that only its own version reads, written to name another place', async () => {
+    const held = await heldChecked('locator-only-its-version-reads.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('locator-only-its-version-reads.json', (b) => (b.tree.components.schemas.Pet_2.discriminator.defaultMapping = '#/components/schemas/Dog'))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/Pet_2/discriminator/defaultMapping: ')), wrong.why.join('; '))
+  })
+
   test('fails a name in a section the bundle adds that no embedded row names', async () => {
     const held = await heldChecked('field-beside-a-reference-named-later.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))

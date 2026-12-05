@@ -2022,8 +2022,23 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         const as = undefined !== was ? destFrom(was, [k]) : destOf(k)
         if ((moved || loc.doc !== home) && across(loc)) {
           const now = leafOf(destFrom(bHere ?? ds, [k]))
-          if (leafOf(as) !== now) {
+          const then = leafOf(as)
+          if (then !== now) {
             if ('mapping' === now || 'locator:operation' === now) edges.push({ at, loc, never: true })
+            // One that only its own version reads as naming a schema or an
+            // operation: what it names is brought, its text is written to
+            // name that as a URI reference, and no version of the bundle
+            // reads it.
+            else if (('mapping' === then || 'locator:operation' === then) && undefined !== was && holds(was) === holds(bHere ?? ds)) {
+              const here = down(at, k)
+              const before = left.length
+              let written = v
+              if ('locator:operation' === then) later.push({ what: 'operationRef', out: into, key: k, text: v, loc, space, at: here })
+              else if ('name' !== index.locateMapping(v, loc.base).via) written = mapped(v, loc, space, here)
+              else if (null !== schemasAt) written = '#' + fragment([...schemasAt, v])
+              if (left.length === before) left.push({ at: pointerAt(here), ref: v, why: 'version' })
+              return written
+            }
             return v
           }
         }

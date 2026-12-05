@@ -470,6 +470,23 @@ async function agree(O, U, raw, options) {
     const doc = p.doc ?? home[0]
     passes.set(doc + '\0' + p.at, { doc: p.landingDoc ?? p.targetDoc ?? doc, parts: stepsOf(p.landing) })
   }
+  // Where a pointer came to, read on through each reference on its way
+  // that the documents resolve: the place it reached, with the steps it
+  // still had to take.
+  const readOn = (doc, parts) => {
+    for (let turn = 0; turn < 32; turn++) {
+      let moved = false
+      for (let n = parts.length - 1; 0 <= n && !moved; n--) {
+        const to = passes.get(doc + '\0' + U.pointer(parts.slice(0, n)))
+        if (undefined === to) continue
+        parts = [...to.parts, ...parts.slice(n)]
+        doc = to.doc
+        moved = true
+      }
+      if (!moved) break
+    }
+    return spot(doc, parts)
+  }
   // The base URIs that the schemas of the documents declare with an
   // identifier, each read against the one above it. In a document that
   // is given as text they are looked for in the text, which finds more
@@ -680,7 +697,18 @@ async function agree(O, U, raw, options) {
   // reference would allow it at the target too, since the tree has the
   // target's own object in both places.
   let expected = before
-  const standing = bundle.left.filter((l) => 'version' === l.why)
+  // A `version` row at a locator's place says that only the version of
+  // its document read it: the bundle writes it, as data, to name what it
+  // named. It is held below by its text, not taken out.
+  const locatorAts = new Set()
+  for (const row of before.connections) {
+    if (!LOCATORS.has(row.kind)) continue
+    if (undefined === row.doc) locatorAts.add(row.at)
+    for (const e of bundle.embedded) {
+      if (e.doc === (row.doc ?? home[0]) && (row.at === e.from || row.at.startsWith(e.from + '/'))) locatorAts.add(e.at + row.at.slice(e.from.length))
+    }
+  }
+  const standing = bundle.left.filter((l) => 'version' === l.why && !locatorAts.has(l.at))
   // The fields taken out, each by its document and its place there.
   const removed = []
   if (0 < standing.length) {
@@ -799,12 +827,59 @@ async function agree(O, U, raw, options) {
     }
   }
 
+  // What a text names, read as a URI reference against the base in force
+  // at a place of the bundle: the description's, or the identifier of
+  // the schema resource the place is in. `was` is returned where the
+  // place it names in the bundle is what was named.
+  const textNames = (place, text, was) => {
+    if ('string' !== typeof text) return undefined
+    let base = home[0]
+    let res = []
+    let node = bundle.tree
+    const steps = stepsOf(place)
+    for (let i = 0; i < steps.length && isObj(node); i++) {
+      const id = Array.isArray(node) ? undefined : 'string' === typeof node.$id ? node.$id : /draft-04/.test(String(node.$schema)) ? node.id : undefined
+      if ('string' === typeof id) {
+        try {
+          base = U.withoutFragment(U.normalizeUri(U.resolveUri(base, id)))
+          res = steps.slice(0, i)
+        } catch {}
+      }
+      node = node[steps[i]]
+    }
+    let uri
+    try {
+      uri = U.normalizeUri(U.resolveUri(base, text))
+    } catch {
+      return undefined
+    }
+    const doc = U.withoutFragment(uri)
+    const hash = uri.indexOf('#')
+    const parts = U.pointerParts(hash < 0 ? '' : uri.slice(hash + 1))
+    if (null === parts) return undefined
+    if (doc === base && 0 < res.length) return sameSpot(was, [...res, ...parts]) ? was : spot(home[0], [...res, ...parts])
+    if (doc === home[0]) return sameSpot(was, parts) ? was : spot(doc, parts)
+    for (const [d, path] of seats.get(doc) ?? []) if (spot(d, [...path, ...parts]) === was) return was
+    return readOn(doc, parts)
+  }
   let located = 0
   for (const row of before.connections) {
     if (!LOCATORS.has(row.kind)) continue
     for (const place of placesOf(row)) {
       const now = places.get(row.kind + ' ' + place)
-      if (undefined === now) continue
+      if (undefined === now) {
+        // One that the bundle reads as data, where a row says that only
+        // its own version read it, names what it found by its text, read
+        // against the description's URI, whatever form the text has.
+        if (!row.found || !bundle.left.some((l) => 'version' === l.why && l.at === place)) continue
+        if (unread.some((part) => place === part || place.startsWith(part + '/'))) continue
+        const text = valueAt(bundle.tree, place)
+        const was = spot((undefined === row.landing ? row.targetDoc : row.landingDoc) ?? home[0], stepsOf(row.landing ?? row.target))
+        const named = textNames(place, text, was)
+        if (named === was) vouched.add(row.name + '\0' + text)
+        else why.push(`${row.kind} ${place}: ${JSON.stringify(text)} names ${named ?? 'nothing'}, where it named ${was}`)
+        continue
+      }
       located++
       const names = `${JSON.stringify(row.name)} / ${JSON.stringify(now.name)}`
       // One in a part that the bundle says is not read as it was is
@@ -847,23 +922,6 @@ async function agree(O, U, raw, options) {
     } catch {
       return [uri + '#' + fragment]
     }
-  }
-  // Where a pointer came to, read on through each reference on its way
-  // that the documents resolve: the place it reached, with the steps it
-  // still had to take.
-  const readOn = (doc, parts) => {
-    for (let turn = 0; turn < 32; turn++) {
-      let moved = false
-      for (let n = parts.length - 1; 0 <= n && !moved; n--) {
-        const to = passes.get(doc + '\0' + U.pointer(parts.slice(0, n)))
-        if (undefined === to) continue
-        parts = [...to.parts, ...parts.slice(n)]
-        doc = to.doc
-        moved = true
-      }
-      if (!moved) break
-    }
-    return spot(doc, parts)
   }
   // What a reference named: its target, and where its pointer came to.
   const wasNamed = new Map()
