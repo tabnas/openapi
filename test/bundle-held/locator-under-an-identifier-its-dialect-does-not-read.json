@@ -1,0 +1,41 @@
+{
+  "note": "A schema of a 3.2 document declares draft-04 and has a $id, which draft-04 does not read, and a discriminator with a defaultMapping, which the 3.1 description does not read. The bundle brings what the defaultMapping names and writes its text as a fragment, which is read against the description, and that is right. The check took the $id for an identifier, read the fragment as a place in that resource, and failed the bundle. It also passed a bundle that put the schema the text names into the $defs of the schema that holds it, with the text a fragment to there, which names nothing. The check reads an identifier by the dialect in force: id under draft-04 and $id after, and neither beside a $ref that stands alone.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "components": {
+          "schemas": {
+            "A": {
+              "$ref": "b.json#/components/schemas/W"
+            }
+          }
+        }
+      },
+      "documents": {
+        "b.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "schemas": {
+              "W": {
+                "$schema": "http://json-schema.org/draft-04/schema#",
+                "$id": "https://o.example/w.json",
+                "discriminator": {
+                  "propertyName": "k",
+                  "defaultMapping": "#/components/schemas/Cat"
+                }
+              },
+              "Cat": {
+                "type": "object",
+                "required": [
+                  "m"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

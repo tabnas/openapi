@@ -832,7 +832,15 @@ async function agree(O, U, raw, options, came) {
 
   // The base in force at a place of the bundle, and the steps to the
   // schema resource that gives it: the description's, or the identifier
-  // of the innermost resource the place is in.
+  // of the innermost resource the place is in. An identifier is the
+  // member that the dialect in force reads as one: `id` under draft-04
+  // and `$id` after, and neither beside a `$ref` that stands alone, as
+  // one does before 2019-09. The dialect is the one the root declares,
+  // until a `$schema` on the way names another. A `$id` under draft-04
+  // is a plain member: read as an identifier, it took a fragment in the
+  // schema for a place in a resource that the bundle does not have.
+  // The walk does not know a schema from plain JSON, so a member of
+  // either name in an example is still read as one.
   const resourceAt = (place) => {
     let base = home[0]
     let res = []
@@ -840,17 +848,22 @@ async function agree(O, U, raw, options, came) {
     const steps = stepsOf(place)
     // A description before 3.1 reads no identifier.
     const ids = /^3\.[12]\./.test(String(bundle.tree?.openapi))
-    for (let i = 0; i < steps.length && isObj(node); i++) {
-      const id = !ids || Array.isArray(node) ? undefined : 'string' === typeof node.$id ? node.$id : /draft-04/.test(String(node.$schema)) ? node.id : undefined
-      if ('string' === typeof id) {
-        try {
-          // One that names the resource it is in names nothing new.
-          const next = U.withoutFragment(U.normalizeUri(U.resolveUri(base, id)))
-          if (next !== base) {
-            base = next
-            res = steps.slice(0, i)
-          }
-        } catch {}
+    let dialect = ids && 'string' === typeof bundle.tree.jsonSchemaDialect ? bundle.tree.jsonSchemaDialect : ''
+    for (let i = 0; ids && i < steps.length && isObj(node); i++) {
+      if (!Array.isArray(node)) {
+        if ('string' === typeof node.$schema) dialect = node.$schema
+        const alone = /draft-0[467]/.test(dialect) && 'string' === typeof node.$ref
+        const id = alone ? undefined : /draft-04/.test(dialect) ? node.id : node.$id
+        if ('string' === typeof id) {
+          try {
+            // One that names the resource it is in names nothing new.
+            const next = U.withoutFragment(U.normalizeUri(U.resolveUri(base, id)))
+            if (next !== base) {
+              base = next
+              res = steps.slice(0, i)
+            }
+          } catch {}
+        }
       }
       node = node[steps[i]]
     }

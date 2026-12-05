@@ -657,6 +657,26 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => line.startsWith('left /components/schemas/pet_2/properties/q/default/k: ')), wrong.why.join('; '))
   })
 
+  test('fails a locator read against an identifier that its dialect does not read', async () => {
+    const file = 'locator-under-an-identifier-its-dialect-does-not-read.json'
+    const held = await heldChecked(file, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    // The schema the text names, moved into the `$defs` of the schema
+    // that holds the text, and the text a fragment to there. A `$id`
+    // under draft-04 starts no resource, so the fragment is read
+    // against the description, where it names nothing.
+    const wrong = await heldChecked(file, (b) => {
+      const { W, Cat } = b.tree.components.schemas
+      W.$defs = { Cat }
+      delete b.tree.components.schemas.Cat
+      W.discriminator.defaultMapping = '#/$defs/Cat'
+      b.embedded = b.embedded.filter((e: any) => '/components/schemas/Cat' !== e.at)
+      b.embedded.push({ at: '/components/schemas/W/$defs/Cat', doc: 'https://example.com/api/b.json', from: '/components/schemas/Cat', as: 'defs' })
+    })
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/W/discriminator/defaultMapping: "#/$defs/Cat" names ')), wrong.why.join('; '))
+  })
+
   test('fails a row of left where the bundle has no reference', async () => {
     const held = await heldChecked('left-row-of-a-member-left-out.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))
