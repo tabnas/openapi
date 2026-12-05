@@ -651,6 +651,15 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/Pet_2/discriminator/defaultMapping: ')), wrong.why.join('; '))
   })
 
+  test('takes a left text written again for the old one only where it names what that named', async () => {
+    const held = await heldChecked('left-text-written-again-in-data.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const at = (b: any) => b.tree.definitions.contentSchema.allOf[0].unevaluatedItems
+    const wrong = await heldChecked('left-text-written-again-in-data.json', (b) => (at(b).$ref = 'a.json#/components/schemas/N0'))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('left /definitions/contentSchema/allOf/0/unevaluatedItems: ')), wrong.why.join('; '))
+  })
+
   test('fails a name in a section the bundle adds that no embedded row names', async () => {
     const held = await heldChecked('field-beside-a-reference-named-later.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))

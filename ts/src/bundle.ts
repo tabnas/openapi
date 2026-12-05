@@ -723,6 +723,25 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     return hash < 0 ? '#' : moved.slice(hash)
   }
 
+  // The text of a reference that is left, where it names a place by a
+  // schema resource's identifier and the description's version reads
+  // none: the bundle has no resource of that identifier, so the text
+  // names the place in its own document.
+  const byPlace = (text: string, from: string, space: { res: Loc | null; base: string }): string | undefined => {
+    if (hasIds(mv)) return undefined
+    const where = index.locate(text, from)
+    if (undefined === where.target || undefined === where.doc) return undefined
+    let named: string
+    try {
+      named = withoutFragment(normalizeUri(resolveUri(from, text)))
+    } catch {
+      return undefined
+    }
+    if (named === where.doc.key || named === where.doc.uri) return undefined
+    const uri = where.doc.key + (0 === where.target.length ? '' : '#' + fragment(where.target))
+    return ABSOLUTE.test(text) ? uri : relativeTo(space.base, uri)
+  }
+
   // The text of a reference in a schema resource that is left because
   // the resource's definitions have no place for its target. Where it
   // named the target through a reference of the description, that place
@@ -2199,7 +2218,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       const stands = (why: string, to?: Landing) => {
         left.push({ at: pointerAt(at), ref: site.ref, why })
         if ('string' !== typeof site.ref) return
-        const text = ('outside' === why && undefined !== to ? outsideAs(site.ref, site.base, to, space) : undefined) ?? leftAs(site.ref, site.base, space)
+        const text = ('outside' === why && undefined !== to ? outsideAs(site.ref, site.base, to, space) : undefined) ?? byPlace(site.ref, site.base, space) ?? leftAs(site.ref, site.base, space)
         if (text !== site.ref) define(out, '$ref', text)
       }
       // Leave out the members beside a reference that the description's

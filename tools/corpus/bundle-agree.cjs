@@ -1042,7 +1042,9 @@ async function agree(O, U, raw, options, came) {
       } catch {}
       for (const [doc, path] of seats.get(U.withoutFragment(U.normalizeUri(now.uri))) ?? []) named.push(spot(doc, [...path, ...parts]))
     }
-    if (!was.some((w) => named.includes(w))) why.push(`left ${l.at}: ${JSON.stringify(now.ref)} names ${named[0] ?? 'nothing'}, where it named ${was[0]}`)
+    // A text that names what it named is that text written again.
+    if (was.some((w) => named.includes(w))) vouched.add(l.ref + '\0' + now.ref)
+    else why.push(`left ${l.at}: ${JSON.stringify(now.ref)} names ${named[0] ?? 'nothing'}, where it named ${was[0]}`)
   }
 
   // A row of `dialects` says that the bundle gave a schema its dialect:
