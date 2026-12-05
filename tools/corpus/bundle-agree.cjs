@@ -972,11 +972,20 @@ async function agree(O, U, raw, options, came) {
     const ways = [[l.at, node]]
     for (let [at, n] = ways[0]; ways.length < 8 && 1 === Object.keys(n).length && n.$ref.startsWith('#/'); ) {
       // A fragment is read in the schema resource the reference is in.
+      // Where resolving the bundle read the reference, it says what the
+      // text names: `resourceAt` takes any `$id` on the way for a
+      // resource's, and one in a schema of draft-04 or in plain JSON is
+      // none.
       let to
-      try {
-        to = U.pointer([...resourceAt(at).res, ...U.pointerParts(n.$ref.slice(1))])
-      } catch {
-        break
+      const read = nowAt.get(at)
+      if (undefined !== read && 'string' === typeof read.target && undefined === read.targetDoc) {
+        to = read.target
+      } else {
+        try {
+          to = U.pointer([...resourceAt(at).res, ...U.pointerParts(n.$ref.slice(1))])
+        } catch {
+          break
+        }
       }
       const next = valueAt(bundle.tree, to)
       if (!isObj(next) || Array.isArray(next) || 'string' !== typeof next.$ref || ways.some(([w]) => w === to)) break

@@ -1,0 +1,128 @@
+{
+  "note": "Under `slots: 'all'`, a reference with a member beside it is part of a cycle, or is left as `outside`, and the bundle writes it alone in its place, naming the reference itself put among the schemas with the member. The check looks for the member there. It read the fragment in the schema resource of the place, and took any `$id` on the way for a resource's: in the first set the `$id` is in a schema of draft-04, which reads `id`, and in the second it is inside an `example`, which is plain JSON. So it looked inside that map, found nothing, and said the member was gone. It now takes what the text names from resolving the bundle, where resolving read the reference. The sets are the fifth generator's and the third's, cut down, and pass on the base.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "schemas": {
+            "N1": {
+              "propertyNames": {
+                "$ref": "https://example.com/api/c.json#/definitions/N0"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "responses": {
+              "N1": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "$ref": "https://example.com/api/c.json#/definitions/N0/oneOf/1/contentSchema"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "definitions": {
+            "N0": {
+              "oneOf": [
+                {},
+                {
+                  "contentSchema": {
+                    "$ref": "a.json#/components/responses/N1/content/r/schema",
+                    "x-e": {}
+                  }
+                }
+              ],
+              "$id": "https://e.org/I0",
+              "$schema": "http://json-schema.org/draft-04/schema#"
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "components": {
+          "schemas": {
+            "Z": {
+              "example": {
+                "k": {
+                  "properties": {
+                    "q": {
+                      "$ref": "sub/b.json"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "A": {
+            "$id": "A.s",
+            "default": {
+              "$ref": "d.json#/paths/~1p/get",
+              "note": 1
+            }
+          }
+        },
+        "sub/b.json": {
+          "Z": {
+            "properties": {
+              "q": {
+                "$ref": "../a.json"
+              }
+            }
+          }
+        },
+        "d.json": {
+          "openapi": "3.0.3",
+          "paths": {
+            "/p": {
+              "get": {}
+            }
+          },
+          "components": {
+            "schemas": {
+              "Y": {
+                "properties": {
+                  "q": {
+                    "properties": {
+                      "q": {
+                        "properties": {
+                          "q": {
+                            "$ref": "a.json#/A/default"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}
