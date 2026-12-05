@@ -1228,3 +1228,31 @@ describe('bundle, on the fifth generator', () => {
     await held(fifthSets(2), 2, 400, { slots: 'all' })
   })
 })
+
+describe('what the check sees of a bundle', () => {
+  // tools/corpus/bundle-mutate.cjs changes one map of each bundle that
+  // passes, and counts what the check makes of the change. A change it
+  // passes elsewhere than where resolving does not see it, in a part
+  // listed as `type` or in brought content the comparison does not come
+  // to is a change the check cannot tell from a right bundle: the count
+  // is held to what it is.
+  const { mutate, KINDS } = require(join(ROOT, 'tools', 'corpus', 'bundle-mutate.cjs'))
+  const G = require(join(__dirname, 'bundle-sets'))
+  const passed = async (generator: string, seed: number, slots?: string) => {
+    const tally = await mutate({ O, U, G, agree, generator, seed, count: 150, slots })
+    const sum = (c: string) => KINDS.reduce((n: number, k: string) => n + tally[k][c], 0)
+    return { caught: sum('caught'), elsewhere: sum('elsewhere') }
+  }
+
+  test('on the fifth generator', async () => {
+    const got = await passed('fifth', 710)
+    assert.ok(100 <= got.caught, JSON.stringify(got))
+    assert.ok(got.elsewhere <= 0, JSON.stringify(got))
+  })
+
+  test("on the fourth, under slots: 'all'", async () => {
+    const got = await passed('versions', 711, 'all')
+    assert.ok(90 <= got.caught, JSON.stringify(got))
+    assert.ok(got.elsewhere <= 1, JSON.stringify(got))
+  })
+})

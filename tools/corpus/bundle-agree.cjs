@@ -294,6 +294,7 @@ function allowances(U, bundle, home, loose, unread, urls, vouched, sites, declar
 // bundle, whose sections have every component the bundle adds, so the
 // path is counted again from there (`from`, where it starts).
 function same(a, b, path, allow, seen, why, holder, from = 0) {
+  if (isObj(b)) allow.came?.add(b)
   if (a === b) return true
   // A reference the bundle leaves, and says so, may stand where the
   // documents have what it names, a string or a number among them.
@@ -403,8 +404,9 @@ function without(tree, parts, field) {
 }
 
 // Resolve, bundle, resolve the bundle, and compare. `options` are those
-// of `bundle`, or with `load` those of `bundleAll`.
-async function agree(O, U, raw, options) {
+// of `bundle`, or with `load` those of `bundleAll`. `came`, where it is
+// given, gets every object of the bundle's resolved tree compared.
+async function agree(O, U, raw, options, came) {
   const { load, maxDocuments, maxRounds, ...rest } = options
   // The documents, as they are given or loaded: the check reads the
   // identifiers they declare.
@@ -647,6 +649,7 @@ async function agree(O, U, raw, options) {
     excuse(holder, name, 0 === fields.size ? null : fields)
   }
   const allow = allowances(U, bundle, home, objects(loosely), ownObjects, urls, vouched, passes, [...declared])
+  allow.came = came
   allow.unreadLeaves = byHolder
   // The mapping maps of the bundle's resolved tree, each the object the
   // tree has there, with the names of its values. A reference may
