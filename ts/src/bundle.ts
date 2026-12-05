@@ -1555,7 +1555,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           const there = lres.doc === home ? pathOf(lres) : seated(lres)
           // Where the bundle reads the part otherwise than its own
           // version did, as it does outside a resource.
-          if (undefined !== hl && !fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
+          if (!fitsWithin(land, hl, givenBy(from, ds))) return { left: 'outside' }
           if (undefined !== there && 0 === rest.length) landings.push({ at, to: pointer([...there, ...inner]), gives: givenBy(from, ds), loc: hl })
           if (null === space.res && undefined !== there) return { ref: '#' + fragment([...there, ...rel]) }
           // A resource of the description's own that only a reference
