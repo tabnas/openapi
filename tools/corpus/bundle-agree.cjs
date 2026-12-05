@@ -875,6 +875,13 @@ async function agree(O, U, raw, options) {
     if (!was.some((w) => named.includes(w))) why.push(`left ${l.at}: ${JSON.stringify(now.ref)} names ${named[0] ?? 'nothing'}, where it named ${was[0]}`)
   }
 
+  // A row of `dialects` says that the bundle gave a schema its dialect:
+  // the schema has it.
+  for (const d of bundle.dialects) {
+    const node = valueAt(bundle.tree, d.at)
+    if (!isObj(node) || node.$schema !== d.dialect) why.push(`dialects ${d.at}: the bundle has no $schema ${JSON.stringify(d.dialect)} there`)
+  }
+
   allow.root = after.tree
   allow.rootWas = expected.tree
   same(expected.tree, after.tree, [], allow, new Map(), why)

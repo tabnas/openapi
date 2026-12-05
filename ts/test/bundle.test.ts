@@ -574,6 +574,12 @@ describe('the check of a bundle', () => {
     assert.ok(held.why.some((line: string) => /members \$dynamicRef,\$schema \/ \$schema,\$dynamicRef$/.test(line)), held.why.join('; '))
   })
 
+  test('fails a row of dialects where the schema has no such $schema', async () => {
+    const wrong = await heldChecked('dialect-given-before-a-field.json', (b) => delete b.tree.components.schemas.contains.$schema)
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('dialects /components/schemas/contains: ')), wrong.why.join('; '))
+  })
+
   test('fails a reader field changed at a place reached by more than one way', async () => {
     const held = await heldChecked('reader-reached-by-more-than-one-way.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))
