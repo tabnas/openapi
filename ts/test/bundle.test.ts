@@ -641,6 +641,12 @@ describe('the check of a bundle', () => {
     }
     const inPart = await heldChecked('reference-left-inside-a-listed-part.json', () => undefined)
     assert.ok(inPart.ok, inPart.why.join('; '))
+    // A fragment that names the reference among a resource's definitions
+    // is read in the resource.
+    const inResource = await heldChecked('reference-named-through-a-resource-definition.json', () => undefined)
+    assert.ok(inResource.ok, inResource.why.join('; '))
+    const gone = await heldChecked('reference-named-through-a-resource-definition.json', (b) => delete b.tree.components.schemas.X_2.properties.q.$defs.default.note)
+    assert.equal(gone.ok, false)
   })
 
   test('does not hold the text of a left reference inside a listed part to the documents', async () => {

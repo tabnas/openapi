@@ -830,12 +830,10 @@ async function agree(O, U, raw, options, came) {
     }
   }
 
-  // What a text names, read as a URI reference against the base in force
-  // at a place of the bundle: the description's, or the identifier of
-  // the schema resource the place is in. `was` is returned where the
-  // place it names in the bundle is what was named.
-  const textNames = (place, text, was) => {
-    if ('string' !== typeof text) return undefined
+  // The base in force at a place of the bundle, and the steps to the
+  // schema resource that gives it: the description's, or the identifier
+  // of the innermost resource the place is in.
+  const resourceAt = (place) => {
     let base = home[0]
     let res = []
     let node = bundle.tree
@@ -856,6 +854,14 @@ async function agree(O, U, raw, options, came) {
       }
       node = node[steps[i]]
     }
+    return { base, res }
+  }
+  // What a text names, read as a URI reference against the base in force
+  // at a place of the bundle. `was` is returned where the place it names
+  // in the bundle is what was named.
+  const textNames = (place, text, was) => {
+    if ('string' !== typeof text) return undefined
+    const { base, res } = resourceAt(place)
     let uri
     try {
       uri = U.normalizeUri(U.resolveUri(base, text))
@@ -965,9 +971,10 @@ async function agree(O, U, raw, options, came) {
     // itself put in a place of its own, the members are there.
     const ways = [[l.at, node]]
     for (let [at, n] = ways[0]; ways.length < 8 && 1 === Object.keys(n).length && n.$ref.startsWith('#/'); ) {
+      // A fragment is read in the schema resource the reference is in.
       let to
       try {
-        to = U.pointer(U.pointerParts(n.$ref.slice(1)))
+        to = U.pointer([...resourceAt(at).res, ...U.pointerParts(n.$ref.slice(1))])
       } catch {
         break
       }
