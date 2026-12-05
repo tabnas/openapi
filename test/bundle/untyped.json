@@ -1,5 +1,5 @@
 {
-  "note": "Under `slots: 'all'` a reference in data is read, and what it names has no type. It may be written where the bundle gives it one: an operation in the place of an operation, and a response among the responses. What was a plain member is then read. A reference in data has nothing beside it that is read, so it is written alone where it has a type. And an identifier that was not read would start a schema resource, so it is left out, and listed.",
+  "note": "Under `slots: 'all'` a reference in data is read, and what it names has no type. It may be written where the bundle gives it one: an operation in the place of an operation, and a response among the responses. What was a plain member is then read. A reference in data has nothing beside it that is read, so it is written alone where it has a type, and what was beside it is listed as `sibling`. And an identifier that was not read would start a schema resource, so it is left out, and listed.",
   "retrievalUri": "https://example.com/api/openapi.json",
   "options": { "slots": "all" },
   "entry": {
@@ -32,7 +32,10 @@
       ["/paths/~1a/get", "https://example.com/api/op.json", "", "inline"],
       ["/components/schemas/thing", "https://example.com/api/thing.json", "", "component"]
     ],
-    "left": [["/components/schemas/thing/$id", "https://schemas.example.com/thing", "id"]],
+    "left": [
+      ["/paths/~1a/get/responses/200/description", "Beside a reference in data.", "sibling"],
+      ["/components/schemas/thing/$id", "https://schemas.example.com/thing", "id"]
+    ],
     "dialects": []
   }
 }

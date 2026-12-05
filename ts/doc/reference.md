@@ -1554,7 +1554,7 @@ are these:
 | `anchor` | an anchor that was left out, because the place it moved to has one of that name, or has a reference that names one and finds none |
 | `id` | an identifier that was left out. It named the resource it was already in, or another schema has it, or the description's version reads none, or it was not read, and in its place in the bundle it would start a resource |
 | `type` | a part of a target that the documents read as one type, or as data, where the bundle may read it as another, or as data |
-| `sibling` | a member beside a reference, in a document of another version than the description's, that was left out |
+| `sibling` | a member beside a reference that was left out: one in a document of another version than the description's, or one beside a reference in data, written alone in a place that has a type |
 | `version` | a field beside a reference, in a document of a later version than the description's, that stands unread |
 
 A `type` row is for a part that has its type from a reference, and not
@@ -1607,9 +1607,13 @@ a schema is a plain member there. It is left out, and listed as `id`,
 where a reference of the bundle may read the part as a schema: the
 member would then name a resource.
 
-A `sibling` row and a `version` row are for a reference in a document
-of another version than the description's, which has members beside
-it. A version reads some of those and not others: 3.1 applies what is
+Under `slots: 'all'` a reference in data has nothing beside it that is
+read. Where the bundle writes one in a place that has a type, it writes
+it alone, and each member it leaves out is a `sibling` row.
+
+Otherwise a `sibling` row and a `version` row are for a reference in a
+document of another version than the description's, which has members
+beside it. A version reads some of those and not others: 3.1 applies what is
 beside the `$ref` of a schema, and puts a `description` beside a
 reference to a response in the place of the response's own, where 3.0
 reads neither; 3.2 does the same for the `summary` of a response. The bundle is read by

@@ -2218,6 +2218,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         ) {
           for (const k of beside) {
             forget(k)
+            if (own(out, k)) left.push({ at: pointerAt(down(at, k)), ref: out[k], why: 'sibling' })
             delete out[k]
             dropOut(loc!, k)
           }
