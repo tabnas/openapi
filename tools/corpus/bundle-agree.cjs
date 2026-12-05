@@ -840,7 +840,13 @@ async function agree(O, U, raw, options) {
   for (const l of bundle.left) {
     if ('string' !== typeof l.ref || !['outside', 'cycle', 'not-found', 'external', 'loop', 'no-anchor', 'not-a-pointer'].includes(l.why)) continue
     const now = nowAt.get(l.at)
-    if (undefined === now) continue
+    if (undefined === now) {
+      // A row says that a reference is left at its place: the bundle
+      // has one there, or a locator, which no reference row reads.
+      const there = valueAt(bundle.tree, l.at)
+      if ('string' !== typeof there && !(isObj(there) && 'string' === typeof there.$ref)) why.push(`left ${l.at}: the bundle has no reference there`)
+      continue
+    }
     const origins = [spot(home[0], stepsOf(l.at)), ...allow.originsOf(stepsOf(l.at))]
     const was = origins.flatMap((o) => wasNamed.get(o) ?? [])
     if (0 === was.length) continue

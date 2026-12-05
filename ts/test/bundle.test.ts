@@ -581,6 +581,14 @@ describe('the check of a bundle', () => {
     assert.equal(wrong.ok, false)
   })
 
+  test('fails a row of left where the bundle has no reference', async () => {
+    const held = await heldChecked('left-row-of-a-member-left-out.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('chain-where-none-is-read.json', (b) => delete b.tree.paths['/p'].parameters[0].$ref)
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line === 'left /paths/~1p/parameters/0: the bundle has no reference there'), wrong.why.join('; '))
+  })
+
   test('fails a member added where targets are put that no embedded row names', async () => {
     for (const change of [(b: any) => (b.tree.components['x-m'] = 1), (b: any) => (b.tree.components.schemas.Q = { type: 'string' }), (b: any) => (b.tree['x-q'] = {})]) {
       const wrong = await heldChecked('reader-reached-by-more-than-one-way.json', change)
