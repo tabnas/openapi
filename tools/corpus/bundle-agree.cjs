@@ -1008,9 +1008,8 @@ async function agree(O, U, raw, options, came) {
     for (let [at, n] = ways[0]; ways.length < 8 && 1 === Object.keys(n).length && n.$ref.startsWith('#/'); ) {
       // A fragment is read in the schema resource the reference is in.
       // Where resolving the bundle read the reference, it says what the
-      // text names: `resourceAt` takes any `$id` on the way for a
-      // resource's, and one in a schema of draft-04 or in plain JSON is
-      // none.
+      // text names: `resourceAt` does not know plain JSON from a schema,
+      // and an identifier in plain JSON is none.
       let to
       const read = nowAt.get(at)
       if (undefined !== read && 'string' === typeof read.target && undefined === read.targetDoc) {

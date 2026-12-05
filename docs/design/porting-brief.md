@@ -62,10 +62,11 @@ Three things about them:
   `bundle-held/` the sets that the fourth and fifth generators failed
   on. A set in which every document has the description's version, or
   none, is bundled as it was before Decision 37: the new questions are
-  asked only of a target in a document of another version, and
-  `one-version-in-place.json` pins one such set. A schema of 2.0 or
-  3.0 with a `$schema` or an identifier is a `type` row in a bundle of
-  3.1 or later, which reads the member.
+  asked only of a target in a document of another version, or of
+  content that nothing typed where the description leads to a document
+  of another version, and `one-version-in-place.json` pins one such
+  set. A schema of 2.0 or 3.0 with a `$schema` or an identifier is a
+  `type` row in a bundle of 3.1 or later, which reads the member.
   An `operationRef` that is a fragment alone, read on through a
   reference the bundle leaves as written, is left `outside` with it.
   And a reference that lands on a part listed as `type` reads it as
@@ -75,20 +76,28 @@ Three things about them:
   lays over the part. The text of every reference in `left` names what
   the reference named, read against the base and the schema resource
   of the place it is written in, or where its pointer came to; inside a
-  part listed as `type` it is not held. Every row of `left` has a
-  reference or a locator at its place, and every row of `dialects` its
-  `$schema`. What is beside a reference the bundle leaves is what was
-  beside it. A mapping value, a `defaultMapping` or an `operationRef`
-  that only its own document's version reads is brought, written as a
-  URI reference to what it names, and listed as `version`; it gives
-  its target no type. `locator-only-its-version-reads.json` and
+  part listed as `type` it is not held. Every row of `left` that is
+  for a reference or a locator has one at its place, and every row of
+  `dialects` its `$schema`. The other rows are taken at their word:
+  what a `type`, `version`, `id` or `anchor` row excuses is not held
+  to what the documents have, and no row of `embedded` is held. A
+  port's bundle is therefore held only as far as its rows are honest.
+  What is beside a reference the bundle leaves is what was beside it.
+  A mapping value, a `defaultMapping` or an `operationRef` that only
+  its own document's version reads is brought, written as a URI
+  reference to what it names, and listed as `version`, where the
+  description's version reads the object that holds it; it gives its
+  target no type. Where that version has no such object, the object is
+  listed as `type` and the text stands
+  (`locator-in-an-object-its-version-has-not.json`).
+  `locator-only-its-version-reads.json` and
   `default-mapping-of-another-version.json` pin it.
-  `loose-mapping-30.json` and `loose-mapping-31.json` pin content
-  that nothing typed, under `slots: 'all'`: from 3.1 on, a mapping
-  value or a dialect in it keeps it out of a place that reads a type,
-  and before 3.1 neither does. A port
-  that keeps more than this lists less, and the check holds it to
-  that: it compares what is not listed.
+  `loose-mapping-30.json` and `loose-mapping-31.json` pin content that
+  nothing typed, under `slots: 'all'`: from 3.1 on, a mapping value or
+  a dialect in it keeps it out of a place that reads a type, and
+  before 3.1 neither does. A port that keeps more than this lists
+  less, and the check holds it to that: it compares what is not
+  listed.
 - **A text the bundle writes again is the new text wherever it is
   read.** A URL, an identifier and a discriminator's mapping value
   are written again to name what they named, and a reference that
@@ -341,7 +350,7 @@ pins each in its own language, or does not have it.
 | The file loader and the HTTP loader | a file system and a network | `loaders.test.ts` |
 | The site index by its own interface: its rounds, and that a round carried forward equals one worked out from nothing | internal. A port tests its own index | `site-index.test.ts` |
 | The object model's generator, and that the committed model is what its inputs generate | the generator is not ported: the model is embedded | `model.test.ts` |
-| Sets of documents that are generated: a description in one document is its own bundle, and a bundle resolves to what its documents resolve to | four generators, in `bundle-sets.ts`, which `bundle.test.ts` runs a few hundred sets of and `tools/corpus/bundle-sets.cjs` runs by the hundred thousand. The sets that one of them failed on are in `bundle-held/` | `bundle.test.ts` |
+| Sets of documents that are generated: a description in one document is its own bundle, and a bundle resolves to what its documents resolve to | five generators, in `bundle-sets.ts`, which `bundle.test.ts` runs a few hundred sets of and `tools/corpus/bundle-sets.cjs` runs by the hundred thousand. The sets that one of them failed on are in `bundle-held/` | `bundle.test.ts` |
 | The check of a bundle fails a bundle that is wrong | it is the check's own test | `bundle.test.ts` |
 | The preset gives what apidef's resolver gives | it runs apidef. `resolve/apidef.tsv` and `apidef-extra.tsv` hold the rows | `tools/apidef-preset.cjs`, by hand |
 

@@ -1558,7 +1558,7 @@ are these:
 | `id` | an identifier that was left out. It named the resource it was already in, or another schema has it, or the description's version reads none, or it was not read, and in its place in the bundle it would start a resource |
 | `type` | a part of a target that the documents read as one type, or as data, where the bundle may read it as another, or as data |
 | `sibling` | a member beside a reference that was left out: one in a document of another version than the description's, or one beside a reference in data, written alone in a place that has a type |
-| `version` | a field beside a reference, in a document of a later version than the description's, that stands unread; or a mapping value, a `defaultMapping` or an `operationRef` that only its own document's version reads |
+| `version` | a field beside a reference, in a document of a later version than the description's, that stands unread; or a mapping value, a `defaultMapping` or an `operationRef` that only its own document's version reads, in an object that the description's version reads too |
 
 A `type` row is for a part that has its type from a reference, and not
 from where it is: a schema in a member that its document gives no
@@ -1718,9 +1718,16 @@ bounds are the bundle's own, with no option given:
 - A locator that its own version reads and the description's does
   not, a discriminator's mapping value, a `defaultMapping` or an
   `operationRef` in a document of another version, is data in the
-  bundle. What it names is brought, its text is written as a URI
-  reference that names that, a component's name included, and it is
-  listed in `left` as `version`. No version of the bundle reads it.
+  bundle. Where the description's version reads the object that holds
+  it, as a description of 3.1 reads a discriminator of 3.2, what it
+  names is brought, its text is written as a URI reference that names
+  that, a component's name included, and it is listed in `left` as
+  `version`. No version of the bundle reads it. Where the
+  description's version has no such object, as a description of 2.0
+  has no Link Object and no map for a discriminator, the object is
+  listed as `type` and the text stands as it was written. Read as its
+  own version read it, a relative text there may name another place
+  in the bundle than it named in its document.
 - A bundle that lists a part under `type` is not its own bundle.
   Bundled again, that part is read as the bundle has it.
 - A server's `url` with variables, in a document from another

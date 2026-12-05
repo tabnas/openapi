@@ -952,9 +952,361 @@ what the code does.
 
 ## 11. What each revision changed
 
+**On the fourth review of Decision 37**, on 5 December 2026:
+
+An independent review read what the fifth round and the last repairs
+changed, 648a424 to 2341312. It wrote sets of its own, and ran about
+63,000 generated ones under seeds the branch had not had: 1100 to
+1105, 1110 to 1113, 1120 to 1123, and the first generator's from
+9,000,001. It reported a cost that had become quadratic, a hole in the
+check, a gate that a document nothing names could set, two claims of
+these notes that were too wide, and limits. A second pass read the
+answers, and found one thing more in the check. Six commits answer
+them, and none changes what `resolve` does:
+
+- **`forget` took the square of the members left out.** A member
+  beside a reference is written before the reference is decided, and
+  is left out where the target takes the reference's place, or where
+  the description's version does not read it. The rows written for it
+  were taken back by a pass over the rows for each such member, and
+  no pass was counted. The review's set, a 3.0 description under
+  `slots: 'all'` with 20,000 members beside a reference in data, took
+  11,144 ms here, where `main` takes 277. bb24824 looks once at what
+  the members left out beside one reference recorded, and counts each
+  look with the copying: the set takes 343 ms. The review's other
+  shape, members that 3.1 reads and 3.0 did not beside a reference of
+  a 3.0 document, takes 221 ms at 8,000 members, where `main` takes
+  231 and the reviewed head took 4,329. At 30,000 members the two
+  shapes take 475 and 780 ms, where `main` takes 409 and 724.
+  `forget` also takes back all that was recorded for such a member,
+  where it took the rows of `left` and `dialects` alone: the
+  `embedded` row of a target written in it, the references and the
+  parts recorded there to be looked at once every target has its
+  place, and the place a target was given there. That last was wrong
+  on `main` too, where a later reference to the target named the
+  place in the member, which the bundle does not have:
+  `test/bundle/member-left-out-takes-its-place.json` pins it.
+  `ts/test/bundle.test.ts` holds the steps to growing by the same
+  number for each member, and 30,000 members to eight seconds, where
+  they take about half of one.
+- **A document that nothing names could set the gate.** The last
+  repairs asked Decision 37's questions of content that nothing typed
+  wherever the set has a document of another version, and the set was
+  every document given. So a 2.0 document given beside a description
+  all of one version, and named by nothing, set them: of 4,091 sets of
+  one version of `wider` under seed 1120 with `slots: 'all'`, 20
+  moved, 13 of them to a reference left `outside` with none of its
+  target in the bundle. Each passed the check, and `main` bundles each
+  alike with and without the document. b4f7c7c takes the set to be
+  the documents that the description leads to: those that a reference
+  or a mapping value of it names or lands in, and those that each of
+  them leads to in turn, worked out once when first asked.
+  `test/bundle/document-nothing-leads-to.json` pins the review's
+  smallest set. Against 2341312, on 180,000 sets, 20,000 of each of
+  nine runs under the seeds of the last repairs, 19 bundles move, all
+  of `fifth` under 1011. Each is now the bundle `main` writes, with
+  one `outside` row fewer: the only document of another version in
+  each is one that nothing names.
+- **The check took any `$id` for an identifier.** Where it reads the
+  text of a locator against the base in force, it found that base
+  through `resourceAt`, which took any `$id` on the way for a
+  resource's. The last repairs had stopped that only where the check
+  looks for the members beside a reference written alone. Under
+  draft-04 a `$id` is a plain member. On the review's set, a 3.1
+  description that names a schema of a 3.2 document, which declares
+  draft-04 and has a `$id` and a `defaultMapping`, the check failed
+  the right bundle, which `main`'s check passes. And it passed one
+  that moved the schema the text names into the `$defs` of the schema
+  that holds the text. bf621f0 reads the member that the dialect in
+  force reads as an identifier: `id` under draft-04 and `$id` after,
+  and neither beside a `$ref` that stands alone.
+  `test/bundle-held/locator-under-an-identifier-its-dialect-does-not-read.json`
+  holds the set, and `ts/test/bundle.test.ts` the wrong bundle.
+- **And it read a dialect by a pattern of its own**, which the second
+  pass found. Any `$schema` with `draft-04` in it was draft-04 to the
+  check, where the build reads a URI that it does not know as 2020-12.
+  So a schema that declares `https://o.example/draft-04/x` beside a
+  `$id` starts a resource for the index and none for the check, which
+  failed the right bundle and passed a wrong one. f54c84a asks the
+  build's own `dialectOf`, with 2020-12 where nothing is declared.
+  `test/bundle-held/identifier-under-a-dialect-the-package-does-not-know.json`
+  holds the review's set, and the test its wrong bundle. The
+  generators write only the four dialect URIs that the build knows,
+  so on their sets the two readings agree.
+- **The locator rule does not reach a description of 2.0.** The fifth
+  round said that a locator only its own version reads is brought,
+  and its text written to name what it named. That holds where the
+  description's version reads the object that holds the locator, as
+  3.1 reads a discriminator of 3.2. A description of 2.0 has no Link
+  Object and no map for a discriminator. There the object is listed
+  as `type`, and its text stands as it was written. On the review's
+  set, a 2.0 description that has its own `/q get`, and a response
+  that names one of a 3.0 document whose Link has `operationRef:
+  '#/paths/~1q/get'`, the text in the bundle names the description's
+  own operation. The build before the fifth round writes the same, so
+  the claim was too wide, and not the code. ee15837 pins the case,
+  `test/bundle/locator-in-an-object-its-version-has-not.json`, and
+  these notes, the reference and the conformance statement say so.
+  `main` writes `b.json#/paths/~1q/get`, with an `outside` row. The
+  check passes both, since it holds no text inside a part listed as
+  `type`, and which text a 2.0 bundle writes there is put to the
+  maintainer.
+- **Some rows are taken at their word.** The fifth round said that
+  every row the bundle reports is held to its place. A row of `left`
+  for a reference or a locator is, and a row of `dialects`. The rest
+  are not. A `type` row excuses the part at its place, whatever the
+  documents have there, so one at the root excuses the whole bundle.
+  A `version` row is held by taking its field out of the documents
+  and comparing again, so it excuses the member it is put on. An `id`
+  or `anchor` row lets a member of that name and value be gone
+  wherever it is. And no row of `embedded` is held.
+  `tools/corpus/bundle-mutate.cjs` changes no row, so its figures say
+  nothing of this. It matters most for a bundle that another
+  implementation writes, whose rows the check takes on that
+  implementation's word. The guide and the porting brief say so now,
+  and the check is as it was.
+- **What was known, and is stated.** On sets that have a document of
+  another version, the reviewed head left a reference `outside` where
+  `main` and the build before the last repairs bring its target: 6 of
+  10,000 sets of `fifth` under 1111 and 17 of 6,000 of `wider` under
+  1112, both with `slots: 'all'`, and each passing. They are of the
+  kind the cost below counts. On sets of one version, 57 of `review`
+  and 12 of `wider` moved against `main`, each a gain of 548046a, as
+  the fifth round's block says.
+- **What `forget` still leaves.** An anchor that content in a member
+  left out declared stays declared in its space. A target that a
+  reference in such a member brought among the components stays
+  there, and nothing in the bundle names it. A reference in a member
+  that is kept, to a place in one that is left out, names nothing in
+  the bundle, as on `main`. Three things more that the review noted
+  are older than the range. `byPlace` writes a reference that names
+  nothing in a resource, by the resource's identifier, as an absolute
+  reference into the document the resource is in (`BP.json` of the
+  review): the bundle is its own bundle, and the reference names a
+  document that its text did not. The mutation tool counts a change as
+  brought content or as elsewhere by whether it is under an `embedded`
+  row. And two of the review's sets list a `type` row for a whole
+  schema where only its `$id` or its `$anchor` was left out.
+- **Two sets that `main` passes failed for the check alone.** The
+  confirmation runs below found two sets of `fifth` under 1037 with
+  `slots: 'all'`, 49110 and 84268, that the branch had failed since
+  the second review and that `main` passes. Cut down, neither is a
+  defect of the bundle. On 84268 the bundle's tree is `main`'s, and
+  on 49110 it differs by a `$schema` left out with a `sibling` row,
+  which 3.0 does not read. Each lists a `type` row that `main`'s does
+  not, and without it the check passed. Where a part is listed, the
+  check holds the fields of each reference that reads the part on
+  their own, and that holding was the stricter in two places. A
+  reference that the bundle leaves, and says so, was held to the
+  fields the documents gave it combined with what it names: it now
+  stands as any left reference does, with what is beside it held as
+  for one. And a `$schema` that a row of `dialects` gives was taken
+  for a member the bundle added: it is allowed there as it is
+  elsewhere. be877b5 holds the two sets, cut down, as
+  `type-row-on-a-reference-the-bundle-leaves.json` and
+  `type-row-beside-a-dialect-the-bundle-gives.json`, and the test
+  fails a wrong bundle at each place. A `type` row says more of a
+  bundle, and is not to make the check stricter.
+- **The confirmation runs**, on be877b5, under seeds no build had had:
+
+  | Generator | Seed | Slots | Failed | Refused for a bound | With a `type` row |
+  |---|---|---|---|---|---|
+  | `fifth` | 1036 | default | 5 | 0 | 28,950 |
+  | `fifth` | 1037 | all | 4 | 0 | 25,108 |
+  | `versions` | 1038 | default | 0 | 0 | 31,804 |
+  | `versions` | 1039 | all | 0 | 0 | 23,955 |
+  | `review` | 1040 | default | 0 | 167 | 6,224 |
+  | `review` | 1041 | all | 0 | 0 | 15,267 |
+  | `wider` | 1042 | default | 0 | 141 | 25,888 |
+  | `wider` | 1043 | all | 0 | 0 | 34,320 |
+  | `first` | 8,300,001 | default | 0 | 0 | 0 |
+  | `first` | 8,400,001 | all | 0 | 0 | 0 |
+
+  Each run is 100,000 sets. The nine that fail are each of `fifth`, and
+  `main` fails each of them on its own bundle and its own check. Under
+  1036 three are a reference that the documents leave as written and the
+  bundle resolves (sets 326, 25142 and 91907), one is the inverse
+  (75854), and one an example whose value differs (91233). Under 1037
+  with `slots: 'all'` one is a schema whose members differ (51446), two
+  are a reference in an extension that named nothing in the documents
+  and names something in the bundle (62848 and 88665), and one is a
+  reference that the documents resolve to a value, which names nothing
+  in the bundle and is not reported (93013). Sets 49110 and 84268 under
+  1037 pass, by be877b5. The fifth generator fails about one set in
+  22,000 of its own, and the other four fail none.
+
+- **The two checks compared.** On 200,000 more sets, 20,000 each way
+  of each generator under seeds 1044 to 1051 and from 8,500,001 and
+  8,520,001, the same bundles were held to the check as it was at
+  ee15837, before f54c84a and be877b5, and to the final one. They part
+  on two sets of `fifth` under 1045 with `slots: 'all'`, each failed
+  by the first and passed by the second. On 8521 the bundle gives a
+  `$schema` that a row of `dialects` lists, inside a listed part, and
+  `main` fails the set on its own check and on the final one. On
+  13728 a reference that the bundle leaves is inside a listed part,
+  and `main` writes the same tree and passes both. The final check
+  fails none of the 200,000 that the earlier one passes.
+- **The measure of the check**, on be877b5 and the 15,000 sets of the
+  fifth round's table, is what it was on 2341312: of 11,917 changes it
+  fails 11,197, and passes 347 that resolving does not see, 134 in a
+  `type` part, 219 in brought content the comparison does not come to
+  and 20 elsewhere. The documents run on the same tree gives every
+  figure that `test/corpus/documents.json` records.
+- **What the repair costs against `main`.** Where the bundle would
+  read a target of another version otherwise than its document did,
+  the repair leaves the reference `outside`, naming the target in its
+  own document, and lists a part that it brings and reads otherwise as
+  `type`. `main` brings every target and lists neither. On 20,000 sets
+  of each of six runs, on be877b5, by the sets that have a document of
+  another version:
+
+  | Generator | Seed | Slots | Sets | With a `type` row | `type` rows | `outside` rows | More `outside`: `main` passes, fails |
+  |---|---|---|---|---|---|---|---|
+  | `versions` | 1013 | default | 20,000 | 13.5% to 31.8% | 3,587 to 11,396 | 7,380 to 9,623 | 910, 1,105 |
+  | `versions` | 1014 | all | 20,000 | 6.6% to 24.7% | 1,719 to 8,058 | 7,225 to 8,096 | 773, 93 |
+  | `fifth` | 1011 | default | 20,000 | 11.4% to 28.8% | 2,976 to 10,066 | 6,067 to 7,758 | 737, 818 |
+  | `fifth` | 1012 | all | 20,000 | 9.6% to 25.6% | 2,561 to 8,360 | 6,111 to 7,398 | 1,126, 114 |
+  | `wider` | 1017 | default | 10,081 | 25.8% to 27.0% | 4,203 to 4,458 | 2,281 to 2,220 | 3, 0 |
+  | `wider` | 1018 | all | 10,035 | 46.2% to 23.1% | 7,892 to 2,999 | 4,345 to 9,380 | 3,427, 0 |
+
+  Each pair is `main`'s figure, then the repair's. The last column
+  counts the sets where the repair leaves more references `outside`
+  than `main`, by whether `main`'s bundle passes the repair's check.
+  Of those 9,106 sets, `main`'s bundle passes in 6,976: there,
+  bringing the target loses nothing that the check sees, and the
+  reference left `outside` is what the repair costs. In the other
+  2,130 it fails. `main` leaves more `outside` than the repair in 325
+  sets. The `sibling` rows rise too, from 530 to 1,227 under 1014,
+  from 661 to 2,047 under 1012 and from none to 405 under 1018: a
+  member beside a reference that one version reads and the other does
+  not is left out, and said. On the sets of one version of `wider`,
+  9,919 under 1017 and 9,965 under 1018, the repair lists 4,034 and
+  7,414 `type` rows where `main` lists 4,041 and 7,424, and 2,328 and
+  4,681 `outside` rows where `main` lists 2,380 and 4,822: the one
+  repair that reaches a set of one version takes rows away. The
+  figures are those of 2341312 but for `fifth` under 1011, where
+  b4f7c7c takes away 19 `outside` rows, in sets where `main`'s bundle
+  passes, and adds two `type` rows. Bringing such a target, with
+  what is read otherwise listed as `type`, would keep the bundle
+  whole, and is the other course. Which of the two a bundle takes is
+  put to the maintainer, and so is which text a locator has in a
+  bundle of 2.0, above.
+
+**On the last repairs of Decision 37, before its pull request**, on
+5 December 2026:
+
+- **The head of the fifth round was run under seeds it had not had.**
+  100,000 sets each way of each generator: `fifth` under 1011 and
+  1012 with `slots: 'all'`; `versions` under 1013 and 1014; `review`
+  under 1015 and 1016; `wider` under 1017 and 1018; `first` from
+  8,000,001 and 8,100,001. It failed 15: nine and five of `fifth`, and
+  one of `wider` under `slots: 'all'`. `main` fails each of the 14 of
+  `fifth` on its own check. The one of `wider` is the rule on the
+  members beside a left reference, below.
+- **The regression of the earlier rounds is repaired.** `fifth` 622
+  set 2840, with `slots: 'all'`: a 3.2 description names a schema of a
+  2.0 document, and a member of that schema which 2.0 reads as data
+  and 3.2 as a schema names content of a document that declares no
+  version. Nothing gave that content a type. The bundle put it among
+  the schemas, where a reference in it gave a type to the part it
+  lands on, and a reference in data in that part came to an `allOf`
+  with the member beside it. The cause was the gate of the second
+  review's repair, a30aa3a on this branch, which asked what Decision
+  37 asks only of a target whose own document is of another version:
+  a document that declares no version is read by the description's.
+  `across` asks it too of content that nothing gave a type, wherever
+  the set has a document of another version. A set of one version has
+  none, so the gate is there what it was.
+  `test/bundle-held/untyped-content-given-a-type-across-versions.json`
+  holds the set, cut down; `main` passes it. Compared with the head
+  before the repair on 18,000 sets under seeds 1022 to 1027, 3,000
+  each way of `fifth`, `versions` and `wider`, 25 of the 15,002 sets
+  with a document of another version moved, and none of the 2,998 of
+  one version. Each of the 25 passes the check on both builds. 22
+  leave one reference `outside` more, three of them with a `type` row
+  fewer, and three list the same rows or one fewer.
+- **The check follows a reference written alone as resolving reads
+  it.** Where the bundle writes a left reference alone, naming the
+  reference itself put in a place of its own, the check looks for the
+  members there. It read the fragment in the schema resource of the
+  place, and `resourceAt` takes any `$id` on the way for a
+  resource's. One in a schema of draft-04, which reads `id`, or
+  inside plain JSON, is none, and the check then looked inside that
+  map and said the member was gone. It takes what the text names from
+  the bundle's own provenance, where resolving read the reference.
+  `fifth` 622 set 86019 and `wider` 628 set 30628, which the fifth
+  round's block lists, failed for this alone, on `main`'s bundle as on
+  this branch's: `test/bundle-held/reference-alone-under-an-identifier-not-read.json`
+  holds both, cut down. `tools/corpus/bundle-mutate.cjs` counts the
+  same with the change as without it, on 1,500 sets each way of
+  `fifth` and `wider` under seeds 712, 713, 718 and 719.
+- **One loss is older than the branch, and is listed.** `wider` 1018
+  set 88671, with `slots: 'all'`: a reference in data with a member
+  beside it names a reference, which names one that names it back.
+  The bundle writes each target in the place of the reference to it,
+  and the last stands as `cycle`. The member beside the first is not
+  in the bundle, where resolving the documents leaves the first as
+  written, with its member. `main` writes the same bundle, and its
+  check, which has no rule for the members beside a left reference,
+  passes it. A repair says the member with a `sibling` row, where the
+  target that took the reference's place is itself a reference that
+  stands.
+- **A set of one version**, on 2341312, against `main`: 51 of
+  4,000 and 32 of 3,000 of `review` (seeds 900, and 902 with
+  `slots: 'all'`), 21 of 1,959 and 16 of 1,502 of `wider` (901 and
+  903), and none of 4,000 and 3,000 of `first`. They are the figures
+  of the fifth round, as they have to be. Each of the 120 lists the
+  same rows as `main`'s bundle or fewer.
+- **The measure of the check on 2341312**, on the 15,000 sets of the
+  fifth round's table: of 11,917 changes it fails 11,197, and
+  passes 347 that resolving does not see, 134 in a `type` part, 219 in
+  brought content the comparison does not come to, and 20 elsewhere.
+- **The final runs**, on 2341312, under the seeds of the first bullet
+  and `fifth` 622 again with `slots: 'all'`:
+
+  | Generator | Seed | Slots | Failed | Refused for a bound | With a `type` row |
+  |---|---|---|---|---|---|
+  | `fifth` | 1011 | default | 9 | 0 | 29,124 |
+  | `fifth` | 1012 | all | 5 | 0 | 25,357 |
+  | `versions` | 1013 | default | 0 | 1 | 31,526 |
+  | `versions` | 1014 | all | 0 | 0 | 24,345 |
+  | `review` | 1015 | default | 0 | 171 | 6,309 |
+  | `review` | 1016 | all | 0 | 0 | 15,396 |
+  | `wider` | 1017 | default | 0 | 138 | 26,199 |
+  | `wider` | 1018 | all | 1 | 0 | 34,481 |
+  | `first` | 8,000,001 | default | 0 | 0 | 0 |
+  | `first` | 8,100,001 | all | 0 | 0 | 0 |
+  | `fifth` | 622 | all | 5 | 0 | 25,431 |
+
+  The 15 under the new seeds are the sets the head of the fifth round
+  failed under them, each with the message it had there. `main` fails
+  each of the 14 of `fifth` on its own bundle and its own check. The
+  nine under the default slots are each a reference that the documents
+  leave as written and the bundle resolves (sets 15259, 23326, 29817,
+  34348, 41727, 47924, 50085, 77840 and 98342). The five under
+  `slots: 'all'` are an `allOf` where the documents have none (18028),
+  a reference in an extension that named nothing in the documents and
+  names something in the bundle (71260), a member more and a member
+  fewer than the documents have (75176 and 88603), and a reference
+  that the documents resolve and the bundle leaves as written (95323).
+  The one of `wider` is the loss above. Under 622 with `slots: 'all'`
+  five fail, where the fifth round's run failed eight: the three that
+  block lists as the inverse and the two in an extension (39551,
+  54299 and 93474; 40397 and 92060). Sets 2840 and 86019 pass, by the
+  two repairs above, and 59071 by 6db949b; `main` fails each of the
+  five on its own check, and passes those three. Fewer sets list a
+  `type` row than on the head in two of the runs, 29,124 where it
+  had 29,150 under 1011, and 34,481 where it had 34,495 under
+  1018 with `slots: 'all'`. The other counts are the head's. There the
+  repair leaves a reference `outside` where the head brought its
+  target and listed a part of it.
+
 **On the fifth round of Decision 37**, on 5 December 2026:
 
-- **Every row the bundle reports is held to its place.** A row of
+- **A row for a reference or a locator, and a row of `dialects`, is
+  held to its place.** The fourth review found the first wording of
+  this, every row, too wide, and its block above says which rows the
+  check takes at their word. A row of
   `left` has a reference or a locator at its place; a member that is
   left out takes its rows along (`forget` in `copy`). A map that the
   bundle adds where targets are put holds only names that an
@@ -986,7 +1338,8 @@ what the code does.
   resolved trees compare it.
 - **A locator that only its own version reads is brought.** A mapping
   value, a `defaultMapping` or an `operationRef` that the description's
-  version reads as data: what it names is brought, its text is written
+  version reads as data, in an object that it still reads as that
+  object: what it names is brought, its text is written
   as a URI reference that names that, a component's name included and
   from inside a resource, and it is listed with a `version` row. It
   gives what it lands on no type in the bundle. The check holds its
@@ -1045,18 +1398,18 @@ what the code does.
   `slots: 'all'`, 51 and 32 sets moved; of `wider`, 21 of 1,959 sets
   of one version under 901 and 16 of 1,502 under 903 with
   `slots: 'all'`; of `first`, none of 4,000 from 7,000,001 and none of
-  3,000 from 7,100,001 with `slots: 'all'`. Each of the 120 is 084ae4b,
+  3,000 from 7,100,001 with `slots: 'all'`. Each of the 120 is 548046a,
   a reference in a schema resource of the description that names the
   description by its URI and stands as written, where `main` copied
   its target into the resource's definitions: the build with that
   branch taken out bundles each of the 120 as `main` does. `main`
   passes the check on each, and each of its bundles is its own
-  bundle; on the set 084ae4b holds,
+  bundle; on the set 548046a holds,
   `description-named-from-its-own-resource.json`, of a 3.1
   description and a 3.0 document, `main` passes the check and writes a
   bundle that is not its own bundle. The `regioned` hunk of that
   branch, which counts the landing on a part a reference typed, is of
-  084ae4b too, and no held set or case holds it: each passes without
+  548046a too, and no held set or case holds it: each passes without
   it, the review's `regioned.json` among them.
 - **The tail, by cause.** The final runs below failed 20 sets. Each
   but four fails on `main` too, and `main`'s check passes none of
@@ -1083,18 +1436,21 @@ what the code does.
     reads it as one, and writes the `allOf` of the sibling rule.
     `main`'s bundle agrees with the documents there; it fails this
     round's check only for a row of `left` with no reference at its
-    place. Every build of this round fails it the same way.
+    place. Every build of this round fails it the same way. It is
+    repaired since: the block above says how.
   - Two are found by the rule on the members beside a left reference,
     on `main`'s bundle as on this round's, where `main`'s check has no
-    such rule (`fifth` 622 set 86019, `wider` 628 set 30628).
+    such rule (`fifth` 622 set 86019, `wider` 628 set 30628). Both
+    bundles have the members, where the reference names: the rule
+    misread where that is, and is repaired since, in the block above.
   - One, `fifth` 622 set 59071, was the bundle taking along the rows
     of a target written over a member it left out, a regression of
-    130e332. It is repaired, in a04ee47, and held as
+    a27dd0f. It is repaired, in 6db949b, and held as
     `row-of-a-target-written-over-a-member-left-out.json`.
 - **Not repaired, and listed:** `hand2.json` set 7 of the review, a
   string written as a schema component, and `hand1.json` set 6, a
   `type` row more for a 3.2 `mediaTypes` reference.
-- **The final runs**, on 08ef6dd, 100,000 sets each way of each
+- **The final runs**, on 2d06c5f, 100,000 sets each way of each
   generator: `fifth` under 621 and 622 with `slots: 'all'`;
   `versions` under 623 and 624; `review` under 625 and 626; `wider`
   under 627 and 628; `first` from 6,200,001 and 6,300,001.
@@ -1112,10 +1468,10 @@ what the code does.
   | `first` | 6,200,001 | default | 0 | 0 | 0 |
   | `first` | 6,300,001 | all | 0 | 0 | 0 |
 
-  A short run on a04ee47 under seeds 660 and 661, 20,000 sets each
+  A short run on 6db949b under seeds 660 and 661, 20,000 sets each
   way of each generator, failed four sets of `fifth`, three under 660 and one
   under 661 with `slots: 'all'`, and none of the others. `main` fails
-  each of the four, and 08ef6dd fails them the same way.
+  each of the four, and 2d06c5f fails them the same way.
 
 **On the third and fourth rounds of Decision 37**, on 4 December 2026:
 

@@ -277,27 +277,29 @@ packages named above.
   dialects. Each set is resolved and written as one document, and the
   bundle is held to resolving to what its documents resolve to, with
   what it lists in `left`. The suite holds 4,300 sets on every run.
-  Run for longer, under seeds the suite does not use, the generators
+  Run for longer, under seeds that no build had run, the generators
   wrote 1,000,000 sets, 100,000 each way for each generator. The first
-  four failed one set between them, and the fifth 19. The build from before the repair for documents of
-  two versions fails 16 of the 20. For two more it writes a bundle
-  that its own check passes and this one fails, as it fails the bundle
-  of this build. The last two it writes as the documents read them,
-  and this build did not: one is repaired since, and one, a reference
-  with a member beside it that the documents read as no schema, is
-  open. A part that the
-  two versions read differently is listed as a `type` row, not
-  compared, and a quarter to a third of the sets of documents of two
-  versions list one. One `type` row excuses one part: the members of
+  four failed none, and the fifth 9, about one set in 22,000 of its
+  own. The build from before the repair for documents of two versions
+  fails each of the 9 too, on its own check. An earlier run of as
+  many, under other seeds, found one set more of the third generator,
+  which stands: a member beside a reference in data that the bundle
+  does not have, where the reference's target is written in its place
+  and is itself a reference that is left. That build writes the same
+  bundle, and its check, which does not hold what is beside a
+  reference that is left, passes it. A part that the two versions
+  read differently is listed as a `type` row, not compared, and a
+  quarter to a third of the sets of documents of two versions list
+  one. One `type` row excuses one part: the members of
   that part, where it is and at each place that a reference landing on
   it or inside it puts it. It does not excuse what a reference inside
   the part names, which is compared where it is, nor the fields that a
   reference reading the part lays over it. `tools/corpus/bundle-mutate.cjs`
   measures how much of a bundle the check sees, by changing one map of
   each bundle that passes, and says of each change the check passes
-  where it is. Of 11,919 such changes, in 1,500 sets of each generator
-  each way, the check fails 11,198. It passes 347 that the bundle's
-  meaning does not see, since the bundle resolves to the same tree; 135
+  where it is. Of 11,917 such changes, in 1,500 sets of each generator
+  each way, the check fails 11,197. It passes 347 that the bundle's
+  meaning does not see, since the bundle resolves to the same tree; 134
   inside a part listed as `type`; 219 in content the bundle brings
   that the comparison does not come to, which is content that only a
   mapping value or another locator names, content reached only through
@@ -311,7 +313,10 @@ packages named above.
   bundle whose version does not, is written as a URI reference that
   names what it named and listed with a `version` row. Its text is
   held to naming what the documents found, and what it names is not
-  typed by it in the bundle.
+  typed by it in the bundle. That is so where the bundle's version
+  reads the object that holds it. Where it has no such object, a Link
+  in a description of 2.0, the object is listed as `type`, and the
+  text stands as written.
 - **A set of one version** is bundled as it was before the repair for
   documents of two versions, but for one repair: a reference in a
   schema resource of the description that names the description by

@@ -1227,15 +1227,16 @@ a generator of its own. What it found, and what holds each now:
   yet sets of `wider` were written differently, and the earlier bundle
   passed the check. The questions Decision 37 added (`fits`,
   `fitsWithin`, the readings in `below`, the text of a string) are now
-  asked only where the target's document is of another version
-  (`across`). A mapping in a reference's place keeps its values'
-  text in a set of one version too, unless it is still a
+  asked only where the target's document is of another version, or
+  where nothing gave the target a type and the set has a document of
+  another version (`across`). A mapping in a reference's place keeps
+  its values' text in a set of one version too, unless it is still a
   discriminator's `mapping`, where the earlier build wrote them again.
   A set of one version now moves only by a repair that has a held
   set. Compared with `main` on 4,000 and 3,000 sets of `review`
   (seeds 900, and 902 under `slots: 'all'`), 1,959 and 1,502 sets of
   one version of `wider` (901, and 903 under `slots: 'all'`) and 4,000
-  and 3,000 of `first`, 51, 32, 21, 16, 0 and 0 move. Each is 084ae4b:
+  and 3,000 of `first`, 51, 32, 21, 16, 0 and 0 move. Each is 548046a:
   a reference in a schema resource of the description that names the
   description by its URI stands as written, where `main` copied its
   target into the resource's definitions
@@ -1341,15 +1342,20 @@ Two more rounds took the tail down and tightened the check:
   check passes, inside a part listed as `type` and elsewhere.
 - **A locator that only its own version reads is brought.** A
   mapping value, a `defaultMapping` or an `operationRef` that the
-  documents found, at a place the bundle reads as data: what it names
-  is brought, its text is written as a URI reference that names that,
+  documents found, at a place the bundle reads as data, in an object
+  that the bundle still reads as that object: what it names is
+  brought, its text is written as a URI reference that names that,
   and it is listed with a `version` row. It gives what it lands on no
   type in the bundle. The check holds the text, read against the base
   in force at its place, to naming what the documents found, whatever
-  its form.
+  its form. Where the description's version has no such object, a
+  Link or a discriminator's map in a description of 2.0, the object
+  is listed as `type` and the text stands as written:
+  `test/bundle/locator-in-an-object-its-version-has-not.json`.
 
-A fifth round held every row the bundle reports to its place, and the
-plan's section 11 has it in full:
+A fifth round held the rows of `left` that are for a reference or a
+locator, and the rows of `dialects`, to their places, and the plan's
+section 11 has it in full:
 
 - **A row is held to its place.** A `left` row has a reference or a
   locator there, a map the bundle adds where targets are put holds
@@ -1373,8 +1379,8 @@ plan's section 11 has it in full:
   brought content the comparison does not come to, or elsewhere.
   `ts/test/bundle.test.ts` runs it on 150 sets each of two generators
   and holds what passes elsewhere to what it is. On 15,000 sets, of
-  11,919 changes it fails 11,198 and passes 347 that resolving does
-  not see, 135 in a `type` part, 219 in brought content it does not
+  11,917 changes it fails 11,197 and passes 347 that resolving does
+  not see, 134 in a `type` part, 219 in brought content it does not
   come to and 20 elsewhere; `main`'s check, on the bundles `main`
   writes that pass it, passes 419 of 11,448 elsewhere. The blind area
   is older than Decision 37, and the check sees more than `main`'s.
@@ -1385,10 +1391,105 @@ plan's section 11 has it in full:
   generator, 1,000,000 in all. The first four failed one, and the
   fifth 19; the build before Decision 37 fails 16 of the 20. One of
   the fifth's, a set whose reference with a `summary` beside it the
-  documents read as no schema and the bundle as one, is a regression
-  of the earlier rounds that stands, and one was repaired after the
-  runs. The plan's section 11 lists each by cause.
+  documents read as no schema and the bundle as one, was a regression
+  of the earlier rounds, and one was repaired after the runs. The
+  plan's section 11 lists each by cause.
 
+Before the pull request the head was run under seeds it had not had,
+and two things were repaired:
+
+- **`across` asks of content that nothing typed too.** The regression
+  above came of asking Decision 37's questions only of a target whose
+  own document is of another version. A document that declares no
+  version is read by the description's, and content of one that
+  nothing gave a type may be named from a place the two versions read
+  differently, which gives it a type in the bundle. In a set that has
+  a document of another version (`mixedSet`), such content is asked
+  too. A set of one version is asked what it was.
+  `untyped-content-given-a-type-across-versions.json` holds the set.
+- **The check follows a reference written alone as resolving reads
+  it.** `resourceAt`, the check's own reading of which schema
+  resource a place is in, takes any `$id` on the way for a
+  resource's. One in a schema of draft-04, or inside plain JSON, is
+  none. Where the bundle wrote a left reference alone, the check
+  looked for its members inside such a map and said they were gone.
+  It takes what the text names from the bundle's provenance, where
+  resolving read the reference
+  (`reference-alone-under-an-identifier-not-read.json`). `resourceAt`
+  still reads a member of either name in plain JSON as an identifier
+  where it reads the text of a left reference, and that can fail a
+  bundle that is right; how it reads a dialect is the fourth
+  review's, below.
+- **One loss older than the branch is listed, not repaired**: a
+  reference in data with a member beside it, whose target is written
+  in its place and is itself a reference that stands as `cycle`. The
+  member is not in the bundle, and the documents leave the first
+  reference as written, with it. `main` writes the same bundle.
+- **The runs on the build with both**: 100,000 sets each way of each
+  generator, 1,000,000 in all, under seeds 1011 to 1018 and from
+  8,000,001 and 8,100,001. The fifth generator failed 14, each of
+  which `main` fails too on its own check, and the third the one loss
+  above; the other three failed none. Under 622 with `slots: 'all'`
+  the fifth fails five where the fifth round's run failed eight. The
+  plan's section 11 has the table, and each set by kind.
+
+A fourth review read the code of those two rounds, and a second pass
+read its answers. What changed, and what a change to `bundle` or to
+the check has to keep:
+
+- **What a member left out recorded goes with it, looked at once.** A
+  member beside a reference is written before the reference is
+  decided. Where it is left out, `forget` takes back all that was
+  written for it: its rows of `left`, `dialects` and `embedded`, the
+  references and the parts recorded in it to be looked at once every
+  target has its place (`later`, `around`, `edges`, `landings`), and a
+  place a target was given there (`seatings`, the last given the first
+  taken back). It reads only what the reference's members wrote,
+  between the marks taken where the reference's map is begun and the
+  end of its members' copying, and counts each look with the copying.
+  What the reference writes after its members is its own, and stays. A
+  pass over the rows for each member took the square of them, 11
+  seconds for 20,000, uncounted. `member-left-out-takes-its-place.json`
+  pins the place: a later reference to the target named the place in
+  the member, on `main` too. An anchor declared in such a member is
+  not taken back, and a target brought from one stays among the
+  components, named by nothing.
+- **`mixedSet` is about the documents the description leads to**:
+  those that a reference or a mapping value names or lands in, and
+  those each of them leads to in turn, worked out once when first
+  asked. A document that is given and that nothing leads to decides
+  nothing of the bundle (`document-nothing-leads-to.json`).
+- **The check reads a dialect as the build does.** `resourceAt` reads
+  the member that the dialect in force reads as an identifier, `id`
+  under draft-04 and `$id` after, and neither beside a `$ref` that
+  stands alone. It asks the build's `dialectOf` which dialect a
+  `$schema` names, so a URI it does not know is 2020-12, as the index
+  has it. Two held sets pin the two halves:
+  `locator-under-an-identifier-its-dialect-does-not-read.json` and
+  `identifier-under-a-dialect-the-package-does-not-know.json`.
+- **A `type` row says more of a bundle, and never makes the check
+  stricter.** Where a part is listed, a reference that the bundle
+  leaves stands as any left reference does, and a `$schema` that a row
+  of `dialects` gives is allowed in the part as it is elsewhere. Two
+  sets in a million, which `main` passes, failed for the row alone,
+  and both are held. A rule that the check adds for listed parts has
+  to pass what it passes without the row.
+- **The rows the check holds to their place are a `left` row for a
+  reference or a locator, and a `dialects` row.** A `type`, `version`,
+  `id` or `anchor` row is taken at its word, and no `embedded` row is
+  held: the fifth round's first wording, every row, was too wide.
+- **The locator rule asks whether the bundle's version reads the
+  object.** A description of 2.0 has no Link Object and no map for a
+  discriminator, so there the object is listed as `type` and its text
+  stands (`locator-in-an-object-its-version-has-not.json`).
+- **The final runs**, on the build with every repair: 1,000,000 sets,
+  100,000 each way of each generator under seeds 1036 to 1043 and from
+  8,300,001 and 8,400,001. The fifth generator failed nine, each
+  failed by `main` too, and the other four none. On 200,000 more sets,
+  the check as it was before its last two repairs and the final one
+  part on two, each failed by the first and passed by the second, and
+  the final one fails nothing that the first passes. The plan's
+  section 11 has the tables, and what the repair costs against `main`.
 
 `test/resolve/*.tsv` pins the resolver, with
 `ts/test/resolve-spec.test.ts` as the runner (optional `select`,
