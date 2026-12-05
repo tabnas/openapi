@@ -694,6 +694,30 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/W/discriminator/defaultMapping: "#/components/schemas/Q" names ')), wrong.why.join('; '))
   })
 
+  test('holds a reference into a part listed as type as it holds any other', async () => {
+    // A reference the bundle leaves, and says so: what is beside it is
+    // held as written, and not against what the documents combined it
+    // with.
+    const leaves = 'type-row-on-a-reference-the-bundle-leaves.json'
+    assert.ok((await heldChecked(leaves, () => undefined)).ok)
+    const r = (b: any) => b.tree.components.schemas.N0.prefixItems[0].dependentSchemas.r
+    for (const [change, line] of [
+      [(b: any) => (r(b)['x-m'] = 1), 'left with /components/schemas/N0/prefixItems/0/dependentSchemas/r: beside the reference, x-m is added'],
+      [(b: any) => delete r(b).allOf, 'left with /components/schemas/N0/prefixItems/0/dependentSchemas/r: beside the reference, allOf is gone'],
+    ] as const) {
+      const wrong = await heldChecked(leaves, change)
+      assert.equal(wrong.ok, false)
+      assert.ok(wrong.why.includes(line), wrong.why.join('; '))
+    }
+    // A `$schema` that a `dialects` row gives is allowed there too, and
+    // one that no row gives is not.
+    const gives = 'type-row-beside-a-dialect-the-bundle-gives.json'
+    assert.ok((await heldChecked(gives, () => undefined)).ok)
+    const wrong = await heldChecked(gives, (b) => (b.dialects = []))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.includes('components/schemas/N0/prefixItems/0/contains/allOf/0/r/parameters/0/schema: $schema is added'), wrong.why.join('; '))
+  })
+
   test('fails a row of left where the bundle has no reference', async () => {
     const held = await heldChecked('left-row-of-a-member-left-out.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))

@@ -363,14 +363,18 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
   }
   for (const k of ka) {
     // A place a listed part's content is come to: a reference that
-    // reads the part there still has its own fields.
-    const fields = allow.unreadLeaves?.get(b)?.get(k)
+    // reads the part there still has its own fields. One the bundle
+    // leaves, and says so, stands as any such reference does: the
+    // documents may have combined its fields with what it names.
+    const fields = isObj(b[k]) && 'string' === typeof b[k].$ref && allow.loose.has(b[k]) ? undefined : allow.unreadLeaves?.get(b)?.get(k)
     if (null === fields) continue
     if (undefined !== fields) {
       for (const [f, alike] of fields) {
         const inA = isObj(a[k]) && own(a[k], f)
         if (inA !== (isObj(b[k]) && own(b[k], f))) {
           if (alike) continue
+          // A `$schema` that a `dialects` row gives, as anywhere else.
+          if (!inA && '$schema' === f && allow.dialects.has(b[k][f])) continue
           why.push(`${[...path, k].join('/')}: ${f} is ${inA ? 'gone' : 'added'}`)
           return false
         }

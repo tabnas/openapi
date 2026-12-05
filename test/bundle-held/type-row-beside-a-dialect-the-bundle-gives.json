@@ -1,0 +1,61 @@
+{
+  "note": "A 3.2 schema has a reference with a summary beside it, to a callback of a 3.1 document, whose parameter's schema is a reference with a summary beside it to a part of a 2.0 document that 2.0 reads as data. The bundle gives that parameter's schema its dialect, with a dialects row, and lists the part it brings among the components as type, where main lists no row and writes the same tree. The check held the fields of a reference that reads a part listed as type, and took the $schema that the dialects row gives for one the bundle added. It allows that $schema there as it does anywhere else.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "prefixItems": [
+                {
+                  "contains": {
+                    "$ref": "a.json#/components/callbacks/N0",
+                    "summary": "mine"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "callbacks": {
+              "N0": {
+                "r": {
+                  "parameters": [
+                    {
+                      "schema": {
+                        "$ref": "sub/b.json#/definitions/N0/else/items",
+                        "summary": "mine"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "else": {
+                "items": {
+                  "$dynamicAnchor": "dy"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}
