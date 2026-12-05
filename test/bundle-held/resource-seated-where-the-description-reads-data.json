@@ -1,0 +1,34 @@
+{
+  "note": "A 3.2 document has a schema resource under a Media Type's `itemSchema`, which a 3.1 description reads as data. A Header Object that holds it is brought among the description's headers, and a reference from inside another resource names the resource by its identifier. The bundle took the resource to be seated in the header, since its own version reads a schema there, and wrote the reference by the identifier, which the bundle does not read: the reference named nothing. A resource is seated where both versions read a schema; else it is brought by itself among the schemas, and the copy in the header is listed under `type`. The fourth generator failed this set under seed 37.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": {
+            "N1": {
+              "content": { "r": { "examples": { "r": { "$ref": "sub/b.json#/components/headers/N1" } } } }
+            }
+          },
+          "schemas": {
+            "N0": {
+              "contains": {
+                "unevaluatedProperties": { "$ref": "sub/b.json#/components/headers/N1/content/r/itemSchema" },
+                "$id": "I1.s"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.2.0",
+          "info": {},
+          "components": { "headers": { "N1": { "content": { "r": { "itemSchema": { "$id": "I2.s" } } } } } }
+        }
+      }
+    }
+  ]
+}

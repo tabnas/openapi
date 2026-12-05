@@ -217,7 +217,7 @@ hands over rewrites it.
 | T3 | the site index, and `resolve` on it | all five items built. Item 1 is the prototype E12: [`docs/design/prototype/e12-site-index.result.md`](docs/design/prototype/e12-site-index.result.md). Item 2 is the index in `ts/src/site-index.ts`, with `resolve` and the `connections` report built on it: W1, W2 and W3 are repaired, W6 is `openapi_depth`, a step bound and a check are options, and the sweep counts a site reported resolved that holds its map as written. It equals the prototype on every description of the corpus, and moves the eight the prototype named. Item 3 is the dialects: a schema of 3.1 or 3.2 is read by the dialect it declares, draft-04 to 2020-12, an unknown one as 2020-12 and reported in `dialects`; URIs are compared in their normal form; and the vendored schemas are the latest published, with the model held to the 3.1.2 and 3.2.1 texts. W4 and W5 are repaired. Items 2 to 5 need what tabnas/expr#117 added to the fold, which `expr` 0.6.4 released: with it `resolve` runs on an install from the registry, and the corpus baselines are swept on the released packages. Item 4 is the three reports the audit found missing, each read from the index and none changing the resolved tree: the `implicitMapping` rows of `connections`, `conflict` on a `provenance` row whose reference lands on a type it does not expect, and `urls`, the URLs a description gives with what a relative one is relative to. Item 5 is the fixtures: every probe of the audit has a row under its number, in `test/resolve/probes.tsv` or `test/pending/parse-probes.tsv`, and `ts/test/probes.test.ts` holds the two files to the audit's list. With it, the last leniency of Decision 25 that the object model owed: a 3.0 component is read under any name, as 3.1 and 3.2 read it |
 | T4 | several documents | done, on the maintainer's word of 23 November 2026, with the bounds of Decision 36 as the maintainer took them on 24 November: the index over a set of documents and `resolve` on it, given the documents in a table (items 1 and 2); a document with no version typed by the references into it (item 3); `resolveAll`, which loads what a description names in rounds, with the two loaders of Decision 31, one for files under a directory and one for HTTP from listed hosts (item 4); the `connections` report across documents (item 5); and the specification's five examples as the first cases of `test/docs/` (item 6). Each description of the Azure sample, Redocly's starter and DigitalOcean's source under `slots: 'all'` resolves from its own file with nothing left unresolved, which `tools/corpus/documents.cjs` measures |
 | T5 | beyond references | begun on the maintainer's word of 24 November 2026, to the scope of Decision 32. Items 1 and 2 are built: the operation as the specification reads it, as the option `operations` of `resolve`, with the `ignored` report; and `readExpression`, `readTemplate` and `evaluateExpression`, with what a template or an expression names checked in `connections`. On the corpus the `ignored` report equals apidef's own `dropIgnoredHeaders` on every description, 5,238 of them, and apidef's branch drops that function. Item 3 is built too: `bundle` and `bundleAll` write a description in several documents as one, with every reference still a reference. Each bundle is held to its documents: it has to resolve to what they resolve to. That holds for the 925 descriptions of the corpus's four sources in several documents, DigitalOcean's 3,622 files among them, and for the sets of documents that three generators write: the two that came after an independent review are each clean at 100,000 sets under the default slots and 100,000 under `slots: 'all'` |
-| T6 | finish, then publish | begun on the maintainer's word of 26 November 2026, with T5 merged that day as tabnas/openapi#13. Item 6 is built: the site index types what a discriminator's mapping value names, as it types what a reference names, so `resolve` reads a schema that only a mapping value names, and `bundle` is one writing on one index. Items 1 to 3 are built too: the pages; the conformance statement, [`docs/conformance.md`](docs/conformance.md); and the hand-off, which is a fixture with no TypeScript in it for each behaviour that data can state, in the folders of `test/`, and [`docs/design/porting-brief.md`](docs/design/porting-brief.md). The hand-off found that a bundle of documents of more than one version does not keep its meaning, which is the plan's Decision 37. Items 4 and 5 are the release, which is the maintainer's, and apidef's merge after it: see [`typescript-plan.md`](docs/design/typescript-plan.md) |
+| T6 | finish, then publish | begun on the maintainer's word of 26 November 2026, with T5 merged that day as tabnas/openapi#13. Item 6 is built: the site index types what a discriminator's mapping value names, as it types what a reference names, so `resolve` reads a schema that only a mapping value names, and `bundle` is one writing on one index. Items 1 to 3 are built too: the pages; the conformance statement, [`docs/conformance.md`](docs/conformance.md); and the hand-off, which is a fixture with no TypeScript in it for each behaviour that data can state, in the folders of `test/`, and [`docs/design/porting-brief.md`](docs/design/porting-brief.md). The hand-off found that a bundle of documents of more than one version does not keep its meaning, which is the plan's Decision 37: the maintainer took it on 4 December 2026, and a place that the two versions' object models read differently is now treated as a part that a reference typed, kept where the bundle reads it as its documents do and listed in `left` where not. Items 4 and 5 are the release, which is the maintainer's, and apidef's merge after it: see [`typescript-plan.md`](docs/design/typescript-plan.md) |
 
 Phase 0 left one rule in place: **the plugin adds no grammar.**
 `ts/test/debug-model.test.ts` and `rs/tests/debug_model_test.rs` hold
@@ -863,12 +863,14 @@ documents with `gather`, which is the rounds of `resolveAll`.
   reference hopes for.** `holderOf` is the one place that says whether
   a map takes targets: not where the description has a value that is
   no map, or a reference, in that place, and not where a reference
-  names the place and finds nothing. `unique` passes over a name that
-  a reference, a mapping value or a security requirement hopes for
-  (`wished`, from the `miss` of a landing that was not found). A hope
-  may be found after its name was given, so `bundleOn` writes again
-  with every hope of the last writing, `WRITES` times at most. The
-  queue never overwrites: a name that is there is an `Error`.
+  names the place and finds nothing, or lands on the map itself
+  (`isLandedOn`), which would resolve to a member more. `unique`
+  passes over a name that a reference, a mapping value or a security
+  requirement hopes for (`wished`, from the `miss` of a landing that
+  was not found). A hope may be found after its name was given, so
+  `bundleOn` writes again with every hope of the last writing,
+  `WRITES` times at most. The queue never overwrites: a name that is
+  there is an `Error`.
 - **A target is written in a place only where that keeps its
   meaning.** `from.inline` is false where the members beside the
   reference are read, and `refer` leaves a target that has a type out
@@ -1083,27 +1085,411 @@ field was allowed at the target too, and a bundle with the target's
 own field wrong passed. An allowance that is keyed by an object of a
 resolved tree reaches every place that shares the object.
 
-That is one part of a wider gap, which is open: the two versions'
-object models read some places differently. A schema in `prefixItems`
-or `$defs` of a 3.1 document is data in a 3.0 description, so a
-reference in it is not followed in the bundle. A `$ref` map in such a
-member of a 3.0 document was data, and is a reference in a 3.1
-description. `copy` steps a target by the model of its own version
-(`keeps`), which is how its document read it, and the bundle is read
-by the description's. A component may itself be a reference in 3.0
-and later, and among the definitions of a 2.0 description a `$ref` in
-that place is none: a response of a 3.1 document that is a reference
-to another is brought to `responses` of a 2.0 bundle, where the chain
-is not followed. Nothing in the bundle says so, the check fails such a
-set, and no generator writes one: the third writes a document of
-another version, with nothing in it that the two versions read
-differently. The repair is to treat a place that the two models read
-differently as the `type` rows treat a part that a reference typed. It
-is the plan's Decision 37, and the reference says what is not kept.
-One thing of the kind the bundle does say, in `dialects`, and the
-check allows: a schema of a 3.1 document is given its `$schema` in a
-bundle of 3.0 or 2.0, a member that those versions do not have and
-that this package does not read there.
+That was one part of a wider gap: the two versions' object models
+read some places differently. A schema in `prefixItems` or `$defs` of
+a 3.1 document is data in a 3.0 description, so a reference in it is
+not followed in the bundle. A `$ref` map in such a member of a 3.0
+document was data, and is a reference in a 3.1 description. A
+component may itself be a reference in 3.0 and later, and among the
+definitions of a 2.0 description a `$ref` in that place is none. The
+maintainer took the plan's Decision 37 on 4 December 2026: such a
+place is treated as the `type` rows treat a part that a reference
+typed. Content is kept where the bundle reads it as its documents
+read it, and is listed in `left` where it does not, so the check
+allows exactly that. Refusing such sets was the other course, and was
+not taken.
+
+- **The bundle's reading is carried beside the documents'.** A `Dest`
+  has `b`, how the description's version reads the place, wherever a
+  target of another version is copied by the model of its own
+  (`keeps`). `bundleAbove` and `inMv` work it out, and a schema keeps
+  the dialect it was read under, which its `$schema` says. Every rule
+  that asks what the bundle reads asks `bOf(ds)`: what is beside a
+  reference, whether an identifier is live, what a reference in data
+  expects, and the edges.
+- **A part is listed where the two readings resolve it differently.**
+  `readingOf` reads a place coarsely, as a reference, a schema, an
+  object, a list or data. In `below` a part whose two readings differ
+  there is an edge that is never landed on, and so a `type` row, where
+  `matters` finds a member that means more than its value: a
+  reference, an identifier, an anchor, a dialect, a mapping value or
+  an `operationRef`, at any depth. A part of a type where the bundle
+  reads data is an edge as a part that a reference typed is. A string
+  that the two read as different leaves (`leafOf`) is written as it
+  was, and listed where the bundle reads a mapping value or a locator.
+  Under `slots: 'all'` a reference in data with members beside it, in
+  a place the bundle reads as data, is listed in a description of 3.1
+  or later: a reference that lands on it in the bundle may give it a
+  type that its own version had no state for, whose Reference Object
+  reads those members.
+- **A target is put only where it is read as it was.** `fits` and
+  `fitsWithin` ask the same of a target before `refer` gives it a
+  place, and before `around` names it later; one that would be read
+  otherwise is `outside`. In 2.0 a target that is itself a reference
+  is named by where its chain ends (`passOn`), where nothing beside a
+  reference on the way is read. The rule on what is beside a
+  reference holds where `around` names it later too: a field that
+  only its own version read is a `version` row there as well. Content
+  that nothing typed, under `slots: 'all'`, is asked only for the
+  members that still mean more in it (`LOOSE`): a dialect, a mapping
+  value and an `operationRef` from 3.1 on, and the `operationRef`
+  alone before (`LOOSE_EARLY`), where no dialect is read and the
+  members beside a reference are ignored in a schema as in data. The
+  first build asked every version for all three, and the documents
+  run found it: eleven of DigitalOcean's operations and responses, in
+  a 3.0 description, were listed as `outside` where they had been
+  written in place, each for a mapping value or a `$schema` in an
+  example. `test/bundle/loose-mapping-30.json` and
+  `loose-mapping-31.json` hold the two sides. Such content that stays
+  where the bundle reads data keeps the members beside a reference in
+  it, and from 3.1 a landing that would give it a type, which may read
+  them, is `outside` (`fitsWithin`, and `matters` with `beside`).
+  `refer` asks `fitsWithin` too where it names plain JSON in the
+  object above it (`typedAbove`): 3.1 gives no state to a 2.0
+  response's `examples`, and a landing there gave the value one.
+- **`matters` is counted.** It walks each map and list once, with its
+  memo, against `index.allowance` with the copying, and refuses
+  `openapi_work` past it.
+- **No new kind of row.** `type` and `outside` say what is left, and a
+  port has two reasons fewer to learn. A schema that is a `$ref` alone
+  is no longer given its dialect as `$schema`: in 2020-12 the member
+  would be read beside the reference. Any other schema of a 3.1
+  document is still given its `$schema` in a bundle of 3.0 or 2.0, a
+  member those versions do not have and this package does not read
+  there, which `dialects` says and the check allows.
+
+The check has two allowances for a map that the bundle writes in. A
+first build keyed each by the map's object in the bundle's resolved
+tree, and an independent review of the branch found the hole in that:
+the bundle's resolved tree shares objects too. A reference may land on
+a schema resource's `$defs` and read it as the `properties` of a
+schema, and a definition the bundle put there was then allowed as a
+property more (`hole-holders-properties.json` of the review). So:
+
+- **A definition the bundle adds is allowed only where the map is come
+  to as `$defs` or `definitions`**, and only under a name that that
+  map's own `embedded` rows give. A name given in one resource is no
+  allowance in another. And a pair of objects that the check compares
+  is done only for the way it was come to: the path itself where it is
+  two steps or fewer, else whether its last step is `$defs`,
+  `definitions` or `mapping`. Recorded by the pair alone, the
+  comparison came to the map first as `$defs`, marked it equal, and
+  passed it where it was read as `properties`, under one order of the
+  members and not the other. `ts/test/bundle.test.ts` holds the check
+  to failing the review's bundle under both orders.
+- **A mapping value written again is allowed wherever its map is
+  read**, data included. That is the rule a URL and an identifier
+  have: a text that the bundle writes again is the new text wherever
+  it is read, and it still has to name what the old text named. A
+  reference that reads a mapping as data therefore reads the new text,
+  which the reference lists among what a bundle does not keep, and
+  `test/bundle/mapping-text-in-data.json` pins.
+  `ts/test/bundle.test.ts` holds the check to failing a mapping value
+  written wrong, and the same text in data where no mapping is.
+
+A fourth generator, `versionSets` in `ts/test/bundle-sets.ts`, writes
+a description and documents of other versions, every ordered pair of
+2.0, 3.0, 3.1 and 3.2, from the object models, with a member that the
+two read differently six times as likely as another. On the build
+before the repair it failed 20,522 of 100,000 sets under seed 1 and
+the default slots, and 4,181 of 100,000 under seed 2 and
+`slots: 'all'`. Each failure that was cut down is in
+`test/bundle-held/`, by cause, and `test/bundle/` has a case for each
+shape this guide recorded. `tools/corpus/bundle-sets.cjs` runs any
+generator for a seed and a count. Runs under more seeds found ten
+more sets, one in 100,000 or fewer each, and seven of them fail on the
+build before the repair too; each is held by cause in
+`test/bundle-held/`, and the plan's section 11 lists them. Among the
+repairs: `holderOf` takes no map that a reference the bundle may have
+lands on (`isLandedOn`, over the documents the description leads to),
+and a writing that refused a map only for references it did not bring
+is written again with that map spared (`settle`); a schema resource is
+seated in a target only where both versions read a schema there;
+from inside a resource, a landing in plain JSON on a reference that
+names nothing is left as that one is, and data that a reference
+expected a type of goes among the resource's `$defs` only where
+nothing in it means more; and `fitsWithin` asks a part that the
+documents typed whether the bundle's type reads a `$ref` in it as
+theirs did. On the build with every repair the four generators were
+clean at 100,000 sets each way under seeds not run before: 39 and 40
+for the second, third and fourth, and 1,600,001 and 1,700,001 for the
+first, with `slots: 'all'` on the second of each pair. The fourth was
+clean again at 300,000 sets under each of seeds 37 and 38, the last
+seeds to fail, with `slots: 'all'` on 38. About a quarter to a third
+of the fourth generator's sets list a `type` row.
+
+A second independent review of the branch bundled the generators'
+sets with this build and with the build before Decision 37, and wrote
+a generator of its own. What it found, and what holds each now:
+
+- **A set of one version moved.** Where every document has the
+  description's version, or none, Decision 37 has nothing to repair,
+  yet sets of `wider` were written differently, and the earlier bundle
+  passed the check. The questions Decision 37 added (`fits`,
+  `fitsWithin`, the readings in `below`, the text of a string) are now
+  asked only where the target's document is of another version, or
+  where nothing gave the target a type and the set has a document of
+  another version (`across`). A mapping in a reference's place keeps
+  its values' text in a set of one version too, unless it is still a
+  discriminator's `mapping`, where the earlier build wrote them again.
+  A set of one version now moves only by a repair that has a held
+  set. Compared with `main` on 4,000 and 3,000 sets of `review`
+  (seeds 900, and 902 under `slots: 'all'`), 1,959 and 1,502 sets of
+  one version of `wider` (901, and 903 under `slots: 'all'`) and 4,000
+  and 3,000 of `first`, 51, 32, 21, 16, 0 and 0 move. Each is 548046a:
+  a reference in a schema resource of the description that names the
+  description by its URI stands as written, where `main` copied its
+  target into the resource's definitions
+  (`description-named-from-its-own-resource.json`).
+  `test/bundle/one-version-in-place.json` pins the set the review
+  found.
+- **A target that is a bare reference in data**, under
+  `slots: 'all'`, was left `outside` where it reads the same wherever
+  it is written: `fits` says so now
+  (`test/bundle-held/reference-to-a-string-in-data.json`).
+- **`isLandedOn` was quadratic**, a walk of every site for every map
+  asked. It finds the maps once, in counted steps. On the generators'
+  sets the copying and the walks of `bundle` take at most 0.7% of
+  `index.allowance`, and on the corpus's descriptions in several
+  documents at most 5.4%.
+- **A left reference names what it named.** `leftAs` and `rebase`
+  write the text of a reference that is left against the base of the
+  place it is written in. Measured on 6,000 sets of four generators,
+  every `left` row's text reads as the reference read where it was
+  written, once a fragment inside a schema resource is read against
+  the resource. The check does not hold this yet.
+- **A fifth generator**, `fifthSets`, is the review's: the fourth
+  with a sibling of another dialect beside a schema's reference,
+  `$schema`, `$dynamicAnchor` and `$dynamicRef` in a schema, a
+  reference in a `not` beside plain JSON in an `example`, an extension
+  that holds a schema, a document with no version, and pointers read
+  on through references. Its own choices come from a second stream,
+  so the fourth generator's sets are as they were. What it failed on
+  this branch is in
+  `test/bundle-held/`, by cause: a list where a reference expects an
+  object, a part of a schema of another version or dialect, a pointer
+  to a string beside a reference or into a member the bundle leaves
+  out (the member is found again by the next writing), a region that
+  a document the description never leads to typed (the bundle was
+  wrong there, not the check: the documents read the region by that
+  type, and the bundle cannot), a mapping in data, a 2.0 response
+  with `content`, a schema of 2.0 or 3.0 with a `$schema` or an
+  identifier that a bundle of 3.1 reads, a region typed before the
+  region around it had a dialect, and, under `slots: 'all'`, a part
+  that its own version reads as data and the bundle as a schema, which
+  goes among the components as in a set of one version.
+- **The final runs found three more, each of this branch and each
+  passing on `main`**, under seeds 43 and 44 of the fourth and fifth
+  generators: a mapping in a region that a reference typed, inside a
+  schema of another version, whose values were kept as written where
+  the bundle reads them as a mapping (whether the bundle reads one is
+  asked of the bundle's reading, `bHere`, and no longer of the
+  document's); an `operationRef` read on through a reference that the
+  bundle leaves `outside`, which is now left `outside` too; and a
+  reference that lands on a part listed as `type`, whose own result
+  the check did not count as said with the part (`readers` in the
+  check). `test/bundle-held/` holds each:
+  `mapping-in-a-region-a-reference-typed.json`,
+  `operation-ref-through-a-reference-left.json` and
+  `reference-to-a-part-read-as-another-type.json`.
+- **What the fifth generator still finds stands**: 30 sets in
+  400,000 on the final build, each failing on the build before
+  Decision 37 too. Among them: a pointer read on through a reference
+  that a 2.0 bundle writes as an `allOf`; a `defaultMapping` that lands, through a reference in
+  data, on a member beside it that the bundle leaves out; and a
+  pointer read on through a reference to a string, which the
+  documents leave as written and the bundle resolves.
+- **The final runs**, on the build with every repair: each of the
+  five generators wrote 100,000 sets under seeds 43 and 44, the first
+  from 2,000,001 and 2,100,001, and the second to fifth 100,000 more
+  under seeds 45 and 46, `slots: 'all'` on the second of each pair:
+  1,800,000 sets. The first to fourth failed one, and the fifth 30.
+  Each of the 31 fails on the build before Decision 37 too; the one of
+  the fourth (seed 46, set 20809) has a bundle that is not its own
+  bundle, through a reference from inside a schema resource to the
+  description by a URI relative to the resource.
+
+Two more rounds took the tail down and tightened the check:
+
+- **A left reference names what it named, and the check holds it.**
+  Whatever its `why`, the text of a reference in `left` is read
+  against the base of the place it is written in, and against its
+  schema resource, and has to name what the reference named in its
+  own document. `ts/test/bundle.test.ts` holds the check to failing a
+  left reference that names another document, another place, or the
+  right place against the wrong base.
+- **A `type` row excuses one part, keyed by holder and name.** The
+  allowance for a listed part is the part's own content, where it is
+  and at each place a reference that lands on it or inside it puts
+  it, each a map of the resolved tree and a member name. It is not an
+  object of the resolved tree: an object that a reference inside the
+  part resolves to is a component the bundle still has to get right,
+  and an allowance keyed by an object reaches every place that shares
+  it. A reference that reads a listed part and lays fields over it has
+  those fields compared, the part's members excused. A path is counted
+  again from the root only where the documents' root is what the
+  bundle's root resolves to. A place is come to by up to eight ways,
+  which ends around a loop of references. A field that the documents
+  and the bundle write alike beside such a reference is applied as the
+  part is read, and is excused with it. `ts/test/bundle.test.ts` holds
+  each to a wrong bundle.
+- **The maps targets are put in take only the names the bundle
+  reports.** The root, `components` and its sections, and the 2.0
+  maps of definitions, parameters and responses may have a member the
+  documents did not only under a name on the way to the place of an
+  `embedded` row. `tools/corpus/bundle-mutate.cjs` found the hole: it
+  changes one map of each bundle that passes, and counts what the
+  check passes, inside a part listed as `type` and elsewhere.
+- **A locator that only its own version reads is brought.** A
+  mapping value, a `defaultMapping` or an `operationRef` that the
+  documents found, at a place the bundle reads as data, in an object
+  that the bundle still reads as that object: what it names is
+  brought, its text is written as a URI reference that names that,
+  and it is listed with a `version` row. It gives what it lands on no
+  type in the bundle. The check holds the text, read against the base
+  in force at its place, to naming what the documents found, whatever
+  its form. Where the description's version has no such object, a
+  Link or a discriminator's map in a description of 2.0, the object
+  is listed as `type` and the text stands as written:
+  `test/bundle/locator-in-an-object-its-version-has-not.json`.
+
+A fifth round held the rows of `left` that are for a reference or a
+locator, and the rows of `dialects`, to their places, and the plan's
+section 11 has it in full:
+
+- **A row is held to its place.** A `left` row has a reference or a
+  locator there, a map the bundle adds where targets are put holds
+  only names an `embedded` row is on the way to, and a `dialects` row
+  has its `$schema` there.
+- **What is beside a reference the bundle leaves is what was beside
+  it**, whether it is in `left`, cut, or names nothing in the bundle,
+  looked for where the bundle put the reference itself, in the
+  resource the fragment is read in. A member the bundle leaves out
+  beside a reference in data has a `sibling` row.
+- **A left reference names where its pointer came to**, against the
+  base in force: an identifier of a 2.0 or 3.0 schema that a bundle of
+  3.1 would read as a resource is left out, and in a bundle of 2.0 or
+  3.0 a reference that named its place by an identifier names the
+  place in its own document. Inside a part listed as `type` the text
+  is not held to the documents.
+- **What the check does not compare.**
+  `tools/corpus/bundle-mutate.cjs` changes one map of each bundle
+  that passes and says of each change the check passes whether
+  resolving sees it, whether it is in a `type` part, whether it is in
+  brought content the comparison does not come to, or elsewhere.
+  `ts/test/bundle.test.ts` runs it on 150 sets each of two generators
+  and holds what passes elsewhere to what it is. On 15,000 sets, of
+  11,917 changes it fails 11,197 and passes 347 that resolving does
+  not see, 134 in a `type` part, 219 in brought content it does not
+  come to and 20 elsewhere; `main`'s check, on the bundles `main`
+  writes that pass it, passes 419 of 11,448 elsewhere. The blind area
+  is older than Decision 37, and the check sees more than `main`'s.
+- **`destAt` walks each location once.** It is memoised from the
+  parent's place and counted, and `fitsWithin` asks the nearest seated
+  location above a part once.
+- **The fifth round's final runs**: 100,000 sets each way of each
+  generator, 1,000,000 in all. The first four failed one, and the
+  fifth 19; the build before Decision 37 fails 16 of the 20. One of
+  the fifth's, a set whose reference with a `summary` beside it the
+  documents read as no schema and the bundle as one, was a regression
+  of the earlier rounds, and one was repaired after the runs. The
+  plan's section 11 lists each by cause.
+
+Before the pull request the head was run under seeds it had not had,
+and two things were repaired:
+
+- **`across` asks of content that nothing typed too.** The regression
+  above came of asking Decision 37's questions only of a target whose
+  own document is of another version. A document that declares no
+  version is read by the description's, and content of one that
+  nothing gave a type may be named from a place the two versions read
+  differently, which gives it a type in the bundle. In a set that has
+  a document of another version (`mixedSet`), such content is asked
+  too. A set of one version is asked what it was.
+  `untyped-content-given-a-type-across-versions.json` holds the set.
+- **The check follows a reference written alone as resolving reads
+  it.** `resourceAt`, the check's own reading of which schema
+  resource a place is in, takes any `$id` on the way for a
+  resource's. One in a schema of draft-04, or inside plain JSON, is
+  none. Where the bundle wrote a left reference alone, the check
+  looked for its members inside such a map and said they were gone.
+  It takes what the text names from the bundle's provenance, where
+  resolving read the reference
+  (`reference-alone-under-an-identifier-not-read.json`). `resourceAt`
+  still reads a member of either name in plain JSON as an identifier
+  where it reads the text of a left reference, and that can fail a
+  bundle that is right; how it reads a dialect is the fourth
+  review's, below.
+- **One loss older than the branch is listed, not repaired**: a
+  reference in data with a member beside it, whose target is written
+  in its place and is itself a reference that stands as `cycle`. The
+  member is not in the bundle, and the documents leave the first
+  reference as written, with it. `main` writes the same bundle.
+- **The runs on the build with both**: 100,000 sets each way of each
+  generator, 1,000,000 in all, under seeds 1011 to 1018 and from
+  8,000,001 and 8,100,001. The fifth generator failed 14, each of
+  which `main` fails too on its own check, and the third the one loss
+  above; the other three failed none. Under 622 with `slots: 'all'`
+  the fifth fails five where the fifth round's run failed eight. The
+  plan's section 11 has the table, and each set by kind.
+
+A fourth review read the code of those two rounds, and a second pass
+read its answers. What changed, and what a change to `bundle` or to
+the check has to keep:
+
+- **What a member left out recorded goes with it, looked at once.** A
+  member beside a reference is written before the reference is
+  decided. Where it is left out, `forget` takes back all that was
+  written for it: its rows of `left`, `dialects` and `embedded`, the
+  references and the parts recorded in it to be looked at once every
+  target has its place (`later`, `around`, `edges`, `landings`), and a
+  place a target was given there (`seatings`, the last given the first
+  taken back). It reads only what the reference's members wrote,
+  between the marks taken where the reference's map is begun and the
+  end of its members' copying, and counts each look with the copying.
+  What the reference writes after its members is its own, and stays. A
+  pass over the rows for each member took the square of them, 11
+  seconds for 20,000, uncounted. `member-left-out-takes-its-place.json`
+  pins the place: a later reference to the target named the place in
+  the member, on `main` too. An anchor declared in such a member is
+  not taken back, and a target brought from one stays among the
+  components, named by nothing.
+- **`mixedSet` is about the documents the description leads to**:
+  those that a reference or a mapping value names or lands in, and
+  those each of them leads to in turn, worked out once when first
+  asked. A document that is given and that nothing leads to decides
+  nothing of the bundle (`document-nothing-leads-to.json`).
+- **The check reads a dialect as the build does.** `resourceAt` reads
+  the member that the dialect in force reads as an identifier, `id`
+  under draft-04 and `$id` after, and neither beside a `$ref` that
+  stands alone. It asks the build's `dialectOf` which dialect a
+  `$schema` names, so a URI it does not know is 2020-12, as the index
+  has it. Two held sets pin the two halves:
+  `locator-under-an-identifier-its-dialect-does-not-read.json` and
+  `identifier-under-a-dialect-the-package-does-not-know.json`.
+- **A `type` row says more of a bundle, and never makes the check
+  stricter.** Where a part is listed, a reference that the bundle
+  leaves stands as any left reference does, and a `$schema` that a row
+  of `dialects` gives is allowed in the part as it is elsewhere. Two
+  sets in a million, which `main` passes, failed for the row alone,
+  and both are held. A rule that the check adds for listed parts has
+  to pass what it passes without the row.
+- **The rows the check holds to their place are a `left` row for a
+  reference or a locator, and a `dialects` row.** A `type`, `version`,
+  `id` or `anchor` row is taken at its word, and no `embedded` row is
+  held: the fifth round's first wording, every row, was too wide.
+- **The locator rule asks whether the bundle's version reads the
+  object.** A description of 2.0 has no Link Object and no map for a
+  discriminator, so there the object is listed as `type` and its text
+  stands (`locator-in-an-object-its-version-has-not.json`).
+- **The final runs**, on the build with every repair: 1,000,000 sets,
+  100,000 each way of each generator under seeds 1036 to 1043 and from
+  8,300,001 and 8,400,001. The fifth generator failed nine, each
+  failed by `main` too, and the other four none. On 200,000 more sets,
+  the check as it was before its last two repairs and the final one
+  part on two, each failed by the first and passed by the second, and
+  the final one fails nothing that the first passes. The plan's
+  section 11 has the tables, and what the repair costs against `main`.
 
 `test/resolve/*.tsv` pins the resolver, with
 `ts/test/resolve-spec.test.ts` as the runner (optional `select`,

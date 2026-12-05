@@ -1,0 +1,87 @@
+{
+  "note": "A schema resource of a 3.1 description names a list in another document of 3.1, which holds a reference. The documents read the list and its items as data, and so do the resource definitions it is put among: under 2020-12 an item of a list in `$defs` is data. So the list is put there, as a set of one version always was. Under 2019-09 the definitions read such an item as a schema, and the list is left `outside` (test/bundle-held/list-among-a-resource-definitions.json).",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "entry": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "t",
+      "version": "1"
+    },
+    "paths": {},
+    "components": {
+      "schemas": {
+        "R": {
+          "$id": "r.json",
+          "properties": {
+            "a": {
+              "$ref": "a.json#/x-list"
+            }
+          }
+        }
+      }
+    }
+  },
+  "documents": {
+    "a.json": {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {},
+      "x-list": [
+        {
+          "$ref": "#/x-v"
+        },
+        {
+          "k": 1
+        }
+      ],
+      "x-v": {
+        "type": "string"
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {},
+      "components": {
+        "schemas": {
+          "R": {
+            "$id": "r.json",
+            "properties": {
+              "a": {
+                "$ref": "#/$defs/x-list"
+              }
+            },
+            "$defs": {
+              "x-list": [
+                {
+                  "$ref": "#/x-v"
+                },
+                {
+                  "k": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "embedded": [
+      [
+        "/components/schemas/R/$defs/x-list",
+        "https://example.com/api/a.json",
+        "/x-list",
+        "defs"
+      ]
+    ],
+    "left": [],
+    "dialects": []
+  }
+}

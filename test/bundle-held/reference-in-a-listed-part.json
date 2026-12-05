@@ -1,0 +1,51 @@
+{
+  "note": "A part that the bundle lists as `type` holds a reference, and that reference lands on a place the documents read otherwise. The check excused the part and the references that land on it, and compared what the reference in it gave a type to. It now follows what a part gives a type to, by a reference or a mapping value in it, and what lands inside it, each object once.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N1": {
+              "then": {
+                "items": {
+                  "unevaluatedProperties": {
+                    "items": {
+                      "$ref": "#nope"
+                    }
+                  }
+                },
+                "properties": {
+                  "r": {
+                    "items": {
+                      "$ref": "a.json#/components/schemas/N1"
+                    }
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-04/schema#"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "schemas": {
+              "N1": {
+                "additionalProperties": {
+                  "discriminator": {
+                    "defaultMapping": "openapi.json#/components/schemas/N1/then/items/unevaluatedProperties/items"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

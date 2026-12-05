@@ -1,0 +1,119 @@
+{
+  "note": "A reference of a 2.0 document lands on a response with `content`, a field that 2.0 does not have and 3.2 reads. The documents read the reference in it as data; in the 3.2 bundle the response was written among the components, where `content` holds media types and the reference was read. The response is listed in `left` as `type`. Both sets are the fourth generator's, cut down two ways.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "mediaTypes": {
+            "N0": {
+              "schema": {
+                "unevaluatedItems": {
+                  "propertyNames": {
+                    "then": {
+                      "$ref": "https://example.com/api/a.json#/responses/N1/content/r/examples/r"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "put": {
+              "responses": {
+                "200": {
+                  "$ref": "a.json#/responses/N0"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "responses": {
+            "N0": {
+              "schema": {
+                "$ref": "#/responses/N1/content/r"
+              }
+            },
+            "N1": {
+              "content": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "a.json#/components/schemas/None"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "callbacks": {
+            "N0": {
+              "$ref": "https://example.com/api/openapi.json#/components/mediaTypes/N0/schema/unevaluatedItems/propertyNames/then"
+            }
+          },
+          "mediaTypes": {
+            "N0": {
+              "schema": {
+                "unevaluatedItems": {
+                  "propertyNames": {
+                    "then": {
+                      "$ref": "https://example.com/api/a.json#/responses/N1/content/r/examples/r"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "put": {
+              "responses": {
+                "200": {
+                  "$ref": "a.json#/responses/N0"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "responses": {
+            "N0": {
+              "schema": {
+                "$ref": "#/responses/N1/content/r"
+              }
+            },
+            "N1": {
+              "content": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "a.json#/components/schemas/None"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "note": "A defaultMapping of a 3.2 document names a reference in data of a draft-04 schema, and types it as a schema in the documents, so it is followed there. In a 3.1 bundle no version reads the defaultMapping. Its target is brought and its text names it, but it no longer gives the part a type, so the part is listed as type rather than counted as read as it was.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "callbacks": {
+            "N0": {
+              "r": {
+                "post": {
+                  "callbacks": {
+                    "r": {
+                      "$ref": "https://example.com/api/a.json#/components/schemas/N0/oneOf/0/unevaluatedProperties"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "schemas": {
+              "N0": {
+                "oneOf": [
+                  {
+                    "unevaluatedProperties": {
+                      "unevaluatedItems": {
+                        "$ref": "#/components/schemas/N0/oneOf/1"
+                      },
+                      "$schema": "http://json-schema.org/draft-04/schema#"
+                    }
+                  },
+                  {
+                    "discriminator": {
+                      "defaultMapping": "#/components/schemas/N0/oneOf/0/unevaluatedProperties/unevaluatedItems"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

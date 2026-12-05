@@ -1,0 +1,131 @@
+{
+  "note": "A reference that is a fragment alone, or an `operationRef` that is one, is read on through a reference into another document and back into its own. The bundle kept the text where it was written, and the bundle does not keep the reference on the way, so the text named another place. Such a text is now written by where it lands, or left as `outside` where the bundle has no place for it.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "callbacks": {
+            "N1": {
+              "r": {
+                "patch": {
+                  "callbacks": {
+                    "r": {
+                      "$ref": "#/components/parameters/N0/examples/r/description"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "parameters": {
+            "N0": {
+              "examples": {
+                "r": {
+                  "$ref": "a.json#/components/schemas/N0/prefixItems/1"
+                }
+              }
+            }
+          },
+          "schemas": {
+            "N0": {
+              "dependentSchemas": {
+                "r": {
+                  "propertyNames": {
+                    "unevaluatedProperties": {
+                      "$ref": "https://example.com/api/a.json#/components/schemas/N0"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "query": {
+              "parameters": [
+                {
+                  "description": "text"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "N0": {
+                "prefixItems": [
+                  {},
+                  {
+                    "$ref": "https://example.com/api/openapi.json#/paths/~1p/query/parameters/0"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "responses": {
+            "N0": {
+              "links": {
+                "r": {
+                  "operationRef": "#/components/responses/N0/headers/r/examples/r/description"
+                }
+              },
+              "headers": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "#/components/responses/N0/content/r/examples/r"
+                    }
+                  }
+                }
+              },
+              "content": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "a.json#/paths/~1p/trace/responses/default"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "paths": {
+            "/p": {
+              "trace": {
+                "responses": {
+                  "default": {
+                    "$ref": "https://example.com/api/openapi.json#/components/responses/N0",
+                    "description": "mine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

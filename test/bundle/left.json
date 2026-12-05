@@ -42,7 +42,7 @@
         "links": {
           "Here": { "operationRef": "#/components/pathItems/a/get" },
           "There": { "operationRef": "parts/b.json#/paths/~1b/get" },
-          "Mine": { "operationRef": "#/paths/~1a/get" }
+          "Mine": { "operationRef": "#/components/pathItems/a/get" }
         },
         "schemas": { "Gone": { "$ref": "nowhere.json#/x" } },
         "pathItems": {

@@ -1,0 +1,76 @@
+{
+  "note": "An extension holding a reference that names nothing stands beside a schema's `$ref` under a dialect that does not apply siblings. A change of this round wrote it with its target, where the documents did not read it. Both sets are the fifth generator's, cut down, and pass on the base: they hold that the change does not do so again.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N1": {
+              "else": {
+                "$ref": "https://example.com/api/c.json#/components/schemas/N1",
+                "x-e": {
+                  "$ref": "#/nowhere"
+                }
+              },
+              "$schema": "http://json-schema.org/draft-04/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "components": {
+            "schemas": {
+              "N1": {}
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "schemas": {
+            "N0": {
+              "dependentSchemas": {
+                "r": {
+                  "dependentSchemas": {
+                    "r": {
+                      "$ref": "a.json#/responses/N1/headers/r/schema",
+                      "x-e": {
+                        "$ref": "#/nowhere"
+                      }
+                    }
+                  },
+                  "$schema": "http://json-schema.org/draft-04/schema#"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "responses": {
+            "N1": {
+              "headers": {
+                "r": {
+                  "schema": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "note": "Every document here is of the description's version, 3.0, or has none, which is read as 3.0. A reference read where the model puts a schema names content that a Path Item reference typed in another document. Under `slots: 'all'` that content is written in the place of the reference, as in a bundle of one version it always was: where no document is of another version, the bundle asks none of the questions that Decision 37 adds, and writes what it wrote before them.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "options": { "slots": "all" },
+  "entry": {
+    "openapi": "3.0.3",
+    "paths": { "/q": { "$ref": "c.json#/X", "summary": "o" } },
+    "components": {
+      "schemas": {
+        "X": {
+          "properties": { "q": { "properties": { "q": { "properties": { "q": { "$ref": "sub/b.json" } } } } } }
+        }
+      }
+    }
+  },
+  "documents": {
+    "sub/b.json": {
+      "Y": {
+        "get": {
+          "responses": {
+            "200": {
+              "content": {
+                "a/b": {
+                  "schema": {
+                    "properties": {
+                      "q": {
+                        "properties": { "q": { "properties": { "q": { "$ref": "../c.json#/X" } } } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "c.json": { "X": { "properties": { "q": { "properties": { "q": { "$ref": "sub/b.json#/A" } } } } } }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.0.3",
+      "paths": {
+        "/q": {
+          "properties": { "q": { "properties": { "q": { "$ref": "sub/b.json#/A" } } } },
+          "summary": "o"
+        }
+      },
+      "components": {
+        "schemas": {
+          "X": {
+            "properties": {
+              "q": {
+                "properties": { "q": { "properties": { "q": { "$ref": "#/components/schemas/b" } } } }
+              }
+            }
+          },
+          "b": {
+            "Y": {
+              "get": {
+                "responses": {
+                  "200": {
+                    "content": {
+                      "a/b": {
+                        "schema": {
+                          "properties": {
+                            "q": {
+                              "properties": {
+                                "q": {
+                                  "properties": {
+                                    "q": {
+                                      "properties": {
+                                        "q": { "properties": { "q": { "$ref": "sub/b.json#/A" } } }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "embedded": [
+      ["/paths/~1q", "https://example.com/api/c.json", "/X", "inline"],
+      ["/components/schemas/b", "https://example.com/api/sub/b.json", "", "component"],
+      [
+        "/components/schemas/b/Y/get/responses/200/content/a~1b/schema/properties/q/properties/q/properties/q",
+        "https://example.com/api/c.json",
+        "/X",
+        "inline"
+      ]
+    ],
+    "left": [
+      ["/paths/~1q/properties/q/properties/q", "sub/b.json#/A", "not-found"],
+      [
+        "/components/schemas/b/Y/get/responses/200/content/a~1b/schema/properties/q/properties/q/properties/q/properties/q/properties/q",
+        "sub/b.json#/A",
+        "not-found"
+      ]
+    ],
+    "dialects": []
+  }
+}

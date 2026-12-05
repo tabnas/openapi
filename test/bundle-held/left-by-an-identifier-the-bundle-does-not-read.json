@@ -1,0 +1,61 @@
+{
+  "note": "A reference in a schema resource of a 3.x document, which names nothing, is left. Its text was written to name the place it named by the resource identifier. The description is of a version that reads no identifier, so in the bundle the text named a document that is not there. It is now written to name the place in its own document.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "paths": {
+          "/p": {
+            "parameters": [
+              {
+                "$ref": "sub/b.json#/components/headers/N0/schema/prefixItems/1"
+              }
+            ]
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "contentSchema": {
+                    "dependentSchemas": {
+                      "r": {
+                        "$ref": "#/components/headers/N0/schema/if/else"
+                      }
+                    },
+                    "$id": "I2.s"
+                  },
+                  "id": "https://e.org/I2"
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "prefixItems": [
+                    {},
+                    {
+                      "$ref": "https://example.com/api/a.json#/components/headers/N0/schema/contentSchema/dependentSchemas/r"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

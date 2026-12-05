@@ -1,0 +1,37 @@
+{
+  "note": "A Response reference of a 3.1 description types a map in the data of a 2.0 response, and in it the `examples`, which 2.0 reads as plain JSON. An Example reference of the description lands on one of them, a `$ref` map. In the documents it is plain JSON, which 2.0 has no state of an Example to change. In the bundle the place is one that 3.1 gives no state, and the landing gave it one: its `$ref` was read as a reference, with a text written for its own document. A reference that lands on plain JSON is now named in the object above it only where the bundle reads the place as the documents do, and is listed as `outside` where not. The fourth generator failed this set under seed 31; it fails on the build before Decision 37 too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": {
+            "N0": { "$ref": "sub/b.json#/responses/N0/content/r" },
+            "N1": {
+              "headers": {
+                "r": { "examples": { "r": { "$ref": "sub/b.json#/responses/N0/content/r/examples/r" } } }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": {
+            "N0": {
+              "content": {
+                "r": {
+                  "examples": { "r": { "$ref": "../openapi.json#/components/responses/N1/headers" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -50,18 +50,19 @@ that is not valid by the OpenAPI schema is read and resolved all the
 same, and nothing here says how many of the corpus's documents are
 valid.
 
-A bundle of documents of more than one version of OpenAPI is not held
-to meaning what its documents mean. The bundle is one document, read
-by one version, and the
-[reference](../ts/doc/reference.md#what-a-bundle-does-not-keep) says
-what is not kept.
+A bundle of documents of more than one version of OpenAPI is held to
+meaning what its documents mean only where it can. The bundle is one
+document, read by one version, and a part that the two versions read
+as different things is listed in its `left` report and not compared.
+The [reference](../ts/doc/reference.md#what-a-bundle-does-not-keep)
+says what is not kept.
 
 The corpus is what its sources publish, and it has little of some
 things the specification allows. The figures say how many of its
 descriptions are of 3.1 and of 3.2, and which features of YAML its
 documents use: some they do not use at all. What the corpus lacks is
 held by fixtures written from the specification's text, and by sets of
-documents that three generators write.
+documents that five generators write.
 
 ## The figures
 
@@ -268,11 +269,57 @@ packages named above.
   apidef's `main` that has its own parsing still. The gate also
   compares what the two commits make of 120 descriptions, and all 120
   results are the same, byte for byte.
-- **The generated sets** are behind claim 3, beside the corpus. Three
+- **The generated sets** are behind claim 3, beside the corpus. Five
   generators write sets of documents in shapes the corpus has few of:
   a pointer that is read on through a reference, two schemas with one
-  identifier, a reference that lands on plain JSON. Each set is
-  resolved and written as one document, and the bundle is held to
-  resolving to what its documents resolve to. The suite holds 2,300
-  sets on every run. Run for longer, under seeds they had not had, the
-  generators wrote 500,000 sets, and no bundle failed.
+  identifier, a reference that lands on plain JSON, documents of two
+  versions that read a place differently, and schemas of several
+  dialects. Each set is resolved and written as one document, and the
+  bundle is held to resolving to what its documents resolve to, with
+  what it lists in `left`. The suite holds 4,300 sets on every run.
+  Run for longer, under seeds that no build had run, the generators
+  wrote 1,000,000 sets, 100,000 each way for each generator. The first
+  four failed none, and the fifth 9, about one set in 22,000 of its
+  own. The build from before the repair for documents of two versions
+  fails each of the 9 too, on its own check. An earlier run of as
+  many, under other seeds, found one set more of the third generator,
+  which stands: a member beside a reference in data that the bundle
+  does not have, where the reference's target is written in its place
+  and is itself a reference that is left. That build writes the same
+  bundle, and its check, which does not hold what is beside a
+  reference that is left, passes it. A part that the two versions
+  read differently is listed as a `type` row, not compared, and a
+  quarter to a third of the sets of documents of two versions list
+  one. One `type` row excuses one part: the members of
+  that part, where it is and at each place that a reference landing on
+  it or inside it puts it. It does not excuse what a reference inside
+  the part names, which is compared where it is, nor the fields that a
+  reference reading the part lays over it. `tools/corpus/bundle-mutate.cjs`
+  measures how much of a bundle the check sees, by changing one map of
+  each bundle that passes, and says of each change the check passes
+  where it is. Of 11,917 such changes, in 1,500 sets of each generator
+  each way, the check fails 11,197. It passes 347 that the bundle's
+  meaning does not see, since the bundle resolves to the same tree; 134
+  inside a part listed as `type`; 219 in content the bundle brings
+  that the comparison does not come to, which is content that only a
+  mapping value or another locator names, content reached only through
+  a listed part, and content beside a reference that is left; and 20
+  elsewhere. The build from before the repair for documents of two
+  versions, measured the same way, fails 10,312 of 11,448 and passes
+  419 elsewhere: what the check does not compare is older than the
+  repair, and the check now sees more of a bundle than it did.
+- **A locator that only its own version reads.** A `defaultMapping`
+  or an `operationRef` of a document whose version reads it, in a
+  bundle whose version does not, is written as a URI reference that
+  names what it named and listed with a `version` row. Its text is
+  held to naming what the documents found, and what it names is not
+  typed by it in the bundle. That is so where the bundle's version
+  reads the object that holds it. Where it has no such object, a Link
+  in a description of 2.0, the object is listed as `type`, and the
+  text stands as written.
+- **A set of one version** is bundled as it was before the repair for
+  documents of two versions, but for one repair: a reference in a
+  schema resource of the description that names the description by
+  its URI stands as written, and is read under the description's URI
+  as it was in the documents. Of 17,461 sets of one version from three
+  generators, 120 moved, each by that repair alone.

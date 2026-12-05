@@ -1,0 +1,46 @@
+{
+  "note": "A reference in a schema resource of a 3.2 document, read in data of a 2.0 description, names nothing and is left. The bundle writes its text to name the same place in its own document, which the check holds for the left row. Where the resolved trees compare the text as a string, the check did not count it as the old text written again. A left row whose text names what it named now vouches for the pair.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "swagger": "2.0",
+        "paths": {
+          "/p": {
+            "post": {
+              "parameters": [
+                {
+                  "$ref": "a.json#/components/schemas/N0"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "schemas": {
+              "N0": {
+                "contentSchema": {
+                  "allOf": [
+                    {
+                      "unevaluatedItems": {
+                        "$ref": "#/components/schemas/N0/oneOf/0/else"
+                      },
+                      "$id": "I1.s"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "note": "A schema resource of a 3.1 description names, from `prefixItems`, the `examples` of a 3.0 header's media type, and an Example reference there lands on a map in the data of a 2.0 response, which holds a `$ref`. 2.0 has no state of an Example, so the documents read that map as data, and under the default slots its `$ref` is no reference. From inside the resource it was put among the resource's `$defs`, where it is a schema and its `$ref` is read. Such a target is now `outside` where it has a member that means more, as `fits` has it in the description's own space. The fourth generator failed this set under seed 33; it fails on the build before Decision 37 too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": {
+              "$defs": {
+                "r": {
+                  "prefixItems": [{ "$ref": "sub/b.json#/components/headers/N0/content/r/examples" }]
+                }
+              },
+              "$id": "I2.s"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": {
+            "N1": {
+              "content": {
+                "r": {
+                  "examples": { "r": { "$ref": "sub/b.json#/components/parameters/N0/content/r/examples/r" } }
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "components": {
+            "headers": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "examples": { "r": { "$ref": "../a.json#/responses/N1/content/r/examples/r" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

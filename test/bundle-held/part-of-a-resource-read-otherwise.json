@@ -1,0 +1,45 @@
+{
+  "note": "A reference lands in a schema resource of a 3.1 document, on a part that a 3.2 description reads otherwise than the document did. Outside a resource the bundle leaves such a target as `outside`; inside one it named the part all the same. It now asks the same question there.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "requestBodies": {
+            "N0": {
+              "content": {
+                "r": {
+                  "$ref": "a.json#/components/schemas/N0/items/then/then/contentSchema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "schemas": {
+              "N0": {
+                "items": {
+                  "then": {
+                    "then": {
+                      "contentSchema": {
+                        "$ref": "#/components/schemas/N0/propertyNames/properties"
+                      }
+                    }
+                  }
+                },
+                "id": "https://e.org/I0",
+                "$schema": "http://json-schema.org/draft-04/schema#"
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

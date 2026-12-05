@@ -1,0 +1,75 @@
+{
+  "note": "Under slots: all a reference in data of a 2.0 document, with a member beside it, is written in a place of a 3.1 description that has a type. A reference in data has nothing beside it that is read, so the bundle writes it alone, and it said nothing of the member it left out. It is a sibling row now. The bundle was wrong in its report.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "requestBodies": {
+            "N0": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "additionalProperties": {
+                      "$ref": "a.json#/definitions/N0/contentSchema/then/if"
+                    },
+                    "$id": "I0.s"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "contentSchema": {
+                "then": {
+                  "if": {
+                    "not": {
+                      "$ref": "#/definitions/N0/contentSchema/then/patternProperties/r"
+                    }
+                  },
+                  "patternProperties": {
+                    "r": {
+                      "$ref": "a.json#/responses/N1/schema/properties/r",
+                      "allOf": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "N1": {
+              "schema": {
+                "properties": {
+                  "r": {
+                    "$ref": "https://example.com/api/sub/b.json#/paths/~1p/patch/responses"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "swagger": "2.0",
+          "paths": {
+            "/p": {
+              "patch": {
+                "responses": {}
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

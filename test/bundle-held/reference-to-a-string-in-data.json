@@ -1,0 +1,41 @@
+{
+  "note": "Under slots: 'all' a reference in data names a Reference Object of a 3.2 document, which names a string. The first build of Decision 37 asked whether the place reads the target as its document does, found that a 2.0 description reads it as data, and left the reference outside, which the check failed: it allowed a left reference only where the documents have a map. Under slots: 'all' a reference in data is followed too, and a target that is a reference with nothing beside it that its own version reads resolves to the same wherever it is written, so it is written in the place.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "options": { "slots": "all" },
+      "entry": {
+        "swagger": "2.0",
+        "paths": { "/p": { "patch": { "parameters": [{ "$ref": "a.json#/components/parameters/N0" }] } } }
+      },
+      "documents": {
+        "a.json": {
+          "components": {
+            "parameters": {
+              "N0": { "examples": { "r": { "$ref": "sub/b.json#/components/parameters/N1/examples/r" } } }
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "mediaTypes": {
+              "N1": {
+                "itemSchema": { "unevaluatedItems": { "prefixItems": [{ "description": "mine" }] } }
+              }
+            },
+            "parameters": {
+              "N1": {
+                "examples": {
+                  "r": {
+                    "$ref": "b.json#/components/mediaTypes/N1/itemSchema/unevaluatedItems/prefixItems/0/description"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

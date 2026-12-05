@@ -1,0 +1,29 @@
+{
+  "note": "A reference lands on the `$defs` of a schema resource into which the bundle writes what the resource names outside it. The check allowed those members only by the path of the resource, and failed the reference that reads the map by another. It now allows them at the map the bundle wrote, by any path to it.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "pathItems": {
+            "N0": { "parameters": [{ "schema": { "$ref": "sub/b.json#/components/mediaTypes/N0/schema/$defs" } }] }
+          }
+        }
+      },
+      "documents": {
+        "a.json": { "swagger": "2.0", "info": {}, "definitions": { "N1": {} } },
+        "sub/b.json": {
+          "openapi": "3.2.0",
+          "info": {},
+          "components": {
+            "mediaTypes": {
+              "N0": { "schema": { "contains": { "$ref": "../a.json#/definitions/N1" }, "$defs": {}, "$id": "I1.s" } }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

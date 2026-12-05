@@ -1,0 +1,57 @@
+{
+  "note": "Under `slots: 'all'` an operation named from the place of an operation, where the model has data, is content that nothing gave a type, and a discriminator's `mapping` in it is read by nothing in the documents. Written in the place of its reference it is an operation, and the mapping value is read. Before 3.1 that changes nothing it resolves to: no dialect is read, and the members beside a reference are ignored in a schema as in data. So the operation is written in place, and the mapping value names what it named.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "options": { "slots": "all" },
+  "entry": {
+    "openapi": "3.0.3",
+    "info": { "title": "t", "version": "1" },
+    "paths": { "/a": { "post": { "$ref": "ops.json#/postA" } } },
+    "components": { "schemas": { "A": { "type": "object" } } }
+  },
+  "documents": {
+    "ops.json": {
+      "postA": {
+        "operationId": "postA",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [{ "$ref": "openapi.json#/components/schemas/A" }],
+                "discriminator": { "propertyName": "kind", "mapping": { "a": "openapi.json#/components/schemas/A" } }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "ok" } }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.0.3",
+      "info": { "title": "t", "version": "1" },
+      "paths": {
+        "/a": {
+          "post": {
+            "operationId": "postA",
+            "requestBody": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "oneOf": [{ "$ref": "#/components/schemas/A" }],
+                    "discriminator": { "propertyName": "kind", "mapping": { "a": "#/components/schemas/A" } }
+                  }
+                }
+              }
+            },
+            "responses": { "200": { "description": "ok" } }
+          }
+        }
+      },
+      "components": { "schemas": { "A": { "type": "object" } } }
+    },
+    "embedded": [["/paths/~1a/post", "https://example.com/api/ops.json", "/postA", "inline"]],
+    "left": [],
+    "dialects": []
+  }
+}

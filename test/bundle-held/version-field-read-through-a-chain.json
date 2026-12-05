@@ -1,0 +1,70 @@
+{
+  "note": "A 3.1 document has a field beside a reference that a 3.0 description does not read, and a reference of a third document lands on that field. The bundle says the field stands unread with a `version` row, and the check takes the field out of its document and resolves the documents again. It restored only the rows of the description itself, so the reference of the third document, which the chain rule leaves as written once the field is gone, read as a difference. The check now follows chains of references into the field, in every document.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "examples": {
+            "N0": {
+              "$ref": "https://example.com/api/a.json#/paths/~1p/parameters/0/examples/r"
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "parameters": [
+              {
+                "$ref": "sub/b.json#/paths/~1p/parameters/1"
+              }
+            ]
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "examples": {
+              "N0": {}
+            }
+          },
+          "paths": {
+            "/p": {
+              "parameters": [
+                {
+                  "examples": {
+                    "r": {
+                      "$ref": "#/components/examples/N0",
+                      "description": "mine"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "sub/b.json": {
+          "paths": {
+            "/p": {
+              "parameters": [
+                {},
+                {
+                  "examples": {
+                    "r": {
+                      "$ref": "../openapi.json#/components/examples/N0/description"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

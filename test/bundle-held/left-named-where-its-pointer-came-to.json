@@ -1,0 +1,81 @@
+{
+  "note": "A reference in data, under slots: all, whose pointer is read on through a reference of the description into another document, and which the bundle leaves. Its text in the bundle names the place its pointer came to, in the other document, as refer writes a reference that is found. The check held the text to the place the pointer was written to name alone. It now takes where the pointer came to as well: the landing, and for one that names nothing the place it reached with the steps it had left. The bundle was right.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "paths": {
+          "/q": {
+            "$ref": "sub/b.json#/Y"
+          }
+        },
+        "x-d": {
+          "$ref": "sub/b.json"
+        }
+      },
+      "documents": {
+        "a.json": {
+          "Z": {
+            "$ref": "a.json#/pet"
+          },
+          "pet": {
+            "properties": {
+              "q": {
+                "default": {
+                  "k": {
+                    "$ref": "openapi.json#/x-d/Y"
+                  }
+                }
+              }
+            },
+            "$id": "pet.s"
+          }
+        },
+        "sub/b.json": {
+          "Y": {
+            "get": {
+              "responses": {
+                "200": {
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "properties": {
+                          "q": {
+                            "properties": {
+                              "q": {
+                                "properties": {
+                                  "r": {
+                                    "$ref": "../a.json#/Z"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "pet": {}
+        },
+        "d.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "A": {
+                "$ref": "sub/b.json#/pet"
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

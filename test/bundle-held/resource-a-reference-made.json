@@ -1,0 +1,55 @@
+{
+  "note": "A map of the description has an `$id` in a place the model reads as data, and a reference makes it a schema. The bundle named a place in it by that identifier from another resource, and in the bundle no reference types the map before the identifier is read, so the text named nothing. Such a place is now named by the description's URI and a pointer.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "propertyNames": {
+                "prefixItems": [
+                  {},
+                  {
+                    "id": "https://e.org/I0",
+                    "$schema": "http://json-schema.org/draft-04/schema#"
+                  }
+                ],
+                "additionalProperties": {
+                  "unevaluatedItems": {
+                    "if": {
+                      "$ref": "a.json#/components/schemas/N0/not/patternProperties/r/contains"
+                    }
+                  }
+                },
+                "$schema": "https://json-schema.org/draft/2019-09/schema"
+              },
+              "$id": "I2.s"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "components": {
+            "schemas": {
+              "N0": {
+                "not": {
+                  "patternProperties": {
+                    "r": {
+                      "contains": {
+                        "$ref": "openapi.json#/components/schemas/N0/propertyNames/prefixItems/1"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

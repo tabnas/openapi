@@ -1,0 +1,64 @@
+{
+  "note": "A schema resource of a 3.2 description names, from inside it, a place of the description outside it, which goes among the resource's `$defs`. A reference in a 2.0 document lands on that `$defs` map. Something in the description leads to that document, but not to the part the reference is in, so the bundle never has it. The bundle counted that landing, put nothing in the map and left the reference `outside`, where its own bundle, which has no such reference, put the target in the map: the bundle was not its own bundle. A writing that refused a map only for references it did not bring is written again with that map spared, and kept where what it then brings lands on none of the maps spared. The fourth generator failed this set under seed 38 with `slots: 'all'`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": {
+              "contains": {
+                "$defs": {},
+                "oneOf": [
+                  {
+                    "$ref": "openapi.json#/components/schemas/N1/additionalProperties/properties/r"
+                  }
+                ],
+                "$id": "I1.s"
+              }
+            },
+            "N1": {
+              "$defs": {
+                "r": {
+                  "patternProperties": { "r": { "$ref": "a.json#/components/schemas/N0/additionalProperties/else" } }
+                }
+              },
+              "additionalProperties": { "properties": { "r": {} } }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "info": {},
+          "components": {
+            "responses": { "N0": { "$ref": "https://example.com/api/sub/b.json#/responses/N0" } },
+            "schemas": { "N0": { "additionalProperties": { "else": {} } } }
+          }
+        },
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": {
+            "N0": {},
+            "N1": {
+              "headers": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "https://example.com/api/openapi.json#/components/schemas/N0/contains/$defs"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "note": "An `operationRef` names a field beside a 3.0 schema's `$ref`, which the 3.1 bundle does not keep where the `operationRef` names it. It named nothing in the bundle, with no row to say so. It is now left as written, `outside`, and the schema is listed as `type`. The set is the fifth generator's, cut down.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "responses": {
+            "N0": {
+              "links": {
+                "r": {
+                  "operationRef": "sub/b.json#/components/headers/N0/content/r/schema/propertyNames/description"
+                }
+              },
+              "headers": {
+                "r": {
+                  "$ref": "sub/b.json#/components/headers/N0"
+                }
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {}
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "headers": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "propertyNames": {
+                        "$ref": "../openapi.json#/paths/~1p",
+                        "description": "mine"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

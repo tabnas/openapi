@@ -34,10 +34,7 @@
             "$ref": "#/components/schemas/B",
             "description": "beside"
           },
-          "B": {
-            "$schema": "https://spec.openapis.org/oas/3.1/dialect/base",
-            "$ref": "#/components/schemas/Never"
-          },
+          "B": { "$ref": "#/components/schemas/Never" },
           "Never": false
         }
       }
@@ -64,8 +61,7 @@
     ],
     "left": [],
     "dialects": [
-      ["/components/schemas/A", "https://spec.openapis.org/oas/3.1/dialect/base"],
-      ["/components/schemas/B", "https://spec.openapis.org/oas/3.1/dialect/base"]
+      ["/components/schemas/A", "https://spec.openapis.org/oas/3.1/dialect/base"]
     ]
   }
 }

@@ -1,0 +1,56 @@
+{
+  "note": "A response of a 3.1 document is a reference with a `description` beside it, which 3.1 reads in the place of its target's own, and the target has a type the reference does not expect, so the 3.0 bundle has no place for it at first. Once a reference of another type brings the target, the response's reference is named there, and the bundle read it by the 3.0 rule, under which a `description` beside a reference is nothing, with nothing said. A field that only its own version read is now listed in `left` as `version` where such a reference is named later, as it is where the reference is named at once.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "info": { "title": "t", "version": "1" },
+        "paths": {
+          "/p": {
+            "get": {
+              "responses": { "default": { "$ref": "a.json#/components/callbacks/N0/r/trace/responses/default" } },
+              "requestBody": { "$ref": "a.json#/components/schemas/N0" }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "info": {},
+          "components": {
+            "callbacks": {
+              "N0": {
+                "r": {
+                  "trace": {
+                    "responses": {
+                      "default": {
+                        "$ref": "https://example.com/api/sub/b.json#/components/parameters/N0/schema/not/additionalProperties/externalDocs",
+                        "description": "mine"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "schemas": {
+              "N0": {
+                "dependentSchemas": {
+                  "r": { "unevaluatedProperties": { "$ref": "sub/b.json#/components/parameters/N0/schema" } }
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "components": {
+            "parameters": { "N0": { "schema": { "not": { "additionalProperties": { "externalDocs": {} } } } } }
+          }
+        }
+      }
+    }
+  ]
+}

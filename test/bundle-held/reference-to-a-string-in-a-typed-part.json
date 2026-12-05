@@ -1,0 +1,358 @@
+{
+  "note": "A pointer is read on through a reference that has a field beside it, to that field, which is a string or a Boolean. In the bundle the reference was written as the end of its chain, and the pointer then named a member the bundle does not have. The pointer now lands on the field where the bundle keeps it, and where it does not, the reference is left `outside` or its part is listed as `type`. Every set is the fifth generator's, cut down; the fourth is the review's `older-pointer-through-to-string-2.0` too. The second passes on the base, and failed on an earlier build of this change.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "responses": {
+            "N0": {
+              "$ref": "sub/b.json#/components/responses/N0"
+            }
+          },
+          "schemas": {
+            "N1": {
+              "allOf": [
+                {
+                  "$ref": "a.json#/definitions/N0",
+                  "$defs": {}
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "not": {
+                "$ref": "openapi.json#/components/responses/N0/description"
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "components": {
+            "responses": {
+              "N0": {
+                "description": true
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "responses": {
+            "N1": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "$ref": "#/components/schemas/N0"
+                  }
+                }
+              }
+            }
+          },
+          "schemas": {
+            "N0": {
+              "allOf": [
+                {
+                  "$ref": "#/paths/~1p/post/responses/200/description"
+                }
+              ]
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "post": {
+              "responses": {
+                "200": {
+                  "$ref": "a.json#/components/pathItems/N0/additionalOperations/r/responses/200"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "pathItems": {
+              "N0": {
+                "additionalOperations": {
+                  "r": {
+                    "responses": {
+                      "200": {
+                        "$ref": "c.json#/components/securitySchemes/N0/flows/implicit/scopes",
+                        "description": "mine"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "securitySchemes": {
+              "N0": {
+                "flows": {
+                  "implicit": {
+                    "scopes": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "items": {
+                "$ref": "https://example.com/api/a.json#/components/schemas/N0/prefixItems/1",
+                "type": "string"
+              }
+            },
+            "N1": {
+              "prefixItems": [
+                {},
+                {
+                  "allOf": [
+                    {
+                      "$ref": "https://example.com/api/a.json#/paths/~1p/query/callbacks",
+                      "description": "mine"
+                    }
+                  ]
+                }
+              ],
+              "$schema": "http://json-schema.org/draft-07/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "components": {
+            "schemas": {
+              "N0": {
+                "prefixItems": [
+                  {},
+                  {
+                    "additionalProperties": {
+                      "$ref": "https://example.com/api/openapi.json#/components/schemas/N1/prefixItems/1/allOf/0/description"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "query": {
+                "callbacks": {}
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "swagger": "2.0",
+        "parameters": {
+          "N0": {
+            "schema": {
+              "properties": {
+                "r": {
+                  "$ref": "a.json#/components/schemas/N0/unevaluatedItems/additionalProperties/contentSchema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "examples": {
+              "N0": {
+                "$ref": "#/components/parameters/N0/examples/r"
+              }
+            },
+            "parameters": {
+              "N0": {
+                "examples": {
+                  "r": {
+                    "$ref": "c.json#/components/parameters/N0/examples/r"
+                  }
+                }
+              }
+            },
+            "schemas": {
+              "N0": {
+                "unevaluatedItems": {
+                  "additionalProperties": {
+                    "contentSchema": {
+                      "contains": {
+                        "$ref": "#/components/examples/N0/description"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "parameters": {
+              "N0": {
+                "examples": {
+                  "r": {
+                    "description": "mine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "schemas": {
+            "N0": {
+              "prefixItems": [
+                {
+                  "$ref": "sub/b.json#/components/callbacks/N1/r/post/parameters/0"
+                }
+              ],
+              "if": {
+                "then": {
+                  "$ref": "sub/b.json#/components/callbacks/N1/r/post/parameters/0/description"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "paths": {
+            "/p": {
+              "options": {
+                "parameters": [
+                  {}
+                ]
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "callbacks": {
+              "N1": {
+                "r": {
+                  "post": {
+                    "parameters": [
+                      {
+                        "$ref": "https://example.com/api/a.json#/paths/~1p/options/parameters/0",
+                        "description": "mine"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "links": {
+            "N0": {
+              "$ref": "sub/b.json#/paths/~1p/query"
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "components": {
+            "headers": {
+              "N1": {
+                "content": {
+                  "r": {
+                    "schema": {}
+                  }
+                }
+              }
+            },
+            "parameters": {
+              "N0": {
+                "schema": {
+                  "x-e": {
+                    "$ref": "#/components/parameters/N0/content/r/itemSchema/description"
+                  }
+                },
+                "content": {
+                  "r": {
+                    "itemSchema": {
+                      "$ref": "https://example.com/api/sub/b.json#/components/headers/N1/content/r/schema",
+                      "description": "mine"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "query": {
+                "parameters": [
+                  {
+                    "$ref": "#/components/parameters/N0"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

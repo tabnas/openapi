@@ -1,0 +1,52 @@
+{
+  "note": "A member is written beside a reference where no version reads it, and a pointer of the documents reads into that member. The bundle wrote the reference's target in its place, which drops what is beside it, so the pointer named nothing. A target is now written in the place of such a reference only where no pointer reads a member beside it; else it is put among the components, or left as `outside`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "responses": {
+            "N0": {
+              "content": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "#/components/schemas/N0/prefixItems/1/then/description"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "schemas": {
+            "N0": {
+              "prefixItems": [
+                {},
+                {
+                  "then": {
+                    "$ref": "https://example.com/api/a.json#/definitions/N0/anyOf",
+                    "description": "mine"
+                  }
+                }
+              ],
+              "$schema": "http://json-schema.org/draft-04/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "definitions": {
+            "N0": {
+              "anyOf": []
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

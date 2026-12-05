@@ -1,0 +1,47 @@
+{
+  "note": "A schema of a 3.1 document is brought into a 3.2 description, and the bundle gives it its `$schema` as its first member. Resolved through a reference with a `$schema` of its own laid over it, the documents have that member last. The check compared member order, and now lets `$schema` alone move, where the bundle says it gave a dialect.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "paths": {
+          "/p": {
+            "delete": {
+              "callbacks": {
+                "r": {
+                  "$ref": "c.json#/definitions/N1"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "schemas": {
+              "N1": {
+                "contains": {
+                  "$dynamicRef": "#dy"
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "definitions": {
+            "N1": {
+              "items": {
+                "$ref": "sub/b.json#/components/schemas/N1/contains",
+                "$schema": "https://json-schema.org/draft/2020-12/schema"
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

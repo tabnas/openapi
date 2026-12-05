@@ -1,0 +1,51 @@
+{
+  "note": "A 2.0 document has a reference where its model reads data, with a field beside it, and a 3.0 description under `slots: 'all'` brings it. A reference of the bundle's may give that place a type that reads the field, which the 2.0 document had no state for. The field is now left out where the reference comes to a map, unless a pointer reads it.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "callbacks": {
+            "N1": {
+              "$ref": "a.json#/definitions/N1/anyOf/0/items"
+            }
+          },
+          "schemas": {
+            "N0": {
+              "allOf": [
+                {
+                  "additionalProperties": {
+                    "$ref": "a.json#/definitions/N1/anyOf"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N1": {
+              "anyOf": [
+                {
+                  "items": {
+                    "not": {
+                      "$ref": "#/definitions/N1/anyOf/0/items",
+                      "properties": {}
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

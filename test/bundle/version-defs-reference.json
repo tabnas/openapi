@@ -1,0 +1,43 @@
+{
+  "note": "A description of 3.1 names a schema of a 3.0 document with a `$ref` map in its `$defs`. A 3.0 schema has no `$defs`, so the map is data there, and the 3.1 bundle would read it as a reference. The schema is brought as it was written, and `$defs` is listed in `left` as `type`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "entry": {
+    "openapi": "3.1.0",
+    "info": { "title": "t", "version": "1" },
+    "paths": {},
+    "components": { "schemas": { "Pet": { "$ref": "old.json#/components/schemas/Pet" } } }
+  },
+  "documents": {
+    "old.json": {
+      "openapi": "3.0.3",
+      "info": { "title": "t", "version": "1" },
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Pet": { "type": "object", "$defs": { "tag": { "$ref": "#/components/schemas/Tag" } } },
+          "Tag": { "type": "string" }
+        }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": { "title": "t", "version": "1" },
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Pet": { "$ref": "#/components/schemas/Pet_2" },
+          "Pet_2": { "type": "object", "$defs": { "tag": { "$ref": "#/components/schemas/Tag" } } }
+        }
+      }
+    },
+    "embedded": [
+      ["/components/schemas/Pet_2", "https://example.com/api/old.json", "/components/schemas/Pet", "component"]
+    ],
+    "left": [
+      ["/components/schemas/Pet_2/$defs", "https://example.com/api/old.json#/components/schemas/Pet/$defs", "type"]
+    ],
+    "dialects": []
+  }
+}

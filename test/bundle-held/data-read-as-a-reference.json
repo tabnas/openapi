@@ -1,0 +1,123 @@
+{
+  "note": "A document's version reads a `$ref` map as data where the description's version reads a reference: in the `links` of a 2.0 response, in a 3.0 schema's `unevaluatedItems` or `else`, in a 2.0 schema's `dependentSchemas`. Brought into the bundle as it was written, the map was read as a reference that named nothing there, and the bundle did not say so. Such a part is now listed in `left` as `type`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "info": { "title": "t", "version": "1" },
+        "components": { "responses": { "N0": { "$ref": "a.json#/responses/N0" } } }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": { "N0": { "links": { "r": { "$ref": "#/definitions/N0/additionalProperties/not" } } } }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": {
+              "$defs": {
+                "r": { "unevaluatedItems": { "$ref": "a.json#/components/requestBodies/N0/content/r/schema/else" } }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "components": {
+            "requestBodies": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "unevaluatedItems": { "$ref": "openapi.json#/components/schemas/N0/not/else/oneOf/0" },
+                      "else": { "$ref": "#/components/requestBodies/N0/content/r/schema" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "pathItems": { "N0": { "put": { "responses": { "200": { "$ref": "sub/b.json#/responses/N1" } } } } }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": {
+            "N1": { "content": { "r": { "$ref": "../a.json#/paths/~1p/additionalOperations/r/parameters/0" } } }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": {
+              "then": { "else": { "$ref": "https://example.com/api/a.json#/definitions/N1/dependentSchemas/r" } }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "definitions": {
+            "N1": {
+              "dependentSchemas": {
+                "r": {
+                  "$defs": {
+                    "r": { "$ref": "https://example.com/api/openapi.json#/components/schemas/N0/unevaluatedItems" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": {
+            "N0": { "anyOf": [{ "discriminator": { "defaultMapping": "sub/b.json#/components/schemas/N1" } }] }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "components": {
+            "schemas": { "N1": { "prefixItems": [{ "else": { "$ref": "#/components/headers/N1/content/r" } }] } }
+          }
+        }
+      }
+    }
+  ]
+}

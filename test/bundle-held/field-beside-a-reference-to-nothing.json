@@ -1,0 +1,45 @@
+{
+  "note": "Under `slots: 'all'` a `$ref` map with a `summary` beside it is in the data of a 2.0 document, and its chain of references ends on one that names nothing. The bundle reads its place as a schema's, and a first build of the repair of Decision 37 wrote the reference alone, as it writes a reference in data where the bundle reads a type. A reference that comes to no map is left as written, and no version reads what is beside it, so it now stays as it was.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "callbacks": {
+            "N0": { "r": { "post": { "requestBody": { "$ref": "a.json#/definitions/N1/dependentSchemas/r/allOf" } } } }
+          },
+          "schemas": {
+            "N0": { "oneOf": [{ "propertyNames": { "$ref": "a.json#/responses/N0" } }] },
+            "N1": { "anyOf": [{}, { "not": { "$ref": "a.json#/definitions/N1/oneOf/1/$defs/r" } }] }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "definitions": {
+            "N1": {
+              "dependentSchemas": {
+                "r": {
+                  "allOf": [
+                    {
+                      "$ref": "https://example.com/api/openapi.json#/components/schemas/N1/anyOf/1/not",
+                      "summary": "mine"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "responses": {
+            "N0": { "content": { "r": { "itemSchema": { "$ref": "#/definitions/N1/dependentSchemas/r" } } } }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}
