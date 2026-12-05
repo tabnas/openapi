@@ -352,9 +352,10 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
     const fields = allow.unreadLeaves?.get(b)?.get(k)
     if (null === fields) continue
     if (undefined !== fields) {
-      for (const f of fields) {
+      for (const [f, alike] of fields) {
         const inA = isObj(a[k]) && own(a[k], f)
         if (inA !== (isObj(b[k]) && own(b[k], f))) {
+          if (alike) continue
           why.push(`${[...path, k].join('/')}: ${f} is ${inA ? 'gone' : 'added'}`)
           return false
         }
@@ -604,9 +605,14 @@ async function agree(O, U, raw, options) {
       continue
     }
     // A reference that reads the part: its own fields, as the bundle
-    // writes them and as the documents did, are its own.
-    const fields = new Set(ownFields(node))
-    for (const o of [spot(home[0], steps), ...originsOf(steps)]) for (const k of ownFields(docNode(o))) fields.add(k)
+    // writes them and as the documents did, are its own. One written
+    // alike in both is applied as the reading of the part has it, so
+    // whether it is applied is the part's.
+    const fields = new Map(ownFields(node).map((k) => [k, false]))
+    for (const o of [spot(home[0], steps), ...originsOf(steps)]) {
+      const dn = docNode(o)
+      for (const k of ownFields(dn)) fields.set(k, true === fields.get(k) || (isObj(node) && own(node, k) && JSON.stringify(node[k]) === JSON.stringify(dn[k])))
+    }
     excuse(holder, name, 0 === fields.size ? null : fields)
   }
   const allow = allowances(U, bundle, home, objects(loosely), ownObjects, urls, vouched, passes, [...declared])
