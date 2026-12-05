@@ -406,6 +406,22 @@ function without(tree, parts, field) {
 // Resolve, bundle, resolve the bundle, and compare. `options` are those
 // of `bundle`, or with `load` those of `bundleAll`. `came`, where it is
 // given, gets every object of the bundle's resolved tree compared.
+
+// The rules of the dialect a URI names, as the build reads it: a URI
+// that only looks like a draft's is read as 2020-12, as the index reads
+// it, and so is no URI at all. A pattern of the check's own took
+// `https://o.example/draft-04/x` for draft-04 where the index did not.
+let dialects
+const rulesOf = (uri) => {
+  if (undefined === dialects) dialects = require(require('node:path').join(__dirname, '..', '..', 'ts', 'dist', 'dialect.js'))
+  if (undefined === uri) return dialects.DIALECTS['2020-12']
+  try {
+    return dialects.dialectOf(uri).dialect
+  } catch {
+    return dialects.DIALECTS['2020-12']
+  }
+}
+
 async function agree(O, U, raw, options, came) {
   const { load, maxDocuments, maxRounds, ...rest } = options
   // The documents, as they are given or loaded: the check reads the
@@ -836,11 +852,12 @@ async function agree(O, U, raw, options, came) {
   // member that the dialect in force reads as one: `id` under draft-04
   // and `$id` after, and neither beside a `$ref` that stands alone, as
   // one does before 2019-09. The dialect is the one the root declares,
-  // until a `$schema` on the way names another. A `$id` under draft-04
-  // is a plain member: read as an identifier, it took a fragment in the
-  // schema for a place in a resource that the bundle does not have.
-  // The walk does not know a schema from plain JSON, so a member of
-  // either name in an example is still read as one.
+  // until a `$schema` on the way names another, and a URI names the
+  // dialect that the build reads it as (`rulesOf`). A `$id` under
+  // draft-04 is a plain member: read as an identifier, it took a
+  // fragment in the schema for a place in a resource that the bundle
+  // does not have. The walk does not know a schema from plain JSON, so
+  // a member of either name in an example is still read as one.
   const resourceAt = (place) => {
     let base = home[0]
     let res = []
@@ -848,12 +865,13 @@ async function agree(O, U, raw, options, came) {
     const steps = stepsOf(place)
     // A description before 3.1 reads no identifier.
     const ids = /^3\.[12]\./.test(String(bundle.tree?.openapi))
-    let dialect = ids && 'string' === typeof bundle.tree.jsonSchemaDialect ? bundle.tree.jsonSchemaDialect : ''
+    let dialect = ids && 'string' === typeof bundle.tree.jsonSchemaDialect ? bundle.tree.jsonSchemaDialect : undefined
     for (let i = 0; ids && i < steps.length && isObj(node); i++) {
       if (!Array.isArray(node)) {
         if ('string' === typeof node.$schema) dialect = node.$schema
-        const alone = /draft-0[467]/.test(dialect) && 'string' === typeof node.$ref
-        const id = alone ? undefined : /draft-04/.test(dialect) ? node.id : node.$id
+        const rules = rulesOf(dialect)
+        const alone = rules.refAlone && 'string' === typeof node.$ref
+        const id = alone ? undefined : node[rules.id]
         if ('string' === typeof id) {
           try {
             // One that names the resource it is in names nothing new.

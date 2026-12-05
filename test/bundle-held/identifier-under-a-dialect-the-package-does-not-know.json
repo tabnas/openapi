@@ -1,0 +1,43 @@
+{
+  "note": "A schema of a 3.2 document declares a dialect by a URI that has draft-04 in it and is not draft-04's, and has a $id, and a discriminator with a defaultMapping, which the 3.1 description does not read. The package reads a dialect it does not know as 2020-12, so the $id starts a resource and the text names a place in it, which the bundle keeps. The check took the URI for draft-04 by a pattern of its own, read no identifier, and failed the bundle; and it passed a bundle that put the schema the text names among the components, with the text naming it there, which names nothing in the resource. The check reads a dialect as the build reads it.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "components": {
+          "schemas": {
+            "A": {
+              "$ref": "b.json#/components/schemas/W"
+            }
+          }
+        }
+      },
+      "documents": {
+        "b.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "schemas": {
+              "W": {
+                "$schema": "https://o.example/draft-04/x",
+                "$id": "https://o.example/w.json",
+                "discriminator": {
+                  "propertyName": "k",
+                  "defaultMapping": "#/$defs/Q"
+                },
+                "$defs": {
+                  "Q": {
+                    "type": "object",
+                    "required": [
+                      "m"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

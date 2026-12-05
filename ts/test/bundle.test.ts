@@ -677,6 +677,23 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/W/discriminator/defaultMapping: "#/$defs/Cat" names ')), wrong.why.join('; '))
   })
 
+  test('reads a dialect as the build reads it, a URI it does not know as 2020-12', async () => {
+    const file = 'identifier-under-a-dialect-the-package-does-not-know.json'
+    const held = await heldChecked(file, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    // The schema the text names, put among the components, and the text
+    // naming it there. The `$id` starts a resource under 2020-12, so the
+    // text is read against it, where it names nothing.
+    const wrong = await heldChecked(file, (b) => {
+      const { W } = b.tree.components.schemas
+      b.tree.components.schemas.Q = JSON.parse(JSON.stringify(W.$defs.Q))
+      W.discriminator.defaultMapping = '#/components/schemas/Q'
+      b.embedded.push({ at: '/components/schemas/Q', doc: 'https://example.com/api/b.json', from: '/components/schemas/W/$defs/Q', as: 'component' })
+    })
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/W/discriminator/defaultMapping: "#/components/schemas/Q" names ')), wrong.why.join('; '))
+  })
+
   test('fails a row of left where the bundle has no reference', async () => {
     const held = await heldChecked('left-row-of-a-member-left-out.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))
