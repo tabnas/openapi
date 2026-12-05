@@ -848,25 +848,41 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
   // The places that a pointer reads into, by document, with every place
   // above them: a member that is written beside a reference, and is read
   // by no version there, is still what a pointer to it names.
-  let pointedAt: Set<string> | undefined
-  const isPointedAt = (doc: DocFacts, path: (string | number)[]): boolean => {
-    if (undefined === pointedAt) {
-      const into = new Set<string>()
+  // Each location is marked once, from the landing up to the first
+  // location marked already, and a landing on a leaf marks its holder and
+  // the member's name.
+  let pointedLocs: Set<Loc> | undefined
+  const pointedLeaves = new Map<Loc, Set<string>>()
+  const isPointedAt = (holder: Loc, name: string): boolean => {
+    if (undefined === pointedLocs) {
+      const marked = new Set<Loc>()
+      const holders = new Map<string, Loc | undefined>()
+      const mark = (loc: Loc | undefined): void => {
+        for (let p = loc; undefined !== p && !marked.has(p); p = p.parent) {
+          spend()
+          marked.add(p)
+        }
+      }
       const add = (land: Landing): void => {
         if (!land.found || undefined === land.doc || undefined === land.path) return
-        let key = land.doc.key + '#'
-        into.add(key)
-        for (const seg of land.path) {
-          spend()
-          key += '\u0000' + String(seg)
-          into.add(key)
-        }
+        if (undefined !== land.loc) return mark(land.loc)
+        if (0 === land.path.length) return
+        const up = land.path.slice(0, -1)
+        const key = land.doc.key + '#' + JSON.stringify(up)
+        if (!holders.has(key)) holders.set(key, index.landingAt(up, land.doc).loc)
+        const holder = holders.get(key)
+        if (undefined === holder) return
+        mark(holder)
+        let names = pointedLeaves.get(holder)
+        if (undefined === names) pointedLeaves.set(holder, (names = new Set()))
+        names.add(String(land.path[land.path.length - 1]))
       }
       for (const site of index.sites) add(index.landing(site))
       for (const m of index.mappings) add(index.mappingLanding(m))
-      pointedAt = into
+      pointedLocs = marked
     }
-    return pointedAt.has(doc.key + '#' + path.map((seg) => '\u0000' + String(seg)).join(''))
+    const kid = index.child(holder, name)
+    return undefined !== kid ? pointedLocs.has(kid) : pointedLeaves.get(holder)?.has(String(name)) === true
   }
 
   // One writing of the bundle. `tops` is given for a second one: the
@@ -2182,7 +2198,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           0 === beside.length ||
           'pathItem' === site.kind ||
           (('data' === site.kind || '2.0' === written || '3.0' === written || ('schema' === site.kind && site.alone)) &&
-            !beside.some((k) => isPointedAt(loc!.doc, [...pathOf(loc!), k]))),
+            !beside.some((k) => isPointedAt(loc!, k))),
         lays: 'pathItem' === site.kind && 0 < beside.length ? beside : null,
         mapping: false,
       }
@@ -2197,7 +2213,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // may give it a type that its own version had no state for, and a
       // description of 3.1 or later reads members beside some of those.
       // The part is listed.
-      const pointedBeside = beside.some((k) => isPointedAt(loc!.doc, [...pathOf(loc!), k]))
+      const pointedBeside = beside.some((k) => isPointedAt(loc!, k))
       const besideKept = !('ref' in to) || !isMap(endOf(land)) || pointedBeside
       if (written !== mv && 0 < beside.length && 'data' === site.kind && hasIds(mv) && 'data' === bOf(ds).state && true !== bOf(ds).plain && true !== ds.edge && besideKept) {
         edges.push({ at, loc: loc!, never: true })

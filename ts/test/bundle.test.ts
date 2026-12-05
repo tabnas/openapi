@@ -300,6 +300,27 @@ describe('bundle, its bounds', () => {
     )
   })
 
+  test('what a pointer reads into is marked once for each location', () => {
+    // Many references to one place deep in a schema, one with a member
+    // beside it: each location on the way is marked once, not once for
+    // each reference that passes it.
+    let deep: any = { type: 'string' }
+    for (let i = 0; i < 40; i++) deep = { type: 'object', properties: { p: deep } }
+    const to = '#/components/schemas/S' + '/properties/p'.repeat(40)
+    const props: any = {}
+    for (let i = 0; i < 3000; i++) props['q' + i] = 0 === i ? { $ref: to, description: 'd0' } : { $ref: to }
+    const raw = description({ paths: {}, components: { schemas: { S: deep, Big: { type: 'object', properties: props } } } })
+    const b = bundle(raw, { retrievalUri: HOME, documents: {} })
+    assert.deepEqual(b.left, [])
+    // A chain 900 deep with a reference to every level.
+    let chain: any = { type: 'string' }
+    for (let i = 0; i < 900; i++) chain = { not: chain }
+    const each: any = {}
+    for (let i = 0; i <= 900; i++) each['q' + i] = { $ref: '#/components/schemas/S' + '/not'.repeat(i), ...(900 === i ? { description: 'd' } : {}) }
+    const long = description({ paths: {}, components: { schemas: { S: chain, Big: { type: 'object', properties: each } } } })
+    assert.deepEqual(bundle(long, { retrievalUri: HOME, documents: {} }).left, [])
+  })
+
   test('the steps are counted, the copying with the reading', () => {
     const raw = description({ paths: {}, components: { schemas: { A: { $ref: 'a.json' } } } })
     const documents = { 'a.json': { type: 'object', properties: { p: { type: 'string' } } } }
