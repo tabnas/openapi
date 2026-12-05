@@ -2053,7 +2053,13 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               const before = left.length
               let written = v
               if ('locator:operation' === then) later.push({ what: 'operationRef', out: into, key: k, text: v, loc, space, at: here })
-              else if ('name' !== index.locateMapping(v, loc.base).via) written = mapped(v, loc, space, here)
+              else if ('name' !== index.locateMapping(v, loc.base).via) {
+                // No version of the bundle reads it, so it gives what it
+                // lands on no type there.
+                const from = landings.length
+                written = mapped(v, loc, space, here)
+                for (let i = from; i < landings.length; i++) landings[i].gives = null
+              }
               else if (null !== schemasAt) {
                 const named = '#' + fragment([...schemasAt, v])
                 written = null === space.res ? named : relativeTo(space.base, home.key + named)
