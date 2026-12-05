@@ -581,6 +581,13 @@ describe('the check of a bundle', () => {
     assert.equal(wrong.ok, false)
   })
 
+  test('fails a member added where targets are put that no embedded row names', async () => {
+    for (const change of [(b: any) => (b.tree.components['x-m'] = 1), (b: any) => (b.tree.components.schemas.Q = { type: 'string' }), (b: any) => (b.tree['x-q'] = {})]) {
+      const wrong = await heldChecked('reader-reached-by-more-than-one-way.json', change)
+      assert.equal(wrong.ok, false)
+    }
+  })
+
   // A `type` row excuses one part: its own content, where it is and where
   // a reference that lands on it puts it. Each of these bundles is wrong
   // outside that.

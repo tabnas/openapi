@@ -15,7 +15,8 @@
 //
 //   - The maps that targets are put in have more members: the root,
 //     `components` and its sections, and in 2.0 `definitions`,
-//     `parameters` and `responses`.
+//     `parameters` and `responses`, each under a name on the way to
+//     the place of an `embedded` row.
 //   - A schema resource has the `$defs` members its `embedded` rows name,
 //     where its `$defs` or `definitions` map is come to as that member.
 //     A reference that names the map itself resolves to it at another
@@ -271,7 +272,14 @@ function allowances(U, bundle, home, loose, unread, urls, vouched, sites, declar
     const k = path[path.length - 1]
     return WRITTEN.has(k) || urls.has(k) || 'mapping' === path[path.length - 2]
   }
-  return { defs: new Map(), dialects, gone, explained, rewrites, originsOf, loose, unread, mappings: new Map() }
+  // The members the bundle adds where targets are put: each step of
+  // the place of an `embedded` row, and no other name.
+  const added = new Set()
+  for (const e of bundle.embedded) {
+    const parts = stepsOf(e.at)
+    for (let i = 1; i <= parts.length; i++) added.add(parts.slice(0, i).join('\0'))
+  }
+  return { defs: new Map(), dialects, gone, explained, rewrites, originsOf, loose, unread, added, mappings: new Map() }
 }
 
 // Two graphs, member by member and in order, each pair of objects once
@@ -322,7 +330,7 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
   if (!Array.isArray(a)) {
     const inDefs = 0 < path.length && DEFS.has(path[path.length - 1])
     const more = (k) =>
-      loose(at) ||
+      (loose(at) && allow.added.has([...at, k].join('\0'))) ||
       (inDefs && allow.defs.get(b)?.has(k) === true) ||
       ('$schema' === k && allow.dialects.has(b[k])) ||
       (DEFS.has(k) && isObj(b[k]) && Object.keys(b[k]).every((name) => allow.defs.get(b[k])?.has(name) === true))
