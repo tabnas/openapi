@@ -1124,6 +1124,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
     // How the model reads each place that the description's own space
     // has a target at.
     const seats = new Map<Loc, Dest>()
+    // Each place a target was given by being written in the place of a
+    // reference, with what the space had for the target before: a place
+    // in a member that is left out afterwards is taken back.
+    const seatings: { space: Space; loc: Loc; at: At; set: Path; had: Path | undefined; hadSeat: Dest | undefined }[] = []
     // The references with a type that were written to land on a place of
     // the bundle, each with where it is written. A mapping value is one,
     // of a schema: it types what it names, as a reference does.
@@ -1384,7 +1388,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         inlining.add(loc)
         inlined.add(loc)
         if (undefined === skip && (null === expect || holds(ds) === expect)) {
-          space.defs.set(loc, stepsOf(at).slice(space.at.length))
+          const set = stepsOf(at).slice(space.at.length)
+          seatings.push({ space, loc, at, set, had: space.defs.get(loc), hadSeat: space === rootSpace ? seats.get(loc) : undefined })
+          space.defs.set(loc, set)
           if (space === rootSpace) seats.set(loc, ds)
         }
       }
@@ -2156,17 +2162,68 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         for (const k of Object.keys(node)) if (!isMap(has) || !own(has, k)) wishAt(home, [...SCHEMES, k], 0)
       }
 
-      // A member that is left out takes the rows written for it along,
-      // and no others: a target written in its place has its own.
-      const mark = left.length
-      const markDialects = dialects.length
-      let end = mark
-      let endDialects = markDialects
-      const forget = (k: string): void => {
-        const under = pointerAt(down(at, k))
-        const gone = (row: { at: string }): boolean => row.at === under || row.at.startsWith(under + '/')
-        for (let i = end - 1; i >= mark; i--) if (gone(left[i])) { left.splice(i, 1); end-- }
-        for (let i = endDialects - 1; i >= markDialects; i--) if (gone(dialects[i])) { dialects.splice(i, 1); endDialects-- }
+      // A member that is left out takes along what was written for it,
+      // and nothing else: a target written in its place has its own.
+      // That is the rows at a place in the member, the references and
+      // the parts recorded there to be looked at once every target has
+      // its place, and a place that a target was given there, which a
+      // later reference would name. Only a reference has members left
+      // out beside it, so only it keeps the marks. What was written is
+      // looked at once for all the members left out, and each look is
+      // counted: a pass for each member took the square of them.
+      const lists = (): number[] => [left.length, dialects.length, embedded.length, later.length, around.length, edges.length, landings.length, seatings.length]
+      const marks = undefined !== loc && undefined !== loc.site ? lists() : undefined
+      let ends = marks
+      const forget = (keys: string[]): void => {
+        if (0 === keys.length || undefined === marks || undefined === ends) return
+        const names = new Set(keys)
+        const base = pointerAt(at)
+        const heads = new Set(keys.map((k) => base + pointer([k])))
+        const depth = (null === at ? 0 : at.n) + 1
+        // Whether a place is in one of the members: a row's by its text,
+        // and a record's by the steps it was written with.
+        const row = (r: { at: string }): boolean => {
+          const cut = r.at.indexOf('/', base.length + 1)
+          return heads.has(-1 === cut ? r.at : r.at.slice(0, cut))
+        }
+        const rec = (r: { at: At }): boolean => {
+          let p = r.at
+          while (null !== p && depth < p.n) p = p.up
+          return null !== p && depth === p.n && p.up === at && names.has(String(p.seg))
+        }
+        const drop = <T>(list: T[], i: number, gone: (item: T) => boolean): void => {
+          const from = marks[i]
+          const to = ends![i]
+          let w = from
+          for (let r = from; r < to; r++) {
+            spend()
+            if (!gone(list[r])) list[w++] = list[r]
+          }
+          if (w < to) list.splice(w, to - w)
+          ends![i] = w
+        }
+        // A place is taken back only while it is the one the target has:
+        // the last given is the first taken back.
+        const unseat = (e: (typeof seatings)[number]): void => {
+          if (e.space.defs.get(e.loc) !== e.set) return
+          if (undefined === e.had) e.space.defs.delete(e.loc)
+          else e.space.defs.set(e.loc, e.had)
+          if (e.space !== rootSpace) return
+          if (undefined === e.hadSeat) seats.delete(e.loc)
+          else seats.set(e.loc, e.hadSeat)
+        }
+        for (let r = ends[7] - 1; r >= marks[7]; r--) {
+          spend()
+          if (rec(seatings[r])) unseat(seatings[r])
+        }
+        drop(left, 0, row)
+        drop(dialects, 1, row)
+        drop(embedded, 2, row)
+        drop(later, 3, rec)
+        drop(around, 4, rec)
+        drop(edges, 5, rec)
+        drop(landings, 6, rec)
+        drop(seatings, 7, rec)
       }
       for (const k of Object.keys(node)) {
         const v = node[k]
@@ -2208,8 +2265,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         }
         define(out, k, text(v, k, space, out))
       }
-      end = left.length
-      endDialects = dialects.length
+      if (undefined !== marks) ends = lists()
 
       // A resource's identifier is read against the base URI above it.
       // Where that is another than it was, a relative one is written to
@@ -2243,9 +2299,9 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       // Leave out the members beside a reference that the description's
       // rule reads and the document's did not.
       const unread = (beside: string[], then: Beside, now: Beside): void => {
-        for (const k of beside) {
-          if (!own(out, k) || !isRead(now, k) || isRead(then, k)) continue
-          forget(k)
+        const gone = beside.filter((k) => own(out, k) && isRead(now, k) && !isRead(then, k))
+        forget(gone)
+        for (const k of gone) {
           left.push({ at: pointerAt(down(at, k)), ref: out[k], why: 'sibling' })
           delete out[k]
           dropOut(loc!, k)
@@ -2316,8 +2372,8 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
           isMap(endOf(land)) &&
           (null !== expectAt(bOf(ds)) || (written !== mv && !pointedBeside))
         ) {
+          forget(beside)
           for (const k of beside) {
-            forget(k)
             if (own(out, k)) left.push({ at: pointerAt(down(at, k)), ref: out[k], why: 'sibling' })
             delete out[k]
             dropOut(loc!, k)
@@ -2385,11 +2441,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // The target takes the reference's place, and what was beside
         // the reference is gone, but for the fields it lays over the
         // target.
-        for (const k of beside) {
-          if (null !== from.lays && from.lays.includes(k)) continue
-          forget(k)
-          dropOut(loc!, k)
-        }
+        const laid = new Set(from.lays ?? [])
+        const gone = beside.filter((k) => !laid.has(k))
+        forget(gone)
+        for (const k of gone) dropOut(loc!, k)
         if (null === from.lays || !isMap(to.inline)) return to.inline
         for (const k of from.lays) define(to.inline, k, out[k])
         return to.inline

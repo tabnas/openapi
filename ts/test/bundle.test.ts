@@ -321,6 +321,47 @@ describe('bundle, its bounds', () => {
     assert.deepEqual(bundle(long, { retrievalUri: HOME, documents: {} }).left, [])
   })
 
+  test('the members left out beside a reference are looked at once, and the looks are counted', () => {
+    // A reference in data with many members beside it, each a reference
+    // that names nothing: the target takes the reference's place, and
+    // each member is left out with its row. A pass over the rows for
+    // each member took the square of them, uncounted: 22 seconds here
+    // where this takes half of one.
+    const shape = (n: number) => {
+      const one: any = { $ref: 'a.json#/S0' }
+      for (let i = 0; i < n; i++) one['m' + i] = { $ref: '#/nope' + i }
+      return description({ paths: {}, 'x-data': { one } })
+    }
+    const documents = { 'a.json': { S0: { type: 'string' } } }
+    const stepsOf = (n: number) => {
+      let steps = 0
+      const b = bundle(shape(n), { retrievalUri: HOME, documents, slots: 'all', onCheck: (k: number) => ((steps = k), true), checkEveryN: 1 })
+      assert.deepEqual(b.left, [])
+      assert.deepEqual(b.embedded.map((e) => e.at), ['/x-data/one'])
+      assert.deepEqual(b.tree['x-data'], { one: { type: 'string' } })
+      return steps
+    }
+    // Each row is looked at once: the steps grow with the members, by
+    // the same number for each.
+    const [a, b, c] = [stepsOf(1000), stepsOf(2000), stepsOf(4000)]
+    assert.equal(c - b, 2 * (b - a))
+    const started = process.hrtime.bigint()
+    stepsOf(30000)
+    const ms = Number(process.hrtime.bigint() - started) / 1e6
+    assert.ok(ms < 8000, ms + ' ms')
+    // The same where the description's version reads a member that the
+    // document's did not: each is left out, with a row that says so.
+    const beside: any = {}
+    for (let i = 0; i < 4000; i++) beside['x-m' + i] = { a: { $ref: '#/nope' + i } }
+    const mixed = bundle(description({ paths: {}, components: { schemas: { A: { $ref: 'b.json#/components/schemas/B' } } } }), {
+      retrievalUri: HOME,
+      slots: 'all',
+      documents: { 'b.json': { openapi: '3.0.3', info: { title: 'b', version: '1' }, paths: {}, components: { schemas: { B: { $ref: '#/components/schemas/C', ...beside }, C: { type: 'string' } } } } },
+    })
+    assert.equal(mixed.left.length, 4000)
+    assert.ok(mixed.left.every((row) => 'sibling' === row.why))
+  })
+
   test('the steps are counted, the copying with the reading', () => {
     const raw = description({ paths: {}, components: { schemas: { A: { $ref: 'a.json' } } } })
     const documents = { 'a.json': { type: 'object', properties: { p: { type: 'string' } } } }

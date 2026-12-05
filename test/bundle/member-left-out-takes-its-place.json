@@ -1,0 +1,74 @@
+{
+  "note": "Under slots: all, a reference in data has a member beside it that is itself a reference. The member is written first, so its target is written in its place and has that place from then on. The outer target then takes the place of its own reference, and the member is left out. What was recorded for the member goes with it: the place its target had there, and that target's row of embedded. So the later reference to the same target is given a place of its own, and names it. It was written to name the place in the member, which the bundle does not have.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "options": {
+    "slots": "all"
+  },
+  "entry": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "t",
+      "version": "1"
+    },
+    "paths": {},
+    "x-data": {
+      "one": {
+        "$ref": "a.json#/S0",
+        "m": {
+          "$ref": "a.json#/L"
+        }
+      },
+      "two": {
+        "$ref": "a.json#/L"
+      }
+    }
+  },
+  "documents": {
+    "a.json": {
+      "S0": {
+        "type": "string"
+      },
+      "L": {
+        "k": {
+          "$ref": "#/L"
+        }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {},
+      "x-data": {
+        "one": {
+          "type": "string"
+        },
+        "two": {
+          "k": {
+            "$ref": "#/x-data/two"
+          }
+        }
+      }
+    },
+    "embedded": [
+      [
+        "/x-data/one",
+        "https://example.com/api/a.json",
+        "/S0",
+        "inline"
+      ],
+      [
+        "/x-data/two",
+        "https://example.com/api/a.json",
+        "/L",
+        "inline"
+      ]
+    ],
+    "left": [],
+    "dialects": []
+  }
+}
