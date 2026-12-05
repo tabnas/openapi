@@ -74,7 +74,15 @@ Three things about them:
   an object of the resolved tree, and compares the fields a reference
   lays over the part. The text of every reference in `left` names what
   the reference named, read against the base and the schema resource
-  of the place it is written in.
+  of the place it is written in, or where its pointer came to; inside a
+  part listed as `type` it is not held. Every row of `left` has a
+  reference or a locator at its place, and every row of `dialects` its
+  `$schema`. What is beside a reference the bundle leaves is what was
+  beside it. A mapping value, a `defaultMapping` or an `operationRef`
+  that only its own document's version reads is brought, written as a
+  URI reference to what it names, and listed as `version`; it gives
+  its target no type. `locator-only-its-version-reads.json` and
+  `default-mapping-of-another-version.json` pin it.
   `loose-mapping-30.json` and `loose-mapping-31.json` pin content
   that nothing typed, under `slots: 'all'`: from 3.1 on, a mapping
   value or a dialect in it keeps it out of a place that reads a type,

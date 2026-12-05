@@ -152,11 +152,17 @@ the ruling.
   fourth generator that writes such sets and a fifth from a second
   independent review, and the plan's section 11, in its two blocks on
   Decision 37, says what each found and what holds it. A set of one
-  version is bundled as before the repair. The check now holds that a
+  version is bundled as before the repair but for one, a reference in
+  a schema resource of the description that names the description by
+  its URI, which stands as written. The check now holds that a
   reference left as written names what it named, and a part listed as
   `type` is excused by holder and name, with the fields a reference
-  lays over it compared. What stands is the tail the plan's section 11
-  names, in its block on the third and fourth rounds.
+  lays over it compared. A fifth round held every row the bundle
+  reports to its place, brought a locator that only its own version
+  reads, and made `tools/corpus/bundle-mutate.cjs` say what kind of
+  change the check passes. What stands is the tail the plan's section
+  11 names, in its block on the fifth round, with what the check does
+  not compare.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
   after a `/* */` comment is misread. The ruling: repair it in the yaml
   repository, in every implementation there, with shared fixtures, as a

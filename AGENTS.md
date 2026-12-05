@@ -1231,10 +1231,17 @@ a generator of its own. What it found, and what holds each now:
   (`across`). A mapping in a reference's place keeps its values'
   text in a set of one version too, unless it is still a
   discriminator's `mapping`, where the earlier build wrote them again.
-  Compared with the earlier build on 10,000 sets each of `first`,
-  `review` and `wider`, each way, under seeds not run before, no set
-  of one version moves. `test/bundle/one-version-in-place.json` pins
-  the set the review found.
+  A set of one version now moves only by a repair that has a held
+  set. Compared with `main` on 4,000 and 3,000 sets of `review`
+  (seeds 900, and 902 under `slots: 'all'`), 1,959 and 1,502 sets of
+  one version of `wider` (901, and 903 under `slots: 'all'`) and 4,000
+  and 3,000 of `first`, 51, 32, 21, 16, 0 and 0 move. Each is 084ae4b:
+  a reference in a schema resource of the description that names the
+  description by its URI stands as written, where `main` copied its
+  target into the resource's definitions
+  (`description-named-from-its-own-resource.json`).
+  `test/bundle/one-version-in-place.json` pins the set the review
+  found.
 - **A target that is a bare reference in data**, under
   `slots: 'all'`, was left `outside` where it reads the same wherever
   it is written: `fits` says so now
@@ -1332,18 +1339,55 @@ Two more rounds took the tail down and tightened the check:
   `embedded` row. `tools/corpus/bundle-mutate.cjs` found the hole: it
   changes one map of each bundle that passes, and counts what the
   check passes, inside a part listed as `type` and elsewhere.
-- **A locator that only its own version reads is open.** A mapping
-  value or an `operationRef` that the documents found, at a place the
-  bundle reads as data, is written as it was and the check does not
-  hold it. A check that failed such a locator, with a bundle that
-  wrote it to name what it named as a `version` row, was built and
-  taken back: the bundle writes a mapping value as a component's name
-  or a URI of another document where its own version reads it so, and
-  about one set in a thousand of the fourth and fifth generators
-  failed on that.
+- **A locator that only its own version reads is brought.** A
+  mapping value, a `defaultMapping` or an `operationRef` that the
+  documents found, at a place the bundle reads as data: what it names
+  is brought, its text is written as a URI reference that names that,
+  and it is listed with a `version` row. It gives what it lands on no
+  type in the bundle. The check holds the text, read against the base
+  in force at its place, to naming what the documents found, whatever
+  its form.
+
+A fifth round held every row the bundle reports to its place, and the
+plan's section 11 has it in full:
+
+- **A row is held to its place.** A `left` row has a reference or a
+  locator there, a map the bundle adds where targets are put holds
+  only names an `embedded` row is on the way to, and a `dialects` row
+  has its `$schema` there.
+- **What is beside a reference the bundle leaves is what was beside
+  it**, whether it is in `left`, cut, or names nothing in the bundle,
+  looked for where the bundle put the reference itself, in the
+  resource the fragment is read in. A member the bundle leaves out
+  beside a reference in data has a `sibling` row.
+- **A left reference names where its pointer came to**, against the
+  base in force: an identifier of a 2.0 or 3.0 schema that a bundle of
+  3.1 would read as a resource is left out, and in a bundle of 2.0 or
+  3.0 a reference that named its place by an identifier names the
+  place in its own document. Inside a part listed as `type` the text
+  is not held to the documents.
+- **What the check does not compare.**
+  `tools/corpus/bundle-mutate.cjs` changes one map of each bundle
+  that passes and says of each change the check passes whether
+  resolving sees it, whether it is in a `type` part, whether it is in
+  brought content the comparison does not come to, or elsewhere.
+  `ts/test/bundle.test.ts` runs it on 150 sets each of two generators
+  and holds what passes elsewhere to what it is. On 15,000 sets, of
+  11,919 changes it fails 11,198 and passes 347 that resolving does
+  not see, 135 in a `type` part, 219 in brought content it does not
+  come to and 20 elsewhere; `main`'s check, on the bundles `main`
+  writes that pass it, passes 419 of 11,448 elsewhere. The blind area
+  is older than Decision 37, and the check sees more than `main`'s.
 - **`destAt` walks each location once.** It is memoised from the
   parent's place and counted, and `fitsWithin` asks the nearest seated
   location above a part once.
+- **The fifth round's final runs**: 100,000 sets each way of each
+  generator, 1,000,000 in all. The first four failed one, and the
+  fifth 19; the build before Decision 37 fails 16 of the 20. One of
+  the fifth's, a set whose reference with a `summary` beside it the
+  documents read as no schema and the bundle as one, is a regression
+  of the earlier rounds that stands, and one was repaired after the
+  runs. The plan's section 11 lists each by cause.
 
 
 `test/resolve/*.tsv` pins the resolver, with
