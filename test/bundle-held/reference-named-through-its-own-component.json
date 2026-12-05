@@ -1,0 +1,69 @@
+{
+  "note": "A reference of a 3.1 document with a description beside it, in a member that 3.1 reads as data, is brought into a 3.2 description, and the bundle puts the reference itself among the components and names it from where it was. Resolving the bundle cuts the reference. The check held the members beside it at the place it was written, where the bundle has the reference to the component alone. It now reads them where the bundle put the reference. The bundle was right.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "callbacks": {
+            "N0": {
+              "r": {
+                "parameters": [
+                  {
+                    "$ref": "a.json#/paths/~1p/additionalOperations/r/parameters/0"
+                  }
+                ]
+              }
+            }
+          },
+          "mediaTypes": {
+            "N0": {
+              "itemSchema": {
+                "anyOf": [
+                  {
+                    "$ref": "a.json#/paths/~1p/additionalOperations"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "components": {
+            "callbacks": {
+              "N0": {
+                "r": {
+                  "parameters": [
+                    {
+                      "$ref": "#/components/callbacks/N0/r/parameters/0"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "additionalOperations": {
+                "r": {
+                  "parameters": [
+                    {
+                      "$ref": "#/components/callbacks/N0/r/parameters/0",
+                      "description": "mine"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

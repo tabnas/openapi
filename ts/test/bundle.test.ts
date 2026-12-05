@@ -595,6 +595,25 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => line === 'left /paths/~1p/parameters/0: the bundle has no reference there'), wrong.why.join('; '))
   })
 
+  test('fails a member beside a reference that is left, unlike the one it had', async () => {
+    const changes = [
+      (b: any) => (b.tree.paths['/p'].parameters[0]['x-m'] = 1),
+    ]
+    for (const change of changes) {
+      const wrong = await heldChecked('chain-where-none-is-read.json', change)
+      assert.equal(wrong.ok, false)
+      assert.ok(wrong.why.some((line: string) => line.startsWith('left /paths/~1p/parameters/0: beside the reference, ')), wrong.why.join('; '))
+    }
+    const held = await heldChecked('reference-named-through-its-own-component.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    for (const change of [(b: any) => (b.tree.components.parameters['0'].description = 'other'), (b: any) => delete b.tree.components.parameters['0'].description]) {
+      const wrong = await heldChecked('reference-named-through-its-own-component.json', change)
+      assert.equal(wrong.ok, false)
+    }
+    const inPart = await heldChecked('reference-left-inside-a-listed-part.json', () => undefined)
+    assert.ok(inPart.ok, inPart.why.join('; '))
+  })
+
   test('fails a name in a section the bundle adds that no embedded row names', async () => {
     const held = await heldChecked('field-beside-a-reference-named-later.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))

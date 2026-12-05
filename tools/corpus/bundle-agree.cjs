@@ -851,8 +851,87 @@ async function agree(O, U, raw, options) {
   const wasNamed = new Map()
   for (const p of before.provenance) wasNamed.set(spot(p.doc ?? home[0], stepsOf(p.at)), namedBy(p, p.doc ?? home[0]))
   const nowAt = new Map(after.provenance.map((p) => [p.at, p]))
+  // What a row says of a member beside a reference.
+  const beside = new Map()
+  for (const l of bundle.left) {
+    if ('sibling' !== l.why && 'version' !== l.why) continue
+    const cut = l.at.lastIndexOf('/')
+    const key = l.at.slice(0, cut)
+    if (!beside.has(key)) beside.set(key, new Map())
+    beside.get(key).set(stepsOf(l.at).pop(), l.why)
+  }
+  const gaveDialect = new Set(bundle.dialects.map((d) => d.at))
+  // A reference that is left has the members beside it that it had where
+  // it was written: the same names, and the same value for each that is
+  // no map or list. A map or a list is held by its name alone.
+  const besideAsWritten = (l) => {
+    // A part listed as `type` is not compared.
+    if (unread.some((part) => l.at === part || l.at.startsWith(part + '/'))) return undefined
+    const node = valueAt(bundle.tree, l.at)
+    if (!isObj(node) || Array.isArray(node) || 'string' !== typeof node.$ref) return undefined
+    const steps = stepsOf(l.at)
+    // Where the bundle wrote the reference alone, naming the reference
+    // itself put in a place of its own, the members are there.
+    const ways = [[l.at, node]]
+    for (let [at, n] = ways[0]; ways.length < 8 && 1 === Object.keys(n).length && n.$ref.startsWith('#/'); ) {
+      let to
+      try {
+        to = U.pointer(U.pointerParts(n.$ref.slice(1)))
+      } catch {
+        break
+      }
+      const next = valueAt(bundle.tree, to)
+      if (!isObj(next) || Array.isArray(next) || 'string' !== typeof next.$ref || ways.some(([w]) => w === to)) break
+      ways.push([to, next])
+      ;[at, n] = [to, next]
+    }
+    let first
+    for (const o of [spot(home[0], steps), ...allow.originsOf(steps)]) {
+      const dn = docNode(o)
+      if (!isObj(dn) || Array.isArray(dn) || 'string' !== typeof dn.$ref) continue
+      for (const [at, n] of ways) {
+        const problem = differs(n, dn, beside.get(at) ?? new Map(), at)
+        if (undefined === problem) return undefined
+        first ??= problem
+      }
+    }
+    return first
+  }
+  const differs = (node, dn, said, at) => {
+    for (const k of Object.keys(dn)) {
+      if ('$ref' === k || own(node, k) || 'sibling' === said.get(k)) continue
+      return `${k} is gone`
+    }
+    for (const k of Object.keys(node)) {
+      if ('$ref' === k) continue
+      if (!own(dn, k)) {
+        if ('$schema' === k && gaveDialect.has(at)) continue
+        return `${k} is added`
+      }
+      const a = dn[k]
+      const b = node[k]
+      if (isObj(a) || isObj(b)) {
+        if (isObj(a) !== isObj(b) || Array.isArray(a) !== Array.isArray(b)) return `${k} is another kind of value`
+        continue
+      }
+      if (a === b || ('string' === typeof a && 'string' === typeof b && allow.explained(a, b))) continue
+      return `${k} is ${JSON.stringify(b).slice(0, 60)}, where it was ${JSON.stringify(a).slice(0, 60)}`
+    }
+    return undefined
+  }
+  // So has one that resolving the bundle cuts as a cycle, or leaves with
+  // a reference that is left.
+  const leftAts = new Set(bundle.left.map((l) => l.at))
+  for (const p of after.provenance) {
+    if (leftAts.has(p.at)) continue
+    if ('cut' !== p.status && !('unresolved' === p.status && leaves(saidOf(p.at)))) continue
+    const unlike = besideAsWritten(p)
+    if (undefined !== unlike) why.push(`${'cut' === p.status ? 'cut' : 'left with'} ${p.at}: beside the reference, ${unlike}`)
+  }
   for (const l of bundle.left) {
     if ('string' !== typeof l.ref || !['outside', 'cycle', 'not-found', 'external', 'loop', 'no-anchor', 'not-a-pointer'].includes(l.why)) continue
+    const unlike = besideAsWritten(l)
+    if (undefined !== unlike) why.push(`left ${l.at}: beside the reference, ${unlike}`)
     const now = nowAt.get(l.at)
     if (undefined === now) {
       // A row says that a reference is left at its place: the bundle
