@@ -2035,7 +2035,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
               let written = v
               if ('locator:operation' === then) later.push({ what: 'operationRef', out: into, key: k, text: v, loc, space, at: here })
               else if ('name' !== index.locateMapping(v, loc.base).via) written = mapped(v, loc, space, here)
-              else if (null !== schemasAt) written = '#' + fragment([...schemasAt, v])
+              else if (null !== schemasAt) {
+                const named = '#' + fragment([...schemasAt, v])
+                written = null === space.res ? named : relativeTo(space.base, home.key + named)
+              }
               if (left.length === before) left.push({ at: pointerAt(here), ref: v, why: 'version' })
               return written
             }

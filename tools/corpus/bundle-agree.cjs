@@ -837,12 +837,18 @@ async function agree(O, U, raw, options) {
     let res = []
     let node = bundle.tree
     const steps = stepsOf(place)
+    // A description before 3.1 reads no identifier.
+    const ids = /^3\.[12]\./.test(String(bundle.tree?.openapi))
     for (let i = 0; i < steps.length && isObj(node); i++) {
-      const id = Array.isArray(node) ? undefined : 'string' === typeof node.$id ? node.$id : /draft-04/.test(String(node.$schema)) ? node.id : undefined
+      const id = !ids || Array.isArray(node) ? undefined : 'string' === typeof node.$id ? node.$id : /draft-04/.test(String(node.$schema)) ? node.id : undefined
       if ('string' === typeof id) {
         try {
-          base = U.withoutFragment(U.normalizeUri(U.resolveUri(base, id)))
-          res = steps.slice(0, i)
+          // One that names the resource it is in names nothing new.
+          const next = U.withoutFragment(U.normalizeUri(U.resolveUri(base, id)))
+          if (next !== base) {
+            base = next
+            res = steps.slice(0, i)
+          }
         } catch {}
       }
       node = node[steps[i]]
