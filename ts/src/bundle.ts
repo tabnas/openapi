@@ -2266,6 +2266,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         }
       } else if ('left' in to) {
         stands(to.left, land)
+        const row = left[left.length - 1]
         // A reference that is left may still name what it named, by a
         // URI the bundle has: what is beside it is read by the rule of
         // the description there too.
@@ -2278,7 +2279,7 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
         // reference named later is not: it stays as it is.
         const lost = ruled ? beside.filter((k) => own(out, k) && isRead(then, k) && !isRead(now, k)) : []
         if (('cycle' === to.left || 'outside' === to.left) && null === space.res && undefined !== land.loc && (0 === lost.length || 'schema' !== site.kind)) {
-          around.push({ out, at, loc: land.loc, row: left[left.length - 1], gives: expectAt(ds), lost })
+          around.push({ out, at, loc: land.loc, row, gives: expectAt(ds), lost })
         }
       } else {
         // The target takes the reference's place, and what was beside

@@ -1,0 +1,57 @@
+{
+  "note": "A reference of a 3.0 document with a description beside it, brought into a 3.2 description as a response component, has no place for its target at first and is named later. The description is left out, since 3.2 reads it and 3.0 did not, with a sibling row. Naming the reference later took the last row of left as the reference own, which was the sibling row: the sibling row was dropped and the outside row kept. The bundle was wrong in its report.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "pathItems": {
+            "N1": {
+              "put": {
+                "responses": {
+                  "200": {
+                    "$ref": "a.json#/components/headers/N0/content/r/itemSchema/contains"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "headers": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "itemSchema": {
+                      "contains": {
+                        "$ref": "#/components/schemas/N0/if",
+                        "description": "mine"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "schemas": {
+              "N0": {
+                "if": {
+                  "if": {
+                    "$ref": "#/components/schemas/N0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}
