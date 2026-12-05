@@ -70,6 +70,11 @@ Three things about them:
   reference the bundle leaves as written, is left `outside` with it.
   And a reference that lands on a part listed as `type` reads it as
   the bundle does: the check says what it resolves to with the part.
+  The check excuses a listed part by holder and member name, never by
+  an object of the resolved tree, and compares the fields a reference
+  lays over the part. The text of every reference in `left` names what
+  the reference named, read against the base and the schema resource
+  of the place it is written in.
   `loose-mapping-30.json` and `loose-mapping-31.json` pin content
   that nothing typed, under `slots: 'all'`: from 3.1 on, a mapping
   value or a dialect in it keeps it out of a place that reads a type,

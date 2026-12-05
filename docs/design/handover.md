@@ -2,10 +2,10 @@
 
 Written on 4 December 2026 by the session at
 https://claude.ai/code/session_01U5hnDoZ2CRhGiY9rk6rRYF, so that a new
-session can continue the work. It describes the tree of the pull
-request that carries it, on `main` at be39f0f: it was written for
+session can continue the work. It describes the tree on `main` at
+0b80b81, with the repair of Decision 37 on it: it was written for
 tabnas/openapi#17, and brought up to date the same day for the restamp
-of the C library. The session before it, at
+of the C library, tabnas/openapi#18, which merged. The session before it, at
 https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, wrote the page
 this one replaces.
 
@@ -30,8 +30,8 @@ guide does not say. A session that hands over rewrites this page.
   admin's text for this repository, byte for byte, and the live
   `release.yml` asks npm about `@tabnas/openapi`.
   [`ci/README.md`](../../ci/README.md) has the record.
-- **The C library is at admin's template v7**, by the pull request
-  that carries this page. Its build script says what it is building
+- **The C library is at admin's template v7**, by tabnas/openapi#18,
+  which merged on 4 December 2026. Its build script says what it is building
   when it starts, and how long it has been at it while a target
   compiles. The dry run of admin's `tasks/adopt-clib.sh`, at admin's
   `main` (e75adb0), finds this repository current.
@@ -152,10 +152,11 @@ the ruling.
   fourth generator that writes such sets and a fifth from a second
   independent review, and the plan's section 11, in its two blocks on
   Decision 37, says what each found and what holds it. A set of one
-  version is bundled as before the repair. What stands: 30 sets in
-  400,000 of the fifth generator fail, as they do on the build
-  before the repair, and the check does not yet hold that a reference
-  left as written names what it named.
+  version is bundled as before the repair. The check now holds that a
+  reference left as written names what it named, and a part listed as
+  `type` is excused by holder and name, with the fields a reference
+  lays over it compared. What stands is the tail the plan's section 11
+  names, in its block on the third and fourth rounds.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
   after a `/* */` comment is misread. The ruling: repair it in the yaml
   repository, in every implementation there, with shared fixtures, as a
@@ -179,10 +180,10 @@ the ruling.
   `tasks/clib-template/build.sh.tmpl` at template v7 it prints a status
   line when it starts and at least every 20 seconds after. That means a
   restamp of `go/clib/` in each of the 31 components that have one.
-  This repository's is the pull request that carries this page, and the
-  other thirty are the maintainer's rollout. The review thread on
-  tabnas/openapi#15 that asked for the status output is answered and
-  left open, and is resolved once this pull request has merged.
+  This repository's is tabnas/openapi#18, which merged, and the other
+  thirty are the maintainer's rollout. The review thread on
+  tabnas/openapi#15 that asked for the status output is answered, and
+  was resolved on 4 December 2026.
 
 ### 4. Decisions the maintainer has not taken
 

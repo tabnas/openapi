@@ -1708,6 +1708,10 @@ bounds are the bundle's own, with no option given:
   text, which names what the old text named. A mapping that a
   reference names, and that is written in the reference's place, is
   data there and not a mapping: its values are written as they were.
+- A locator that its own version reads and the description's does
+  not, a discriminator's mapping value or an `operationRef` in a
+  document of another version, is written as it was, and the bundle
+  reads that place as data.
 - A bundle that lists a part under `type` is not its own bundle.
   Bundled again, that part is read as the bundle has it.
 - A server's `url` with variables, in a document from another

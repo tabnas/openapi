@@ -952,6 +952,95 @@ what the code does.
 
 ## 11. What each revision changed
 
+**On the third and fourth rounds of Decision 37**, on 4 December 2026:
+
+- **The check's half of the rule on left references is built.** The
+  text of every reference in `left`, whatever its `why`, is read
+  against the base of the place it is written in and against its
+  schema resource, and has to name what the reference named in its own
+  document. A left reference that names another document, another
+  place, or the right place against the wrong base fails.
+- **The tail was taken down by cause**, each held in
+  `test/bundle-held/`: a `version` row read through chains of
+  references and other documents; a dialect given before a field; a
+  reference in a listed part; a left reference in a resource named by
+  its identifier; a fragment read through another document, written by
+  where it lands; a member beside a reference that a pointer reads; a
+  field beside a data reference of another version; a reference to a
+  value, which types nothing; a part of a resource read otherwise; a
+  resource that only a reference made by a pointer; a list among a
+  resource's definitions; the description named from its own resource
+  (the fourth generator's seed 46, set 20809); and a listed part
+  reached by more than one way.
+- **A locator that only its own version reads was taken back.** A
+  check that failed a mapping value or an `operationRef` that the
+  documents found and the bundle neither reads nor names, with a
+  bundle that wrote one to name what it named as a `version` row, was
+  built. The final runs failed about one set in a thousand of the
+  fourth and fifth generators on it under seeds 601 to 604, since the
+  bundle writes such a value as a component's name or a URI of another
+  document, and both changes were taken back. Those seeds were spent,
+  and the final runs of the two generators took 605 and 606.
+- **`destAt` walks each location once**, memoised from its parent's
+  place and counted. On `cost.cjs`'s `many-to-deep-across` under
+  `slots: 'all'`, `bundle` took 19.2 seconds at depth 400 and 40,000
+  references, and 4.7 at depth 200 and 20,000, where the build before
+  the round took 26.7 and 6.3.
+- **An `operationRef` read through a site that is left** is left with
+  it only where the site is the description's own: one in another
+  document is written again by where it lands, which `crosses` asks
+  first, so the test on the sites read through matters there alone.
+- **What the review's measure finds now.** The review's measure adds
+  a field at a place outside every listed part whose resolved object
+  the check counts as a part's own, and asks the check again. Before
+  the round it passed 119 of 119 such bundles of the fifth generator
+  (seed 501, 4,000 sets) and 661 of 663 of the fourth under
+  `slots: 'all'` (seed 502). Now it passes 22 of 119 and 335 of 645:
+  an object that is a part's own content is still shared by other
+  places of the resolved tree, and the allowance reaches them. That
+  hole is open.
+- **The `type` share did not move.** On 4,000 sets of each generator
+  under seed 611, the build before the third round listed a `type`
+  row in 1,158 of the fifth's, 1,300 of the fourth's, 1,102 of
+  `wider`'s and 213 of `review`'s; this build in 1,157, 1,299, 1,102
+  and 212.
+- **The final runs**, on the build with every change of the two
+  rounds, from a frozen copy, four at a time, 100,000 sets each:
+  `fifth` under seeds 607 and 608, `versions` under 607 and 608,
+  `review` and `wider` under 603 and 604, and `first` from 6,000,001
+  and 6,100,001, `slots: 'all'` on the second of each pair. Seeds 601
+  to 606 of `fifth` and `versions` were spent on builds that were
+  taken back. Of the 1,000,000 sets 23 failed: 6 and 5 of `fifth` and
+  12 of `wider` under `slots: 'all'`; none of `first`, `review` or
+  `versions`. `review` refused 166 for a bound and `wider` 139, under
+  the default slots. A `type` row is in 29,029 and 25,283 of the
+  fifth's sets, 31,682 and 24,203 of the fourth's, 26,106 and 34,096
+  of `wider`'s, and 6,232 and 15,333 of `review`'s.
+- **The tail, by cause.** Twelve of `wider` and five of `fifth` are a
+  reference left as written whose text, read against the base and the
+  schema resource of the place it is written in, names another
+  document or place than it named: most name another document where
+  the reference named a place of the description. Five of `fifth` are a reference in a part listed as
+  `type` that the documents leave as written and the bundle resolves,
+  or the reverse (seed 607, sets 13930, 38522, 59192 and 60345, and
+  seed 608, set 39337); `fail-fifth-507-17084` of the review is of
+  this kind, and `fail-fifth-509-15096` resolves to an empty map where
+  the documents have content, with no row. One of `fifth` is an
+  `operationRef` (seed 608, set 28717). None is held yet.
+- **A second review found three holes in the check, and each is
+  closed.** The allowance for a `type` row covered the object a
+  reference inside the part resolves to, which reaches every place
+  that shares it: it is keyed by holder and name now, and an object
+  only where it is the part's own. A reader's own fields were excused:
+  they are compared now. And a path was counted again from the root
+  wherever the bundle's root was met: only where the documents' root
+  is what it resolves to.
+- **Why the earlier check failed three sets of the fifth generator
+  wrongly** (seed 43, sets 28404 and 86458, and seed 44, set 32454): a
+  copy of a listed part is the part's content at another place,
+  reached at a reference with a `description` laid over it on the way.
+  The check compared that copy as though it were the documents' own
+  content there, and the field laid over it as a difference.
 **On Decision 37**, which the maintainer took on 4 December 2026:
 
 - **The course.** A place that the object models of the description's

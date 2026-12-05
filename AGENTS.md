@@ -1301,6 +1301,50 @@ a generator of its own. What it found, and what holds each now:
   bundle, through a reference from inside a schema resource to the
   description by a URI relative to the resource.
 
+Two more rounds took the tail down and tightened the check:
+
+- **A left reference names what it named, and the check holds it.**
+  Whatever its `why`, the text of a reference in `left` is read
+  against the base of the place it is written in, and against its
+  schema resource, and has to name what the reference named in its
+  own document. `ts/test/bundle.test.ts` holds the check to failing a
+  left reference that names another document, another place, or the
+  right place against the wrong base.
+- **A `type` row excuses one part, keyed by holder and name.** The
+  allowance for a listed part is the part's own content, where it is
+  and at each place a reference that lands on it or inside it puts
+  it, each a map of the resolved tree and a member name. It is not an
+  object of the resolved tree: an object that a reference inside the
+  part resolves to is a component the bundle still has to get right,
+  and an allowance keyed by an object reaches every place that shares
+  it. A reference that reads a listed part and lays fields over it has
+  those fields compared, the part's members excused. A path is counted
+  again from the root only where the documents' root is what the
+  bundle's root resolves to. A place is come to by up to eight ways,
+  which ends around a loop of references. A field that the documents
+  and the bundle write alike beside such a reference is applied as the
+  part is read, and is excused with it. `ts/test/bundle.test.ts` holds
+  each to a wrong bundle.
+- **The maps targets are put in take only the names the bundle
+  reports.** The root, `components` and its sections, and the 2.0
+  maps of definitions, parameters and responses may have a member the
+  documents did not only under a name on the way to the place of an
+  `embedded` row. `tools/corpus/bundle-mutate.cjs` found the hole: it
+  changes one map of each bundle that passes, and counts what the
+  check passes, inside a part listed as `type` and elsewhere.
+- **A locator that only its own version reads is open.** A mapping
+  value or an `operationRef` that the documents found, at a place the
+  bundle reads as data, is written as it was and the check does not
+  hold it. A check that failed such a locator, with a bundle that
+  wrote it to name what it named as a `version` row, was built and
+  taken back: the bundle writes a mapping value as a component's name
+  or a URI of another document where its own version reads it so, and
+  about one set in a thousand of the fourth and fifth generators
+  failed on that.
+- **`destAt` walks each location once.** It is memoised from the
+  parent's place and counted, and `fitsWithin` asks the nearest seated
+  location above a part once.
+
 
 `test/resolve/*.tsv` pins the resolver, with
 `ts/test/resolve-spec.test.ts` as the runner (optional `select`,

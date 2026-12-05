@@ -285,4 +285,14 @@ packages named above.
   31 as well. A part that the
   two versions read differently is listed as a `type` row, not
   compared, and a quarter to a third of the sets of documents of two
-  versions list one.
+  versions list one. One `type` row excuses one part: the members of
+  that part, where it is and at each place that a reference landing on
+  it or inside it puts it. It does not excuse what a reference inside
+  the part names, which is compared where it is, nor the fields that a
+  reference reading the part lays over it. `tools/corpus/bundle-mutate.cjs`
+  measures how much of a bundle the check sees, by changing one map of
+  each bundle that passes. Of 455 such changes, in 300 sets each of
+  two generators, the check fails 414, passes 4 inside a part listed
+  as `type`, which it does not compare, and passes 37 elsewhere, which
+  are not yet told apart into holes and changes that the bundle's
+  meaning does not see.
