@@ -1816,6 +1816,18 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
       ) {
         edges.push({ at, loc, never: true })
       }
+      // The identifier of such a schema, which the bundle's dialect reads:
+      // where it would start a resource, what is below it would be read
+      // against another base than it was, so it is left out.
+      const foreignId =
+        undefined !== loc &&
+        isMap(node) &&
+        !hasIds(loc.doc.mv) &&
+        hasIds(mv) &&
+        'data' !== bOf(ds).state &&
+        'schema' === slot(mv, bOf(ds).state).kind
+          ? dialectOf('string' === typeof node.$schema ? node.$schema : dd).dialect.id
+          : undefined
       const keeps = undefined !== was && 'data' !== ds.state && holds(was) === holds(ds)
       // How the bundle reads this place, where that is not how `ds` does.
       let bHere = undefined !== ds.b || (keeps && was!.v !== mv) ? bundleAbove(ds, was, keeps) : undefined
@@ -2135,6 +2147,10 @@ function bundleOn(raw: any, front: Front, all: boolean): BundleResult {
             left.push({ at: pointerAt(down(at, k)), ref: v, why: 'id' })
             continue
           }
+        }
+        if (k === foreignId && withoutFragment(normalizeUri(resolveUri(space.base, v))) !== space.base) {
+          left.push({ at: pointerAt(down(at, k)), ref: v, why: 'id' })
+          continue
         }
         define(out, k, text(v, k, space, out))
       }

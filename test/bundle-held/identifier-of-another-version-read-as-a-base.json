@@ -1,0 +1,50 @@
+{
+  "note": "A schema of a 3.0 document that declares a dialect and an identifier, neither of which its own version reads, brought into a 3.1 description, where the dialect it declares reads the identifier. A reference in it that is left was read against the base of its document. In the bundle the identifier would start a resource, and the reference would be read against that. The identifier is now left out, with an id row of left, as one is in content that moved.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "headers": {
+            "N1": {
+              "schema": {
+                "contentSchema": {
+                  "not": {
+                    "not": {
+                      "$ref": "a.json#/components/schemas/N0/example/k"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "N0": {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "a.json#/components/headers/N1/content/r/schema/items"
+                    }
+                  ]
+                },
+                "id": "https://e.org/I2",
+                "$schema": "http://json-schema.org/draft-04/schema#",
+                "example": {
+                  "k": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}
