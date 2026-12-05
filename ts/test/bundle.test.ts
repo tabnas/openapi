@@ -589,6 +589,15 @@ describe('the check of a bundle', () => {
     assert.ok(wrong.why.some((line: string) => line === 'left /paths/~1p/parameters/0: the bundle has no reference there'), wrong.why.join('; '))
   })
 
+  test('fails a name in a section the bundle adds that no embedded row names', async () => {
+    const held = await heldChecked('field-beside-a-reference-named-later.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    for (const change of [(b: any) => (b.tree.components.schemas.Q = { type: 'string' }), (b: any) => (b.tree.components.links = { L: {} })]) {
+      const wrong = await heldChecked('field-beside-a-reference-named-later.json', change)
+      assert.equal(wrong.ok, false)
+    }
+  })
+
   test('fails a member added where targets are put that no embedded row names', async () => {
     for (const change of [(b: any) => (b.tree.components['x-m'] = 1), (b: any) => (b.tree.components.schemas.Q = { type: 'string' }), (b: any) => (b.tree['x-q'] = {})]) {
       const wrong = await heldChecked('reader-reached-by-more-than-one-way.json', change)

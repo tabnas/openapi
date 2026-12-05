@@ -334,6 +334,20 @@ function same(a, b, path, allow, seen, why, holder, from = 0) {
       (inDefs && allow.defs.get(b)?.has(k) === true) ||
       ('$schema' === k && allow.dialects.has(b[k])) ||
       (DEFS.has(k) && isObj(b[k]) && Object.keys(b[k]).every((name) => allow.defs.get(b[k])?.has(name) === true))
+    // A map the bundle adds where targets are put holds only the names
+    // the bundle reports there too.
+    const fresh = (node, steps) => {
+      if (!loose(steps) || !isObj(node) || Array.isArray(node)) return true
+      for (const name of Object.keys(node)) {
+        if (!allow.added.has([...steps, name].join('\0'))) {
+          why.push(`${[...path, ...steps.slice(at.length), name].join('/')}: added, and no embedded row names it`)
+          return false
+        }
+        if (!fresh(node[name], [...steps, name])) return false
+      }
+      return true
+    }
+    for (const k of kb) if (!own(a, k) && loose(at) && allow.added.has([...at, k].join('\0')) && !fresh(b[k], [...at, k])) return false
     kb = kb.filter((k) => own(a, k) || !more(k))
     ka = ka.filter((k) => own(b, k) || 'string' !== typeof a[k] || !allow.gone.has(k + '\0' + a[k]))
   }
