@@ -608,6 +608,14 @@ describe('the check of a bundle', () => {
     assert.equal(wrong.ok, false)
   })
 
+  test('fails a left reference that names a place its pointer never came to', async () => {
+    const held = await heldChecked('left-named-where-its-pointer-came-to.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('left-named-where-its-pointer-came-to.json', (b) => (b.tree.components.schemas.pet_2.properties.q.default.k.$ref = 'sub/b.json#/pet'))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('left /components/schemas/pet_2/properties/q/default/k: ')), wrong.why.join('; '))
+  })
+
   test('fails a row of left where the bundle has no reference', async () => {
     const held = await heldChecked('left-row-of-a-member-left-out.json', () => undefined)
     assert.ok(held.ok, held.why.join('; '))

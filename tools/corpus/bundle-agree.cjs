@@ -848,8 +848,32 @@ async function agree(O, U, raw, options) {
       return [uri + '#' + fragment]
     }
   }
+  // Where a pointer came to, read on through each reference on its way
+  // that the documents resolve: the place it reached, with the steps it
+  // still had to take.
+  const readOn = (doc, parts) => {
+    for (let turn = 0; turn < 32; turn++) {
+      let moved = false
+      for (let n = parts.length - 1; 0 <= n && !moved; n--) {
+        const to = passes.get(doc + '\0' + U.pointer(parts.slice(0, n)))
+        if (undefined === to) continue
+        parts = [...to.parts, ...parts.slice(n)]
+        doc = to.doc
+        moved = true
+      }
+      if (!moved) break
+    }
+    return spot(doc, parts)
+  }
+  // What a reference named: its target, and where its pointer came to.
   const wasNamed = new Map()
-  for (const p of before.provenance) wasNamed.set(spot(p.doc ?? home[0], stepsOf(p.at)), namedBy(p, p.doc ?? home[0]))
+  for (const p of before.provenance) {
+    const doc = p.doc ?? home[0]
+    const named = namedBy(p, doc)
+    if (null != p.landing) named.push(spot(p.landingDoc ?? p.targetDoc ?? doc, stepsOf(p.landing)))
+    else if (null != p.target) named.push(readOn(p.targetDoc ?? doc, stepsOf(p.target)))
+    wasNamed.set(spot(doc, stepsOf(p.at)), named)
+  }
   const nowAt = new Map(after.provenance.map((p) => [p.at, p]))
   // What a row says of a member beside a reference.
   const beside = new Map()
