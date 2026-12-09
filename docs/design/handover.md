@@ -3,7 +3,8 @@
 Written on 4 December 2026 by the session at
 https://claude.ai/code/session_01U5hnDoZ2CRhGiY9rk6rRYF, so that a new
 session can continue the work, and brought up to date on 5 December
-for the repair of Decision 37. It describes the tree on `main` at
+for the repair of Decision 37 and on 9 December for apidef's fifteenth
+merge. It describes the tree on `main` at
 0b80b81 with that repair on it, which is the pull request that carries
 this revision of the page. It was written for tabnas/openapi#17, and
 brought up to date the same day for the restamp of the C library,
@@ -39,13 +40,16 @@ guide does not say. A session that hands over rewrites this page.
   `main` (e75adb0), finds this repository current.
 - **Nothing is published.** npm has no `@tabnas/openapi`, this
   repository has no tag, and its version sites say 0.1.0.
-- **apidef's branch is level with apidef 8.38.1**, at b5b2b08, since
-  the evening of 4 December 2026, and the apidef gate passes there. It
-  was brought level twice that day: with 8.38.0, and with 8.38.1 once
-  apidef's `main` had moved again. One commit has reached that `main`
-  since, 982b579, which adds a patch file for the maintainer and no
-  code. The branch has not merged it, and voxgig/apidef#230 is not in
-  conflict with it.
+- **apidef's branch is level with apidef 8.40.0**, at 519dead, since
+  9 December 2026, and the apidef gate passes there. apidef's `main`
+  had moved 23 commits since the second merge of 4 December, and
+  voxgig/apidef#230 was in conflict, in the one source map. None of
+  the commits touches the parse stage. 8.40.0 refuses a definition
+  with no `paths`, so the OpenAPI Initiative's webhook example, which
+  has none, is refused on both sides alike, and the gate compares it
+  as the same refusal. The pull request's own runs have four build
+  jobs now, on Ubuntu and Windows: apidef runs its macOS jobs only
+  nightly.
 - **Of three repairs, two are merged and the third is a pull
   request.** The maintainer ruled for each on 4 December 2026:
   Decision 37 here, W14 in tabnas/yaml, and two changes in admin. The
@@ -103,7 +107,7 @@ that word to this session on 4 December 2026, with the instruction to
 merge `main` into the branch again whenever the pull request is in
 conflict.
 
-There have been fourteen merges so far. One that conflicts has done so
+There have been fifteen merges so far. One that conflicts has done so
 in one file each time but once: a source map that the build writes,
 `ts/dist-test/tsv.test.js.map`. The once was on 25 November, in
 `ts/src/parse.ts`, when apidef's `main` gained a step of its parse
@@ -310,7 +314,7 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 |---|---|---|
 | The suite, `npm test` in `ts/` | 5 December, on this pull request's tree | 1,868 tests and the 11 of the prose gate, all passing, on an install from the registry, which has `@tabnas/yaml` 0.5.34 |
 | The Go module, in `go/` | 4 December, on the tree of tabnas/openapi#18 | `go vet`, `go test ./...` and `gofmt -l` pass, and the C library's tests under the race detector. The library builds for the host, and admin's probe of the C ABI passes on it |
-| The apidef gate | 4 December, apidef 50a76ca against b5b2b08, with this repository's `main` at be39f0f | 3,085 of 3,086 tests, one skipped as on apidef's `main`; 123 of 123 definitions byte-identical |
+| The apidef gate | 9 December, apidef f8a5443 against 519dead, with this repository's `main` at 0b80b81 | 3,397 of 3,398 tests, one skipped as on apidef's `main`; 140 of 140 definitions byte-identical, the webhook example among them as the same refusal on both sides |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The documents run | 5 December, on this pull request's tree | every figure as `test/corpus/documents.json` records it: 925 descriptions of four sources, each resolved from its own file with nothing left unresolved, and each bundle agreeing with its documents |
@@ -391,4 +395,6 @@ Facts about one machine, not about the repository. Check yours.
   refused its download. `go install
   github.com/vale-cli/vale/v3/cmd/vale@v3.22.0` built this repository's
   version from source, as "Verify your work" in `AGENTS.md` says, and
-  the same command with apidef's version builds apidef's.
+  the same command with apidef's version builds apidef's. apidef's
+  `Makefile` looks for Vale in `ts/node_modules/.bin`, so its prose
+  gate was given the build: `make scan-prose VALE=<path>`.

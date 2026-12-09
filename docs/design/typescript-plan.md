@@ -2112,6 +2112,22 @@ written the repair:
   apidef 50a76ca against b5b2b08, on this repository's `main` at
   be39f0f: 3,085 of 3,086 tests, one skipped as on apidef's `main`,
   and 123 of 123 definitions byte-identical.
+- **apidef's branch is level with apidef 8.40.0**, since 9 December
+  2026. apidef's `main` moved 23 commits, to 519dead: three pull
+  requests, two releases, and its macOS build jobs moved to a nightly
+  schedule. They record whether each operation requires a credential,
+  change how the guide names and separates entities, and add two
+  refusals after the parse stage, of a definition that looks cut off
+  and of one with no `paths` map. None of them touches
+  `ts/src/parse.ts`. Seventeen definitions came with them and one
+  changed, and none of the eighteen has a header that apidef ignores
+  or a repeated parameter. The one conflict was the source map, and
+  the merge is the branch's fifteenth. The gate passes at apidef
+  f8a5443 against 519dead, on this repository's `main` at 0b80b81:
+  3,397 of 3,398 tests, one skipped as on apidef's `main`, and 140 of
+  140 definitions byte-identical. One of them, the OpenAPI
+  Initiative's webhook example, has no `paths`, and apidef now refuses
+  it on both sides alike.
 
 **Since acceptance**, as T5 was begun:
 
