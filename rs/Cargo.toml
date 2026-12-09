@@ -6,6 +6,10 @@ rust-version = "1.85"
 license = "MIT"
 description = "OpenAPI and Swagger documents, in JSON or YAML, for the tabnas parsing engine: the document as written, or with its references resolved"
 repository = "https://github.com/tabnas/openapi"
+readme = "README.md"
+keywords = ["openapi", "swagger", "yaml", "json", "parser"]
+categories = ["parser-implementations"]
+include = ["/src/**", "/README.md", "/LICENSE"]
 
 [lib]
 name = "tabnas_openapi"
