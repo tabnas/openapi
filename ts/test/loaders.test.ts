@@ -44,13 +44,17 @@ describe('the loaders are apart from the rest', () => {
   })
 
   test('the main module does not load them', () => {
+    // The child prints a string. `console.log` colours a number where
+    // colour is on, and the test runner turns it on in the processes it
+    // starts when its own output is a terminal: `0` came back as
+    // `\x1B[33m0\x1B[39m`, and the test failed in a terminal alone.
     const script = `
       require(${JSON.stringify(join(TS, 'dist', 'openapi.js'))})
-      console.log(Object.keys(require.cache).filter((f) => /loaders\\.js$/.test(f)).length)
+      console.log(JSON.stringify(Object.keys(require.cache).filter((f) => /loaders\\.js$/.test(f))))
     `
     const child = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' })
     assert.equal(child.status, 0, child.stderr)
-    assert.equal(child.stdout.trim(), '0')
+    assert.deepEqual(JSON.parse(child.stdout), [])
   })
 })
 
