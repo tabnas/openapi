@@ -360,6 +360,7 @@ written by the tool and never by hand.
 | `target-check.cjs [n] [seed]` | for a sample of described documents, checks that every resolved local pointer lands where it says |
 | `ref-census.cjs` | every `$ref` naming another document, in every document, by form and by what it names |
 | `bundle-agree.cjs [<file.json>...]` | a module: whether a bundle resolves to what its documents resolve to. `documents.cjs` and the suite's bundle tests call it. As a command it checks bundles that were written elsewhere, each beside its set of documents in a file of the form `test/bundle-held/` has |
+| `bundle-sets.cjs --generator <name> --seed <n> --count <n> [--slots all] [--stop]` | sets of documents from one generator of `ts/test/bundle-sets.ts`, each held to `bundle-agree.cjs` as the suite holds them, with a status line every 15 seconds. Run after `npm run build` in `ts/` |
 | `statement.cjs [--write\|--check]` | the figures of [`docs/conformance.md`](../../docs/conformance.md), from the records in `test/corpus/`. It reads no document of the corpus |
 
 Everything in the corpus is data. Nothing in it is run, and no reference

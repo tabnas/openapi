@@ -1,0 +1,65 @@
+{
+  "note": "A 3.2 schema has a reference with an allOf beside it, to a schema that a 3.0 document holds in a part it reads as data, and that schema is a reference to a part of a 3.1 document that has another type. The bundle brings the schema among the components, leaves its reference as outside, leaves out the $schema beside it with a sibling row, and lists it as type. The documents combine the allOf beside the first reference with what it names; the bundle leaves that reference, as main's bundle does, and main lists no type row. The check held the fields of a reference that reads a part listed as type to the documents' combined value, and failed the bundle; without the type row it passed it. A reference the bundle leaves, and says so, stands as any such reference does, and what is beside it is held as written.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "prefixItems": [
+                {
+                  "dependentSchemas": {
+                    "r": {
+                      "$ref": "sub/b.json#/components/schemas/N0/unevaluatedItems/contains/oneOf/0",
+                      "allOf": [
+                        {}
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "parameters": {
+              "N1": {
+                "schema": {
+                  "externalDocs": {}
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "N0": {
+                "unevaluatedItems": {
+                  "contains": {
+                    "oneOf": [
+                      {
+                        "$ref": "https://example.com/api/a.json#/components/parameters/N1/schema/externalDocs",
+                        "$schema": "https://json-schema.org/draft/2020-12/schema"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

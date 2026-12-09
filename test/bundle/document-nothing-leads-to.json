@@ -1,0 +1,94 @@
+{
+  "note": "A description of 3.1 names an operation in a document with no version, under slots: all, and a 2.0 document is given that nothing names. The operation holds a discriminator with a mapping value. In a set with a document of another version, content like that is written only where the bundle reads data, and its reference would be left as outside. A document that the description does not lead to brings nothing into the bundle and decides nothing of it: the bundle is the one it is without that document, with the operation in the place of its reference.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "options": {
+    "slots": "all"
+  },
+  "entry": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "t",
+      "version": "1"
+    },
+    "paths": {
+      "/p": {
+        "get": {
+          "$ref": "b.json#/pet"
+        }
+      }
+    }
+  },
+  "documents": {
+    "b.json": {
+      "pet": {
+        "responses": {
+          "200": {
+            "description": "d",
+            "content": {
+              "a/b": {
+                "schema": {
+                  "discriminator": {
+                    "propertyName": "k",
+                    "mapping": {
+                      "c": "#/pet"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "zz-unused.json": {
+      "swagger": "2.0",
+      "info": {
+        "title": "u",
+        "version": "1"
+      },
+      "paths": {}
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {
+        "/p": {
+          "get": {
+            "responses": {
+              "200": {
+                "description": "d",
+                "content": {
+                  "a/b": {
+                    "schema": {
+                      "discriminator": {
+                        "propertyName": "k",
+                        "mapping": {
+                          "c": "#/paths/~1p/get"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "embedded": [
+      [
+        "/paths/~1p/get",
+        "https://example.com/api/b.json",
+        "/pet",
+        "inline"
+      ]
+    ],
+    "left": [],
+    "dialects": []
+  }
+}

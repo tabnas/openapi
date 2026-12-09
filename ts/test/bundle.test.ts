@@ -6,11 +6,13 @@
 
 import { describe, test } from 'node:test'
 import assert from 'node:assert'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import * as O from '../dist/openapi'
 import * as U from '../dist/uri'
 import { bundle, bundleAll, parse, ResolveError } from '../dist/openapi'
+import { firstSet, reviewSets, widerSets, versionSets, fifthSets } from './bundle-sets'
 
 const ROOT = join(__dirname, '..', '..')
 const { agree, checkWritten } = require(join(ROOT, 'tools', 'corpus', 'bundle-agree.cjs'))
@@ -298,6 +300,68 @@ describe('bundle, its bounds', () => {
     )
   })
 
+  test('what a pointer reads into is marked once for each location', () => {
+    // Many references to one place deep in a schema, one with a member
+    // beside it: each location on the way is marked once, not once for
+    // each reference that passes it.
+    let deep: any = { type: 'string' }
+    for (let i = 0; i < 40; i++) deep = { type: 'object', properties: { p: deep } }
+    const to = '#/components/schemas/S' + '/properties/p'.repeat(40)
+    const props: any = {}
+    for (let i = 0; i < 3000; i++) props['q' + i] = 0 === i ? { $ref: to, description: 'd0' } : { $ref: to }
+    const raw = description({ paths: {}, components: { schemas: { S: deep, Big: { type: 'object', properties: props } } } })
+    const b = bundle(raw, { retrievalUri: HOME, documents: {} })
+    assert.deepEqual(b.left, [])
+    // A chain 900 deep with a reference to every level.
+    let chain: any = { type: 'string' }
+    for (let i = 0; i < 900; i++) chain = { not: chain }
+    const each: any = {}
+    for (let i = 0; i <= 900; i++) each['q' + i] = { $ref: '#/components/schemas/S' + '/not'.repeat(i), ...(900 === i ? { description: 'd' } : {}) }
+    const long = description({ paths: {}, components: { schemas: { S: chain, Big: { type: 'object', properties: each } } } })
+    assert.deepEqual(bundle(long, { retrievalUri: HOME, documents: {} }).left, [])
+  })
+
+  test('the members left out beside a reference are looked at once, and the looks are counted', () => {
+    // A reference in data with many members beside it, each a reference
+    // that names nothing: the target takes the reference's place, and
+    // each member is left out with its row. A pass over the rows for
+    // each member took the square of them, uncounted: 22 seconds here
+    // where this takes half of one.
+    const shape = (n: number) => {
+      const one: any = { $ref: 'a.json#/S0' }
+      for (let i = 0; i < n; i++) one['m' + i] = { $ref: '#/nope' + i }
+      return description({ paths: {}, 'x-data': { one } })
+    }
+    const documents = { 'a.json': { S0: { type: 'string' } } }
+    const stepsOf = (n: number) => {
+      let steps = 0
+      const b = bundle(shape(n), { retrievalUri: HOME, documents, slots: 'all', onCheck: (k: number) => ((steps = k), true), checkEveryN: 1 })
+      assert.deepEqual(b.left, [])
+      assert.deepEqual(b.embedded.map((e) => e.at), ['/x-data/one'])
+      assert.deepEqual(b.tree['x-data'], { one: { type: 'string' } })
+      return steps
+    }
+    // Each row is looked at once: the steps grow with the members, by
+    // the same number for each.
+    const [a, b, c] = [stepsOf(1000), stepsOf(2000), stepsOf(4000)]
+    assert.equal(c - b, 2 * (b - a))
+    const started = process.hrtime.bigint()
+    stepsOf(30000)
+    const ms = Number(process.hrtime.bigint() - started) / 1e6
+    assert.ok(ms < 8000, ms + ' ms')
+    // The same where the description's version reads a member that the
+    // document's did not: each is left out, with a row that says so.
+    const beside: any = {}
+    for (let i = 0; i < 4000; i++) beside['x-m' + i] = { a: { $ref: '#/nope' + i } }
+    const mixed = bundle(description({ paths: {}, components: { schemas: { A: { $ref: 'b.json#/components/schemas/B' } } } }), {
+      retrievalUri: HOME,
+      slots: 'all',
+      documents: { 'b.json': { openapi: '3.0.3', info: { title: 'b', version: '1' }, paths: {}, components: { schemas: { B: { $ref: '#/components/schemas/C', ...beside }, C: { type: 'string' } } } } },
+    })
+    assert.equal(mixed.left.length, 4000)
+    assert.ok(mixed.left.every((row) => 'sibling' === row.why))
+  })
+
   test('the steps are counted, the copying with the reading', () => {
     const raw = description({ paths: {}, components: { schemas: { A: { $ref: 'a.json' } } } })
     const documents = { 'a.json': { type: 'object', properties: { p: { type: 'string' } } } }
@@ -312,6 +376,27 @@ describe('bundle, its bounds', () => {
       () => bundle(raw, { retrievalUri: HOME, documents, onCheck: () => false, checkEveryN: 5 }),
       (e: any) => 'openapi_cancel' === e.code && 'bundle: stopped by onCheck after 5 steps' === e.message,
     )
+  })
+})
+
+describe('bundle, the work it takes', () => {
+  // Which maps references land on is found once for each bundle, from
+  // the index, and each site, mapping value and document reached is a
+  // step. A review found it built again for each writing, with a list
+  // copied for each reference, which is the square of the references
+  // from one document to another.
+  test('takes the same steps for each reference more', () => {
+    const steps = (n: number) => {
+      const properties: Record<string, object> = {}
+      for (let i = 0; i < n; i++) properties['p' + i] = { $ref: 'a.json#/components/schemas/X' }
+      const raw = description({ components: { schemas: { Big: { type: 'object', properties } } } })
+      const documents = { 'a.json': { openapi: '3.1.0', info, components: { schemas: { X: { type: 'string' } } } } }
+      let count = 0
+      bundle(raw, { retrievalUri: HOME, documents, onCheck: (k: number) => ((count = k), true), checkEveryN: 1 })
+      return count
+    }
+    const counts = [100, 200, 400, 800].map(steps)
+    assert.deepEqual(counts, [820, 1620, 3220, 6420])
   })
 })
 
@@ -483,6 +568,319 @@ describe('the check of a bundle', () => {
     })
   }
 
+  // A reference the bundle leaves names what it named: its text, read
+  // against the base of its place and the schema resource it is in,
+  // names the same document and the same place.
+  const resource = () => description({ paths: {}, components: { schemas: { Has: { $ref: 'other.json#/R' } } } })
+  const inResource = { 'other.json': { R: { $id: 'sub/r.json', properties: { p: { $ref: '../a.json#/x' } } } } }
+  const leftText = (text: string | undefined) =>
+    agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          if (undefined !== text) b.tree.components.schemas.R.properties.p.$ref = text
+          return b
+        },
+      },
+      U,
+      resource(),
+      { retrievalUri: HOME, documents: inResource },
+    )
+
+  test('holds a reference that is left as it is', async () => {
+    const held = await leftText(undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.deepEqual(held.bundle.left, [{ at: '/components/schemas/R/properties/p', ref: '../a.json#/x', why: 'external' }])
+  })
+
+  for (const [name, text] of [
+    ['another document', '../b.json#/x'],
+    ['another place', '../a.json#/y'],
+    ['the right place against the wrong base', 'a.json#/x'],
+  ]) {
+    test(`fails a reference that is left and names ${name}`, async () => {
+      const held = await leftText(text)
+      assert.equal(held.ok, false)
+      assert.ok(held.why.some((line: string) => line.startsWith('left /components/schemas/R/properties/p: ')), held.why.join('; '))
+    })
+  }
+
+  // A set of test/bundle-held/, with its bundle changed in one way.
+  const heldChecked = (file: string, change: (b: any) => void) => {
+    const c = JSON.parse(readFileSync(join(ROOT, 'test', 'bundle-held', file), 'utf8'))
+    const set = c.sets[0]
+    return agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          change(b)
+          return b
+        },
+      },
+      U,
+      parse(JSON.stringify(set.entry)),
+      { retrievalUri: c.retrievalUri, documents: set.documents, ...(set.options ?? {}) },
+    )
+  }
+
+  test('fails a reference restored past a version row that names another place', async () => {
+    const held = await heldChecked('version-field-read-through-a-chain.json', (b) => (b.tree.components.parameters['1'].examples.r.$ref = '#/components/examples/N0_2'))
+    assert.equal(held.ok, false)
+  })
+
+  test('fails a dialect that moved where the bundle says it gave none', async () => {
+    const held = await heldChecked('dialect-given-before-a-field.json', (b) => (b.dialects = []))
+    assert.equal(held.ok, false)
+    assert.ok(held.why.some((line: string) => /members \$dynamicRef,\$schema \/ \$schema,\$dynamicRef$/.test(line)), held.why.join('; '))
+  })
+
+  test('fails a row of dialects where the schema has no such $schema', async () => {
+    const wrong = await heldChecked('dialect-given-before-a-field.json', (b) => delete b.tree.components.schemas.contains.$schema)
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('dialects /components/schemas/contains: ')), wrong.why.join('; '))
+  })
+
+  test('fails a reader field changed at a place reached by more than one way', async () => {
+    const held = await heldChecked('reader-reached-by-more-than-one-way.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('reader-reached-by-more-than-one-way.json', (b) => (b.tree.paths['/q'].summary = 'p'))
+    assert.equal(wrong.ok, false)
+  })
+
+  test('fails a left reference that names a place its pointer never came to', async () => {
+    const held = await heldChecked('left-named-where-its-pointer-came-to.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('left-named-where-its-pointer-came-to.json', (b) => (b.tree.components.schemas.pet_2.properties.q.default.k.$ref = 'sub/b.json#/pet'))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('left /components/schemas/pet_2/properties/q/default/k: ')), wrong.why.join('; '))
+  })
+
+  test('fails a locator read against an identifier that its dialect does not read', async () => {
+    const file = 'locator-under-an-identifier-its-dialect-does-not-read.json'
+    const held = await heldChecked(file, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    // The schema the text names, moved into the `$defs` of the schema
+    // that holds the text, and the text a fragment to there. A `$id`
+    // under draft-04 starts no resource, so the fragment is read
+    // against the description, where it names nothing.
+    const wrong = await heldChecked(file, (b) => {
+      const { W, Cat } = b.tree.components.schemas
+      W.$defs = { Cat }
+      delete b.tree.components.schemas.Cat
+      W.discriminator.defaultMapping = '#/$defs/Cat'
+      b.embedded = b.embedded.filter((e: any) => '/components/schemas/Cat' !== e.at)
+      b.embedded.push({ at: '/components/schemas/W/$defs/Cat', doc: 'https://example.com/api/b.json', from: '/components/schemas/Cat', as: 'defs' })
+    })
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/W/discriminator/defaultMapping: "#/$defs/Cat" names ')), wrong.why.join('; '))
+  })
+
+  test('reads a dialect as the build reads it, a URI it does not know as 2020-12', async () => {
+    const file = 'identifier-under-a-dialect-the-package-does-not-know.json'
+    const held = await heldChecked(file, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    // The schema the text names, put among the components, and the text
+    // naming it there. The `$id` starts a resource under 2020-12, so the
+    // text is read against it, where it names nothing.
+    const wrong = await heldChecked(file, (b) => {
+      const { W } = b.tree.components.schemas
+      b.tree.components.schemas.Q = JSON.parse(JSON.stringify(W.$defs.Q))
+      W.discriminator.defaultMapping = '#/components/schemas/Q'
+      b.embedded.push({ at: '/components/schemas/Q', doc: 'https://example.com/api/b.json', from: '/components/schemas/W/$defs/Q', as: 'component' })
+    })
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/W/discriminator/defaultMapping: "#/components/schemas/Q" names ')), wrong.why.join('; '))
+  })
+
+  test('holds a reference into a part listed as type as it holds any other', async () => {
+    // A reference the bundle leaves, and says so: what is beside it is
+    // held as written, and not against what the documents combined it
+    // with.
+    const leaves = 'type-row-on-a-reference-the-bundle-leaves.json'
+    assert.ok((await heldChecked(leaves, () => undefined)).ok)
+    const r = (b: any) => b.tree.components.schemas.N0.prefixItems[0].dependentSchemas.r
+    for (const [change, line] of [
+      [(b: any) => (r(b)['x-m'] = 1), 'left with /components/schemas/N0/prefixItems/0/dependentSchemas/r: beside the reference, x-m is added'],
+      [(b: any) => delete r(b).allOf, 'left with /components/schemas/N0/prefixItems/0/dependentSchemas/r: beside the reference, allOf is gone'],
+    ] as const) {
+      const wrong = await heldChecked(leaves, change)
+      assert.equal(wrong.ok, false)
+      assert.ok(wrong.why.includes(line), wrong.why.join('; '))
+    }
+    // A `$schema` that a `dialects` row gives is allowed there too, and
+    // one that no row gives is not.
+    const gives = 'type-row-beside-a-dialect-the-bundle-gives.json'
+    assert.ok((await heldChecked(gives, () => undefined)).ok)
+    const wrong = await heldChecked(gives, (b) => (b.dialects = []))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.includes('components/schemas/N0/prefixItems/0/contains/allOf/0/r/parameters/0/schema: $schema is added'), wrong.why.join('; '))
+  })
+
+  test('fails a row of left where the bundle has no reference', async () => {
+    const held = await heldChecked('left-row-of-a-member-left-out.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('chain-where-none-is-read.json', (b) => delete b.tree.paths['/p'].parameters[0].$ref)
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line === 'left /paths/~1p/parameters/0: the bundle has no reference there'), wrong.why.join('; '))
+  })
+
+  test('fails a member beside a reference that is left, unlike the one it had', async () => {
+    const changes = [
+      (b: any) => (b.tree.paths['/p'].parameters[0]['x-m'] = 1),
+    ]
+    for (const change of changes) {
+      const wrong = await heldChecked('chain-where-none-is-read.json', change)
+      assert.equal(wrong.ok, false)
+      assert.ok(wrong.why.some((line: string) => line.startsWith('left /paths/~1p/parameters/0: beside the reference, ')), wrong.why.join('; '))
+    }
+    const held = await heldChecked('reference-named-through-its-own-component.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    for (const change of [(b: any) => (b.tree.components.parameters['0'].description = 'other'), (b: any) => delete b.tree.components.parameters['0'].description]) {
+      const wrong = await heldChecked('reference-named-through-its-own-component.json', change)
+      assert.equal(wrong.ok, false)
+    }
+    const inPart = await heldChecked('reference-left-inside-a-listed-part.json', () => undefined)
+    assert.ok(inPart.ok, inPart.why.join('; '))
+    // A fragment that names the reference among a resource's definitions
+    // is read in the resource.
+    const inResource = await heldChecked('reference-named-through-a-resource-definition.json', () => undefined)
+    assert.ok(inResource.ok, inResource.why.join('; '))
+    const gone = await heldChecked('reference-named-through-a-resource-definition.json', (b) => delete b.tree.components.schemas.X_2.properties.q.$defs.default.note)
+    assert.equal(gone.ok, false)
+  })
+
+  test('does not hold the text of a left reference inside a listed part to the documents', async () => {
+    const held = await heldChecked('left-inside-a-listed-part.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    // Outside a listed part it does.
+    const wrong = await heldChecked('left-named-where-its-pointer-came-to.json', (b) => (b.tree.components.schemas.pet_2.properties.q.default.k.$ref = 'sub/b.json#/pet'))
+    assert.equal(wrong.ok, false)
+  })
+
+  test('fails a locator that only its own version reads, written to name another place', async () => {
+    const held = await heldChecked('locator-only-its-version-reads.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const wrong = await heldChecked('locator-only-its-version-reads.json', (b) => (b.tree.components.schemas.Pet_2.discriminator.defaultMapping = '#/components/schemas/Dog'))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('defaultMapping /components/schemas/Pet_2/discriminator/defaultMapping: ')), wrong.why.join('; '))
+  })
+
+  test('takes a left text written again for the old one only where it names what that named', async () => {
+    const held = await heldChecked('left-text-written-again-in-data.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const at = (b: any) => b.tree.definitions.contentSchema.allOf[0].unevaluatedItems
+    const wrong = await heldChecked('left-text-written-again-in-data.json', (b) => (at(b).$ref = 'a.json#/components/schemas/N0'))
+    assert.equal(wrong.ok, false)
+    assert.ok(wrong.why.some((line: string) => line.startsWith('left /definitions/contentSchema/allOf/0/unevaluatedItems: ')), wrong.why.join('; '))
+  })
+
+  test('fails a name in a section the bundle adds that no embedded row names', async () => {
+    const held = await heldChecked('field-beside-a-reference-named-later.json', () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    for (const change of [(b: any) => (b.tree.components.schemas.Q = { type: 'string' }), (b: any) => (b.tree.components.links = { L: {} })]) {
+      const wrong = await heldChecked('field-beside-a-reference-named-later.json', change)
+      assert.equal(wrong.ok, false)
+    }
+  })
+
+  test('fails a member added where targets are put that no embedded row names', async () => {
+    for (const change of [(b: any) => (b.tree.components['x-m'] = 1), (b: any) => (b.tree.components.schemas.Q = { type: 'string' }), (b: any) => (b.tree['x-q'] = {})]) {
+      const wrong = await heldChecked('reader-reached-by-more-than-one-way.json', change)
+      assert.equal(wrong.ok, false)
+    }
+  })
+
+  // A `type` row excuses one part: its own content, where it is and where
+  // a reference that lands on it puts it. Each of these bundles is wrong
+  // outside that.
+  const typed = (rest: object, documents: object, change: (b: any) => void, more: object = {}) =>
+    agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          change(b)
+          return b
+        },
+      },
+      U,
+      description(rest),
+      { retrievalUri: HOME, documents, ...more },
+    )
+  const shape = (item: object) => ({ 'a.json': { Shape: { type: 'object', properties: { item } } } })
+  const pets = { Shape: { $ref: 'a.json#/Shape' }, Pet: { type: 'object', required: ['id'] }, Other: { properties: { pet: { $ref: '#/components/schemas/Pet' } } } }
+
+  test('fails a component that a reference in a listed part names', async () => {
+    const rest = { paths: { '/q': { $ref: 'a.json#/Shape/properties/item' } }, components: { schemas: pets } }
+    const documents = shape({ get: { responses: ok }, anyOf: [{ $ref: 'openapi.json#/components/schemas/Pet' }] })
+    const held = await typed(rest, documents, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.ok(held.bundle.left.some((l: any) => 'type' === l.why))
+    const wrong = await typed(rest, documents, (b) => (b.tree.components.schemas.Pet.type = 'string'))
+    assert.ok(wrong.why.some((line: string) => /^components\/schemas\/Pet\/type: /.test(line)), wrong.why.join('; '))
+  })
+
+  test('fails a component that a listed part that is a bare reference names', async () => {
+    const rest = { paths: { '/q': { $ref: 'a.json#/Shape/properties/item' } }, components: { schemas: pets } }
+    const documents = shape({ $ref: 'openapi.json#/components/schemas/Pet' })
+    const held = await typed(rest, documents, () => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.ok(held.bundle.left.some((l: any) => 'type' === l.why))
+    const wrong = await typed(rest, documents, (b) => (b.tree.components.schemas.Pet.type = 'string'))
+    assert.ok(wrong.why.some((line: string) => /^components\/schemas\/Pet\/type: /.test(line)), wrong.why.join('; '))
+  })
+
+  // A reference that reads a listed part has fields of its own.
+  const reader = (change: (b: any) => void) =>
+    typed(
+      {
+        paths: {
+          '/q': { $ref: 'a.json#/Shape/properties/item' },
+          '/z': { $ref: 'a.json#/Shape/properties/item', summary: 'mine', get: { responses: { 200: { description: 'z own' } } } },
+        },
+        components: { schemas: { Shape: { $ref: 'a.json#/Shape' } } },
+      },
+      shape({ get: { responses: ok } }),
+      change,
+    )
+
+  test('holds the fields of a reference that reads a listed part', async () => {
+    const held = await reader(() => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    assert.ok(held.bundle.left.some((l: any) => 'type' === l.why))
+  })
+
+  for (const [name, change] of [
+    ['changed', (b: any) => (b.tree.paths['/z'].summary = 'changed')],
+    ['dropped', (b: any) => delete b.tree.paths['/z'].summary],
+    ['added', (b: any) => (b.tree.paths['/z'].delete = { responses: { 500: { description: 'added' } } })],
+    ['changed below', (b: any) => (b.tree.paths['/z'].get.responses['200'].description = 'changed')],
+  ] as [string, (b: any) => void][]) {
+    test(`fails a field of a reference that reads a listed part, ${name}`, async () => {
+      const wrong = await reader(change)
+      assert.equal(wrong.ok, false)
+      assert.ok(wrong.why.some((line: string) => line.startsWith('paths//z')), wrong.why.join('; '))
+    })
+  }
+
+  test('fails a reference to the root where the documents named another map', async () => {
+    const one = await typed(
+      { paths: {}, components: { schemas: { E: { $ref: 'a.json#/E' }, Holder: { properties: { p: { $ref: '#/components/schemas/E' } } } } } },
+      { 'a.json': { E: { info } } },
+      (b) => (b.tree.components.schemas.Holder.properties.p = { $ref: '#' }),
+    )
+    assert.equal(one.ok, false)
+    const all = await typed(
+      { paths: {}, 'x-copy': { $ref: 'a.json#/E' }, components: { schemas: { Pet: { type: 'object' } } } },
+      { 'a.json': { E: { info, paths: {} } } },
+      (b) => (b.tree['x-copy'] = { $ref: '#' }),
+      { slots: 'all' },
+    )
+    assert.equal(all.ok, false)
+  })
+
   // A document of a later version than the description's, with a field
   // beside a reference that its own version read and the description's
   // does not. The bundle says so, and the check holds the bundle to the
@@ -530,6 +928,173 @@ describe('the check of a bundle', () => {
     assert.ok(named.why.some((line: string) => /description: "theirs" \/ "wrong"$/.test(line)), named.why.join('; '))
     // The documents are as they were given.
     assert.deepEqual(newer['new.json'].components.responses.R, { $ref: '#/components/responses/S', description: 'mine' })
+  })
+
+  // A reference may resolve to a map that the bundle writes in, or to
+  // what holds one: a discriminator's mapping, whose values it writes
+  // again, and a schema resource's definitions, which it adds to where no
+  // reference lands on them. A mapping value written again is the new
+  // text wherever the map is read, as a URL is. A definition added is
+  // allowed only where the map is come to as `$defs` or `definitions`,
+  // and only under the names that that resource's own `embedded` rows
+  // give: read as anything else, the map has a member more.
+  const reaching = (change: (b: any) => void) =>
+    agree(
+      {
+        ...O,
+        bundle: (raw: any, options: any) => {
+          const b = bundle(raw, options)
+          change(b)
+          return b
+        },
+      },
+      U,
+      description(
+        {
+          paths: {},
+          'x-note': { cat: 'a.json#/Cat' },
+          components: {
+            schemas: {
+              Animal: { discriminator: { propertyName: 'kind', mapping: { cat: 'a.json#/Cat' } } },
+              Defs: { $ref: 'b.json#/components/schemas/S' },
+              Other: { $ref: 'b.json#/components/schemas/T' },
+            },
+            responses: { Map: { $ref: '#/components/schemas/Animal/discriminator/mapping' } },
+            examples: { Over: { $ref: '#/components/schemas/Animal/discriminator/mapping', description: 'mine' } },
+          },
+        },
+        { openapi: '3.2.0' },
+      ),
+      {
+        retrievalUri: HOME,
+        documents: {
+          'a.json': { Cat: { type: 'string' }, N1: { type: 'number' } },
+          'b.json': {
+            openapi: '3.2.0',
+            info,
+            components: { schemas: { S: { $id: 'I.s', contains: { $ref: 'a.json#/N1' }, $defs: {} }, T: { $id: 'J.s', $defs: {} } } },
+          },
+        },
+      },
+    )
+
+  test('allows a map that the bundle writes in, as that map, and only that', async () => {
+    const held = await reaching(() => undefined)
+    assert.ok(held.ok, held.why.join('; '))
+    const schemas = held.bundle.tree.components.schemas
+    assert.equal(schemas.Animal.discriminator.mapping.cat, '#/components/schemas/Cat')
+    assert.deepEqual(Object.keys(schemas.S.$defs), ['N1'])
+    // A mapping value that names another schema is wrong.
+    const moved = await reaching((b) => (b.tree.components.schemas.Animal.discriminator.mapping.cat = '#/components/schemas/S'))
+    assert.equal(moved.ok, false)
+    assert.ok(moved.why.some((line: string) => line.startsWith('components/schemas/Animal/discriminator/mapping/cat: ')), moved.why.join('; '))
+    // So is a map of the same member, which the bundle has in the place
+    // of the reference to the mapping, and which is no mapping.
+    const copied = await reaching((b) => (b.tree.components.responses.Map = { cat: '#/components/schemas/S' }))
+    assert.equal(copied.ok, false)
+    assert.ok(copied.why.some((line: string) => line.startsWith('components/responses/Map/cat: ')), copied.why.join('; '))
+    // The text of a mapping value, written again, is no allowance for a
+    // string of data that the bundle had to keep as written.
+    const noted = await reaching((b) => (b.tree['x-note'].cat = '#/components/schemas/Cat'))
+    assert.equal(noted.ok, false)
+    assert.ok(noted.why.some((line: string) => line.startsWith('x-note/cat: ')), noted.why.join('; '))
+    // A member of the definitions that no `embedded` row gives is one
+    // more, by the reference to the resource too.
+    const more = await reaching((b) => (b.tree.components.schemas.S.$defs.Extra = {}))
+    assert.equal(more.ok, false)
+    assert.ok(more.why.some((line: string) => line.startsWith('components/schemas/Defs/$defs: members ')), more.why.join('; '))
+    // A name that an `embedded` row put in one resource's definitions is
+    // no allowance for another's.
+    const elsewhere = await reaching((b) => (b.tree.components.schemas.T.$defs.N1 = { type: 'number' }))
+    assert.equal(elsewhere.ok, false)
+    assert.ok(elsewhere.why.some((line: string) => /^components\/schemas\/(Other|T)\/\$defs: members /.test(line)), elsewhere.why.join('; '))
+  })
+
+  // A reference may land on a resource's definitions and read them as
+  // what its own place reads: the properties of a schema. A member put
+  // there is a property more, wherever the map is come to first, so the
+  // bundle puts none there, and the check holds a bundle that does to
+  // failing under either order of the members.
+  for (const order of [
+    ['B', 'Z'],
+    ['Z', 'B'],
+  ]) {
+    test(`fails a definition put where a reference reads the definitions as properties, ${order.join(' before ')}`, async () => {
+      const schemas: Record<string, unknown> = {
+        B: { type: 'object', properties: { $ref: 'r.json#/$defs' } },
+        Z: { $ref: 'r.json' },
+      }
+      const raw = description({ paths: {}, components: { schemas: Object.fromEntries(order.map((k) => [k, schemas[k]])) } }, { openapi: '3.1.0' })
+      const options = {
+        retrievalUri: HOME,
+        slots: 'all',
+        documents: {
+          'r.json': { $id: 'https://example.com/api/r.json', $defs: { a: { $ref: 'o.json#/components/schemas/X' } } },
+          'o.json': { openapi: '3.1.0', info, components: { schemas: { X: { type: 'string' } } } },
+        },
+      }
+      const own = await agree(O, U, C(raw), options)
+      assert.ok(own.ok, own.why.join('; '))
+      const held = await agree(
+        {
+          ...O,
+          bundle: (r: any, o: any) => {
+            const b = bundle(r, o)
+            const r2 = b.tree.components.schemas.r
+            r2.$defs.a = { $ref: '#/$defs/X' }
+            r2.$defs.X = { type: 'string' }
+            b.left.length = 0
+            b.embedded.push({ at: '/components/schemas/r/$defs/X', doc: 'https://example.com/api/o.json', from: '/components/schemas/X', as: 'defs' })
+            return b
+          },
+        },
+        U,
+        C(raw),
+        options,
+      )
+      assert.equal(held.ok, false)
+      assert.ok(held.why.some((line: string) => line.startsWith('components/schemas/B/properties: members ')), held.why.join('; '))
+    })
+  }
+
+  // A reference that a `left` row says has no place in the bundle is
+  // allowed to stand where the documents have what it names, whatever
+  // that is: a string here.
+  test('allows a reference it is told was left, where the documents have a string', async () => {
+    const raw = parse(
+      JSON.stringify({ swagger: '2.0', paths: { '/p': { patch: { parameters: [{ $ref: 'a.json#/components/parameters/N0' }] } } } }),
+    )
+    const ref = 'sub/b.json#/components/parameters/N1/examples/r'
+    const options = {
+      retrievalUri: HOME,
+      slots: 'all',
+      documents: {
+        'a.json': { components: { parameters: { N0: { examples: { r: { $ref: ref } } } } } },
+        'sub/b.json': {
+          openapi: '3.2.0',
+          components: {
+            mediaTypes: { N1: { itemSchema: { unevaluatedItems: { prefixItems: [{ description: 'mine' }] } } } },
+            parameters: { N1: { examples: { r: { $ref: 'b.json#/components/mediaTypes/N1/itemSchema/unevaluatedItems/prefixItems/0/description' } } } },
+          },
+        },
+      },
+    }
+    const leaving = (said: boolean) => ({
+      ...O,
+      bundle: (r: any, o: any) => {
+        const b = bundle(r, o)
+        b.tree.parameters.N0.examples.r = { $ref: ref }
+        b.embedded.splice(1)
+        if (said) b.left.push({ at: '/parameters/N0/examples/r', ref, why: 'outside' })
+        return b
+      },
+    })
+    const own = await agree(O, U, C(raw), options)
+    assert.ok(own.ok, own.why.join('; '))
+    const left = await agree(leaving(true), U, C(raw), options)
+    assert.ok(left.ok, left.why.join('; '))
+    const silent = await agree(leaving(false), U, C(raw), options)
+    assert.equal(silent.ok, false)
   })
 
   test('checks a bundle that was written elsewhere, as it is given', async () => {
@@ -655,99 +1220,9 @@ describe('bundle, on sets of documents that are generated', () => {
   // nothing. What it writes need not be a valid description. It has to
   // be something `resolve` reads, and the bundle of it has to resolve to
   // the same.
-  const set = (seed: number) => {
-    let state = seed >>> 0
-    const next = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32
-    const upto = (n: number) => Math.floor(next() * n)
-    const pick = <T>(list: T[]): T => list[upto(list.length)]
-    const chance = (p: number) => next() < p
-
-    const version = pick(['2.0', '3.0', '3.1', '3.1', '3.2'])
-    const names = ['openapi.json', 'a.json', 'sub/b.json', 'sub/deep/c.json'].slice(0, 2 + upto(3))
-    // The entry keeps what it has where its version has it. Another
-    // document is a fragment, or a description of the entry's version.
-    const described = new Map(names.map((name, i) => [name, 0 === i || chance(0.4)]))
-    const sections = (name: string): Record<string, string[]> =>
-      described.get(name)
-        ? '2.0' === version
-          ? { schema: ['definitions'], parameter: ['parameters'], response: ['responses'], item: ['paths'] }
-          : { schema: ['components', 'schemas'], parameter: ['components', 'parameters'], response: ['components', 'responses'], item: ['paths'] }
-        : { schema: ['schemas'], parameter: ['parameters'], response: ['responses'], item: ['items'] }
-    const COUNT = 3
-    const ids = '3.1' === version || '3.2' === version
-
-    const uriOf = (name: string) => BASE + name
-    const ref = (from: string, kind: string, deeper = false): string => {
-      if (chance(0.06)) return pick(['missing.json#/x', '#/nowhere', 'a.json#/schemas/None', '#nope'])
-      const to = chance(0.45) ? from : pick(names)
-      let path = [...sections(to)[kind], ('item' === kind ? '/i' : kind[0].toUpperCase()) + upto(COUNT)]
-      if (deeper && 'schema' === kind && chance(0.2)) path = [...path, 'properties', 'p']
-      const fragment = '#' + U.pointer(path)
-      if (to === from && chance(0.8)) return fragment
-      return (chance(0.2) ? uriOf(to) : U.relativeTo(uriOf(from), uriOf(to))) + fragment
-    }
-
-    const schema = (from: string, depth: number): any => {
-      if (0 < depth && chance(0.55)) return chance(0.25) ? { $ref: ref(from, 'schema', true), description: 'beside' } : { $ref: ref(from, 'schema', true) }
-      const out: any = { type: 'object' }
-      if (depth < 2) {
-        out.properties = { p: schema(from, depth + 1) }
-        if (chance(0.5)) out.properties.q = schema(from, depth + 1)
-        if (chance(0.2)) out.allOf = [schema(from, depth + 1)]
-        if ('2.0' !== version && chance(0.15)) {
-          const mapping = { one: ref(from, 'schema'), two: 'S' + upto(COUNT) }
-          out.discriminator = { propertyName: 'kind', mapping }
-        }
-      }
-      if (ids && chance(0.1)) out.$anchor = 'an' + upto(4)
-      if (chance(0.1)) out.externalDocs = { url: pick(['docs.html', '../up.html', 'https://docs.example.com/x']) }
-      return out
-    }
-    const body = (from: string) =>
-      '2.0' === version ? { schema: schema(from, 1) } : { content: { 'application/json': { schema: schema(from, 1) } } }
-    const parameter = (from: string, i: number) =>
-      '2.0' === version ? { name: 'p' + i, in: 'query', type: 'string' } : { name: 'p' + i, in: 'query', schema: schema(from, 1) }
-    const response = (from: string) => ({ description: 'ok', ...body(from) })
-    const item = (from: string, top: boolean): any => {
-      if (!top && chance(0.3)) return chance(0.3) ? { $ref: ref(from, 'item'), summary: 'mine' } : { $ref: ref(from, 'item') }
-      const op: any = {
-        parameters: [chance(0.5) ? { $ref: ref(from, 'parameter') } : parameter(from, 9)],
-        responses: { 200: chance(0.5) ? { $ref: ref(from, 'response') } : response(from) },
-      }
-      if ('2.0' !== version && chance(0.15)) op.servers = [{ url: pick(['v2', '/root', 'https://api.example.com']) }]
-      if ('2.0' !== version && chance(0.2)) {
-        op.callbacks = { back: { '{$request.body#/url}': chance(0.6) ? { $ref: ref(from, 'item') } : { post: { responses: {} } } } }
-      }
-      return { get: op }
-    }
-
-    const docs: Record<string, any> = {}
-    for (const name of names) {
-      const doc: any = described.get(name) ? ('2.0' === version ? { swagger: '2.0', info } : { openapi: version + '.0', info }) : {}
-      const at = (path: string[]) => {
-        let node = doc
-        for (const seg of path) node = node[seg] ??= {}
-        return node
-      }
-      const s = sections(name)
-      for (let i = 0; i < COUNT; i++) {
-        at(s.schema)['S' + i] = schema(name, 0)
-        at(s.parameter)['P' + i] = parameter(name, i)
-        at(s.response)['R' + i] = response(name)
-        at(s.item)['/i' + i] = item(name, false)
-      }
-      docs[name] = doc
-    }
-    const entry = docs['openapi.json']
-    entry.paths['/top'] = item('openapi.json', true)
-    const documents: Record<string, unknown> = {}
-    for (const name of names.slice(1)) documents[name] = docs[name]
-    return { entry, documents }
-  }
-
   test('the bundle resolves to what the documents resolve to, and bundled again is itself', async () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const { entry, documents } = set(seed)
+      const { entry, documents } = firstSet(seed)
       const raw = parse(JSON.stringify(entry))
       const options = { retrievalUri: HOME, documents }
       const held = await agree(O, U, raw, options)
@@ -764,7 +1239,7 @@ describe('bundle, on sets of documents that are generated', () => {
   // sets have mapping values, and references in an extension.
   test("and under slots: 'all', where a reference in data is one", async () => {
     for (let seed = 301; seed <= 400; seed++) {
-      const { entry, documents } = set(seed)
+      const { entry, documents } = firstSet(seed)
       entry['x-data'] = { one: { $ref: 'a.json#/schemas/S0' }, two: { $ref: 'a.json#/schemas/S0' }, three: { $ref: '#/x-data/one' } }
       const raw = parse(JSON.stringify(entry))
       const held = await agree(O, U, raw, { retrievalUri: HOME, documents, slots: 'all' as const })
@@ -807,79 +1282,12 @@ describe('bundle, on sets that a review of it generated', () => {
   // resolve to what the documents resolve to, with what it could not
   // keep in its reports, and to be its own bundle unless it lists a part
   // whose type it could not keep.
-  const DOCS = ['a.json', 'sub/b.json', 'c.json']
-  const NAMES = ['X', 'Y', 'Z', 'pet', 'A']
-  const sets = (seed: number) => {
-    let state = seed
-    const rnd = () => {
-      state |= 0
-      state = (state + 0x6d2b79f5) | 0
-      let t = Math.imul(state ^ (state >>> 15), 1 | state)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
-    const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)]
-    const ref = (from: string): string => {
-      const d = pick([...DOCS, 'openapi.json', ''])
-      const n = pick(NAMES)
-      let doc = d
-      if (from.startsWith('sub/') && '' !== d && 'openapi.json' !== d) doc = d.startsWith('sub/') ? d.slice(4) : '../' + d
-      if (from.startsWith('sub/') && 'openapi.json' === d) doc = '../openapi.json'
-      const inner =
-        'openapi.json' === d || '' === d
-          ? pick(['#/components/schemas/' + n, '#/paths/~1p/get', '#/x-d/' + n])
-          : pick(['#/' + n, '#/' + n + '/properties/q', ''])
-      return doc + inner
-    }
-    const schema = (from: string, depth: number): any => {
-      if (rnd() < 0.35 || 2 < depth) return { $ref: ref(from) }
-      const s: any = { type: 'object', properties: { q: schema(from, depth + 1) } }
-      if (rnd() < 0.2) s.properties.r = { $ref: ref(from) }
-      if (rnd() < 0.1) s.$id = pick(['https://e.org/' + pick(NAMES), pick(NAMES) + '.s'])
-      if (rnd() < 0.1) s.$anchor = pick(NAMES)
-      if (rnd() < 0.1) s.discriminator = { propertyName: 'k', mapping: { m: ref(from) } }
-      return s
-    }
-    const pathItem = (from: string): any => {
-      const p: any = { get: { responses: { 200: { description: 'x', content: { 'a/b': { schema: schema(from, 0) } } } } } }
-      if (rnd() < 0.3) {
-        const named =
-          rnd() < 0.5
-            ? { $ref: 'openapi.json' === from ? '#/paths/~1p' : pick(DOCS.map(() => '#/' + pick(NAMES))) }
-            : { $ref: ref(from).split('#')[0] + '#/' + pick(NAMES), summary: 's' }
-        p.post = { callbacks: { cb: { '{$url}': named } }, responses: { 200: { description: 'y' } } }
-      }
-      return p
-    }
-    return () => {
-      const version = pick(['3.0.3', '3.1.0'])
-      const entry: any = {
-        openapi: version,
-        info,
-        paths: {
-          '/p': pathItem('openapi.json'),
-          '/q': { $ref: ref('openapi.json').split('#')[0] + '#/' + pick(NAMES), ...(rnd() < 0.3 ? { summary: 'o' } : {}) },
-        },
-        components: { schemas: {} },
-        'x-d': {},
-      }
-      for (const n of NAMES.slice(0, 3)) if (rnd() < 0.5) entry.components.schemas[n] = schema('openapi.json', 0)
-      const documents: Record<string, any> = {}
-      for (const d of DOCS) {
-        const doc: any = {}
-        for (const n of NAMES) doc[n] = rnd() < 0.6 ? schema(d, 0) : pathItem(d)
-        documents[d] = doc
-      }
-      return { entry, documents }
-    }
-  }
-
   test('the bundle resolves to what the documents resolve to', async () => {
-    await held(sets(1), 1, 600, {})
+    await held(reviewSets(1), 1, 600, {})
   })
 
   test("and under slots: 'all'", async () => {
-    await held(sets(2), 2, 300, { slots: 'all' })
+    await held(reviewSets(2), 2, 300, { slots: 'all' })
   })
 })
 
@@ -898,95 +1306,78 @@ describe('bundle, on sets with what the generators before never wrote', () => {
   // landed on plain JSON written among the schemas, a part that a
   // reference had typed left where no reference types it, and under
   // `slots: 'all'` content with no type written where it gained one.
-  const DOCS = ['a.json', 'sub/b.json', 'c.json', 'd.json']
-  const NAMES = ['X', 'Y', 'Z', 'pet', 'A']
-  const TAILS = ['', '', '/properties/q', '/default', '/example', '/properties/q/default', '/default/k', '/example/k']
-  const sets = (seed: number) => {
-    let state = seed
-    const rnd = () => {
-      state |= 0
-      state = (state + 0x6d2b79f5) | 0
-      let t = Math.imul(state ^ (state >>> 15), 1 | state)
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-    }
-    const pick = <T>(list: T[]): T => list[Math.floor(rnd() * list.length)]
-    const ref = (from: string): string => {
-      const d = pick([...DOCS, 'openapi.json', ''])
-      const n = pick(NAMES)
-      let doc = d
-      if (from.startsWith('sub/') && '' !== d && 'openapi.json' !== d) doc = d.startsWith('sub/') ? d.slice(4) : '../' + d
-      if (from.startsWith('sub/') && 'openapi.json' === d) doc = '../openapi.json'
-      const described = 'openapi.json' === d || 'd.json' === d || ('' === d && ('openapi.json' === from || 'd.json' === from))
-      const inner = described
-        ? pick(['#/components/schemas/' + n + pick(TAILS), '#/components/schemas/' + n, '#/paths/~1p/get', '#/x-d/' + n])
-        : pick(['#/' + n + pick(TAILS), '#/' + n, ''])
-      return doc + inner
-    }
-    const plain = (from: string, depth: number): any =>
-      pick([
-        { $ref: ref(from), note: 1 },
-        { k: { $ref: ref(from) } },
-        { k: schema(from, depth + 2) },
-        { note: 'n', discriminator: { propertyName: 'k', mapping: { m: ref(from) } } },
-      ])
-    const schema = (from: string, depth: number): any => {
-      if (rnd() < 0.35 || 2 < depth) return { $ref: ref(from) }
-      const s: any = { type: 'object', properties: { q: schema(from, depth + 1) } }
-      if (rnd() < 0.2) s.properties.r = { $ref: ref(from) }
-      if (rnd() < 0.1) s.$id = pick(['https://e.org/' + pick(NAMES), pick(NAMES) + '.s'])
-      if (rnd() < 0.1) s.$anchor = pick(NAMES)
-      if (rnd() < 0.1) s.discriminator = { propertyName: 'k', mapping: { m: ref(from) } }
-      if (rnd() < 0.2) s.default = plain(from, depth)
-      if (rnd() < 0.15) s.example = plain(from, depth)
-      return s
-    }
-    const pathItem = (from: string): any => {
-      const answer = () => (rnd() < 0.15 ? { $ref: ref(from) } : { description: 'x', content: { 'a/b': { schema: schema(from, 0) } } })
-      const p: any = { get: rnd() < 0.15 ? { $ref: ref(from).split('#')[0] + '#/' + pick(NAMES) } : { responses: { 200: answer() } } }
-      if (rnd() < 0.3) {
-        const named =
-          rnd() < 0.5
-            ? { $ref: 'openapi.json' === from ? '#/paths/~1p' : pick(DOCS.map(() => '#/' + pick(NAMES))) }
-            : { $ref: ref(from).split('#')[0] + '#/' + pick(NAMES), summary: 's' }
-        p.post = { callbacks: { cb: { '{$url}': named } }, responses: { 200: { description: 'y' } } }
-      }
-      return p
-    }
-    return () => {
-      const version = pick(['3.0.3', '3.1.0'])
-      const entry: any = {
-        openapi: version,
-        info,
-        paths: {
-          '/p': pathItem('openapi.json'),
-          '/q': { $ref: ref('openapi.json').split('#')[0] + '#/' + pick(NAMES), ...(rnd() < 0.3 ? { summary: 'o' } : {}) },
-        },
-        components: { schemas: {} },
-        'x-d': rnd() < 0.3 ? { $ref: ref('openapi.json') } : {},
-      }
-      for (const n of NAMES.slice(0, 3)) if (rnd() < 0.5) entry.components.schemas[n] = schema('openapi.json', 0)
-      const documents: Record<string, any> = {}
-      for (const d of DOCS) {
-        if ('d.json' === d) {
-          const doc: any = { openapi: pick(['3.0.3', '3.1.0']), info: { title: 'd', version: '1' }, paths: { '/p': pathItem(d) }, components: { schemas: {} } }
-          for (const n of NAMES) if (rnd() < 0.7) doc.components.schemas[n] = schema(d, 0)
-          documents[d] = doc
-          continue
-        }
-        const doc: any = {}
-        for (const n of NAMES) doc[n] = rnd() < 0.6 ? schema(d, 0) : pathItem(d)
-        documents[d] = doc
-      }
-      return { entry, documents }
-    }
-  }
-
   test('the bundle resolves to what the documents resolve to', async () => {
-    await held(sets(1), 1, 600, {})
+    await held(widerSets(1), 1, 600, {})
   })
 
   test("and under slots: 'all'", async () => {
-    await held(sets(2), 2, 400, { slots: 'all' })
+    await held(widerSets(2), 2, 400, { slots: 'all' })
+  })
+})
+
+describe('bundle, on sets of documents of every version', () => {
+  // A description and documents of other versions than its own, with
+  // content in the places that the object models of the two versions
+  // read differently: a schema in a member one dialect has and another
+  // lacks, a component that is a reference where the other version has
+  // no Reference Object, a section of components one version lacks, and
+  // the 2.0 shapes of a parameter, a response and a header. References,
+  // mapping values and `operationRef` values land on such places and in
+  // them, and schemas there have identifiers and anchors.
+  //
+  // Before the repair one set in five failed under the default slots,
+  // and one in twenty-four under `slots: 'all'`: a reference read where
+  // the documents read data, a response that is itself a reference put
+  // where 2.0 reads none, and a schema of one dialect read by another.
+  test('the bundle resolves to what the documents resolve to', async () => {
+    await held(versionSets(1), 1, 600, {})
+  })
+
+  test("and under slots: 'all'", async () => {
+    await held(versionSets(2), 2, 400, { slots: 'all' })
+  })
+})
+
+describe('bundle, on the fifth generator', () => {
+  // The sets of the fourth, with what an independent review wrote into
+  // them: a sibling of another dialect beside a schema's reference,
+  // `$schema`, `$dynamicAnchor` and `$dynamicRef` in a schema, a
+  // reference in a `not` and plain JSON in an `example` beside it, an
+  // extension that holds a schema, a document that declares no
+  // version, and pointers read on through references.
+  test('the bundle resolves to what the documents resolve to', async () => {
+    await held(fifthSets(1), 1, 600, {})
+  })
+
+  test("and under slots: 'all'", async () => {
+    await held(fifthSets(2), 2, 400, { slots: 'all' })
+  })
+})
+
+describe('what the check sees of a bundle', () => {
+  // tools/corpus/bundle-mutate.cjs changes one map of each bundle that
+  // passes, and counts what the check makes of the change. A change it
+  // passes elsewhere than where resolving does not see it, in a part
+  // listed as `type` or in brought content the comparison does not come
+  // to is a change the check cannot tell from a right bundle: the count
+  // is held to what it is.
+  const { mutate, KINDS } = require(join(ROOT, 'tools', 'corpus', 'bundle-mutate.cjs'))
+  const G = require(join(__dirname, 'bundle-sets'))
+  const passed = async (generator: string, seed: number, slots?: string) => {
+    const tally = await mutate({ O, U, G, agree, generator, seed, count: 150, slots })
+    const sum = (c: string) => KINDS.reduce((n: number, k: string) => n + tally[k][c], 0)
+    return { caught: sum('caught'), elsewhere: sum('elsewhere') }
+  }
+
+  test('on the fifth generator', async () => {
+    const got = await passed('fifth', 710)
+    assert.ok(100 <= got.caught, JSON.stringify(got))
+    assert.ok(got.elsewhere <= 0, JSON.stringify(got))
+  })
+
+  test("on the fourth, under slots: 'all'", async () => {
+    const got = await passed('versions', 711, 'all')
+    assert.ok(90 <= got.caught, JSON.stringify(got))
+    assert.ok(got.elsewhere <= 1, JSON.stringify(got))
   })
 })

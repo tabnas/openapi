@@ -1,0 +1,140 @@
+{
+  "note": "A discriminator of a 3.2 document has a defaultMapping, which 3.2 reads and the 3.1 description does not. What it names is brought, among the schemas under a name of its own, since the description has a Cat of its own; its text is written to name it there, and a version row says that no version of the bundle reads it. The check holds the text to naming what the documents found.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "entry": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "t",
+      "version": "1"
+    },
+    "paths": {},
+    "components": {
+      "schemas": {
+        "Cat": {
+          "type": "string"
+        },
+        "Pet": {
+          "$ref": "b.json#/components/schemas/Pet"
+        }
+      }
+    }
+  },
+  "documents": {
+    "b.json": {
+      "openapi": "3.2.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Pet": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Dog"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "k",
+              "defaultMapping": "#/components/schemas/Cat"
+            }
+          },
+          "Cat": {
+            "type": "object",
+            "required": [
+              "miaow"
+            ]
+          },
+          "Dog": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {},
+      "components": {
+        "schemas": {
+          "Cat": {
+            "type": "string"
+          },
+          "Pet": {
+            "$ref": "#/components/schemas/Pet_2"
+          },
+          "Pet_2": {
+            "$schema": "https://spec.openapis.org/oas/3.2/dialect/base",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Dog"
+              }
+            ],
+            "discriminator": {
+              "propertyName": "k",
+              "defaultMapping": "#/components/schemas/Cat_2"
+            }
+          },
+          "Dog": {
+            "$schema": "https://spec.openapis.org/oas/3.2/dialect/base",
+            "type": "object"
+          },
+          "Cat_2": {
+            "$schema": "https://spec.openapis.org/oas/3.2/dialect/base",
+            "type": "object",
+            "required": [
+              "miaow"
+            ]
+          }
+        }
+      }
+    },
+    "embedded": [
+      [
+        "/components/schemas/Pet_2",
+        "https://example.com/api/b.json",
+        "/components/schemas/Pet",
+        "component"
+      ],
+      [
+        "/components/schemas/Dog",
+        "https://example.com/api/b.json",
+        "/components/schemas/Dog",
+        "component"
+      ],
+      [
+        "/components/schemas/Cat_2",
+        "https://example.com/api/b.json",
+        "/components/schemas/Cat",
+        "component"
+      ]
+    ],
+    "left": [
+      [
+        "/components/schemas/Pet_2/discriminator/defaultMapping",
+        "#/components/schemas/Cat",
+        "version"
+      ]
+    ],
+    "dialects": [
+      [
+        "/components/schemas/Pet_2",
+        "https://spec.openapis.org/oas/3.2/dialect/base"
+      ],
+      [
+        "/components/schemas/Dog",
+        "https://spec.openapis.org/oas/3.2/dialect/base"
+      ],
+      [
+        "/components/schemas/Cat_2",
+        "https://spec.openapis.org/oas/3.2/dialect/base"
+      ]
+    ]
+  }
+}

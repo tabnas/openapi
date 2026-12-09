@@ -1,0 +1,51 @@
+{
+  "note": "A reference lands on a discriminator's `mapping` and the map is read through it, so the bundle writes the same values in two places. The check allowed a rewritten mapping value only by the path of the discriminator, and failed the other place. It now allows a mapping value at every place the bundle's own `provenance` says the map is read from, and nowhere else.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": { "N0": { "$ref": "#/components/schemas/N1/discriminator/mapping" } },
+          "schemas": {
+            "N1": {
+              "discriminator": {
+                "mapping": { "r": "openapi.json#/components/schemas/N0/unevaluatedProperties/prefixItems/1" }
+              }
+            }
+          }
+        }
+      },
+      "documents": {},
+      "options": { "slots": "all" }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "examples": {
+            "N1": { "$ref": "#/components/parameters/N0/schema/discriminator/mapping", "description": "mine" }
+          },
+          "parameters": {
+            "N0": {
+              "schema": {
+                "discriminator": {
+                  "mapping": { "r": "sub/b.json#/responses/N0/headers/r/schema/additionalProperties" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": { "N0": { "headers": { "r": { "schema": { "additionalProperties": {} } } } } }
+        }
+      }
+    }
+  ]
+}

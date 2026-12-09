@@ -1,0 +1,184 @@
+{
+  "note": "A reference lands on the `mapping` member of a discriminator, and the map is written in the reference's place, where the bundle reads it as a schema or as data. Its values were written again as mapping values, against the bundle's base, and so the data changed. They are now written as they were. Every set is the fifth generator's, cut down. Where the map stays the `mapping` member of a `discriminator` in a set of one version, its values are written as before Decision 37.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "parameters": {
+            "N0": {
+              "schema": {
+                "$ref": "https://example.com/api/sub/b.json#/components/headers/N0/schema/discriminator/mapping"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "r": "../openapi.json#/components/parameters/N0/schema"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "headers": {
+            "N0": {
+              "schema": {
+                "x-e": {
+                  "$ref": "c.json#/definitions/N0/discriminator/mapping"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "parameters": {
+              "N0": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "r": "../c.json#/definitions/N0"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "definitions": {
+            "N0": {
+              "discriminator": {
+                "mapping": {
+                  "r": "openapi.json#/paths/~1p/parameters/0/description"
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "allOf": [
+                {
+                  "propertyNames": {
+                    "x-e": {
+                      "$ref": "c.json#/components/mediaTypes/N0/itemSchema/discriminator/mapping"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "paths": {
+            "/p": {
+              "patch": {
+                "parameters": [
+                  {
+                    "schema": {
+                      "$ref": "c.json#/components/mediaTypes/N0/itemSchema"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "mediaTypes": {
+              "N0": {
+                "itemSchema": {
+                  "discriminator": {
+                    "mapping": {
+                      "r": "openapi.json#/components/responses/N1/items"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "responses": {
+            "N1": {
+              "headers": {
+                "r": {
+                  "schema": {
+                    "x-e": {
+                      "$ref": "https://example.com/api/sub/b.json#/components/schemas/N1/discriminator/mapping"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "N1": {
+                "discriminator": {
+                  "mapping": {
+                    "r": "../a.json#/components/headers/N1/content/r/itemSchema/propertyNames"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

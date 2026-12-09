@@ -1,0 +1,103 @@
+{
+  "note": "A reference that resolving the bundle leaves with a reference that is left, inside a part listed as type. The check held the members beside it, where a part listed as type is not compared. It now passes over such a part. The bundle was right.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "parameters": {
+            "N0": {
+              "schema": {
+                "unevaluatedProperties": {
+                  "unevaluatedProperties": {
+                    "$ref": "a.json#/definitions/N1"
+                  }
+                }
+              },
+              "content": {
+                "r": {
+                  "schema": {
+                    "$ref": "sub/b.json#/components/schemas/N0/unevaluatedItems"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "unevaluatedProperties": {
+                "unevaluatedItems": {
+                  "dependentSchemas": {
+                    "r": {
+                      "$ref": "#/paths/~1p/parameters",
+                      "const": "c"
+                    }
+                  }
+                }
+              }
+            },
+            "N1": {
+              "oneOf": [
+                {
+                  "unevaluatedItems": {
+                    "contentSchema": {
+                      "$ref": "sub/b.json#/components/schemas/N1/if/unevaluatedItems/prefixItems"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "paths": {
+            "/p": {
+              "parameters": [
+                {
+                  "$ref": "https://example.com/api/sub/b.json#/components/schemas/N0/unevaluatedItems/contentSchema"
+                }
+              ]
+            }
+          }
+        },
+        "sub/b.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "schemas": {
+              "N0": {
+                "unevaluatedItems": {}
+              },
+              "N1": {
+                "if": {
+                  "unevaluatedItems": {
+                    "prefixItems": [],
+                    "oneOf": [
+                      {
+                        "$ref": "../a.json#/definitions/N0"
+                      }
+                    ],
+                    "$id": "I2.s"
+                  },
+                  "propertyNames": {
+                    "unevaluatedProperties": {
+                      "else": {
+                        "$ref": "../a.json#/definitions/N0/unevaluatedProperties/unevaluatedItems/dependentSchemas/r"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

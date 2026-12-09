@@ -1,0 +1,42 @@
+{
+  "note": "A reference inside a schema resource lands on a list outside it, which holds what reads as a reference. The bundle put the list among the resource's definitions, where it is read as a schema, and the reference in it with it. A list with such content is now left as `outside`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "schemas": {
+            "N0": {
+              "contentSchema": {
+                "properties": {
+                  "r": {
+                    "then": {
+                      "$ref": "https://example.com/api/c.json#/paths/~1p/parameters"
+                    },
+                    "$id": "I1.s"
+                  }
+                },
+                "$schema": "https://json-schema.org/draft/2019-09/schema"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "c.json": {
+          "paths": {
+            "/p": {
+              "parameters": [
+                {
+                  "$ref": "https://example.com/api/a.json#/components/parameters/N0"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

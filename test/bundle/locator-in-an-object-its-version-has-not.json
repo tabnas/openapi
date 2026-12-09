@@ -1,0 +1,121 @@
+{
+  "note": "A response of a 3.0 document has a Link, and a 2.0 description has no object for one: the bundle reads the links member as data. The Link is listed as type, which says that what is in it is not read as the documents read it, and its operationRef stands as it was written. A locator that only its own version reads is brought and written again only where the object that holds it is still read as that object, as a discriminator of 3.2 is in a description of 3.1. Read as a 3.0 Link, the text here would name the operation of the description at that path, where it named the document's.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "entry": {
+    "swagger": "2.0",
+    "info": {
+      "title": "t",
+      "version": "1"
+    },
+    "paths": {
+      "/q": {
+        "get": {
+          "operationId": "own",
+          "responses": {
+            "200": {
+              "description": "mine"
+            }
+          }
+        }
+      },
+      "/p": {
+        "get": {
+          "responses": {
+            "200": {
+              "$ref": "b.json#/components/responses/R"
+            }
+          }
+        }
+      }
+    }
+  },
+  "documents": {
+    "b.json": {
+      "openapi": "3.0.3",
+      "info": {
+        "title": "b",
+        "version": "1"
+      },
+      "paths": {
+        "/q": {
+          "get": {
+            "operationId": "q",
+            "responses": {
+              "200": {
+                "description": "d"
+              }
+            }
+          }
+        }
+      },
+      "components": {
+        "responses": {
+          "R": {
+            "description": "r",
+            "links": {
+              "L": {
+                "operationRef": "#/paths/~1q/get"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "bundle": {
+    "tree": {
+      "swagger": "2.0",
+      "info": {
+        "title": "t",
+        "version": "1"
+      },
+      "paths": {
+        "/q": {
+          "get": {
+            "operationId": "own",
+            "responses": {
+              "200": {
+                "description": "mine"
+              }
+            }
+          }
+        },
+        "/p": {
+          "get": {
+            "responses": {
+              "200": {
+                "$ref": "#/responses/R"
+              }
+            }
+          }
+        }
+      },
+      "responses": {
+        "R": {
+          "description": "r",
+          "links": {
+            "L": {
+              "operationRef": "#/paths/~1q/get"
+            }
+          }
+        }
+      }
+    },
+    "embedded": [
+      [
+        "/responses/R",
+        "https://example.com/api/b.json",
+        "/components/responses/R",
+        "component"
+      ]
+    ],
+    "left": [
+      [
+        "/responses/R/links/L",
+        "https://example.com/api/b.json#/components/responses/R/links/L",
+        "type"
+      ]
+    ],
+    "dialects": []
+  }
+}

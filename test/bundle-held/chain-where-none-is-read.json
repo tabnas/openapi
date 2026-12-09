@@ -1,0 +1,20 @@
+{
+  "note": "A 2.0 description names a parameter of a 3.0 document that is itself a reference, to a request body the document does not have. The bundle wrote the reference to name the end of the chain, which a 2.0 description reads as a parameter, where the documents read a reference that names nothing. A reference is now written by the end of its chain only where that keeps what the chain reads, and is listed in `left` as the chain ends: here `not-found`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "swagger": "2.0",
+        "info": { "title": "t", "version": "1" },
+        "paths": { "/p": { "parameters": [{ "$ref": "a.json#/paths/~1p/parameters/1" }] } }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "paths": { "/p": { "parameters": [{}, { "$ref": "#/components/requestBodies/N0" }] } }
+        }
+      }
+    }
+  ]
+}

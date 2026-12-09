@@ -1,0 +1,53 @@
+{
+  "note": "A 3.0 document's schema has a discriminator under `else`, a member that 3.0 does not read and a 3.2 reference in `prefixItems` types as a schema, so the documents read its mapping. The bundle, of 3.2, reads the mapping where the schema is brought, but its values were kept as they were written, as for a mapping the bundle reads as data, and named nothing against the bundle's base. Whether the bundle reads a mapping there is asked of the bundle's reading of the place, not of its document's. The fifth generator's, under seed 43, cut down; it passes on main.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "parameters": {
+            "N0": {
+              "schema": {
+                "prefixItems": [
+                  {
+                    "$ref": "a.json#/components/schemas/N0/else"
+                  }
+                ],
+                "contentSchema": {
+                  "$ref": "https://example.com/api/a.json#/components/schemas/N0"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "schemas": {
+              "N0": {
+                "else": {
+                  "discriminator": {
+                    "mapping": {
+                      "r": "sub/b.json#/responses/N0/schema"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "responses": {
+            "N0": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

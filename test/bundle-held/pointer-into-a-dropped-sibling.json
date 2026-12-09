@@ -1,0 +1,119 @@
+{
+  "note": "A pointer is read through a reference into a member beside it that the reference's own version reads and the description's does not, an `items` beside a 2.0 schema's `$ref` among them. The bundle leaves that member out, with a `sibling` row, and the pointer named nothing in the bundle without a row to say so. The part such a pointer is read in is now listed in `left` as `type`, or the pointer is written to name the member where the bundle keeps it. Both sets are the fifth generator's, cut down; the second is the review's `older-pointer-through-2.0-sibling` too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "schemas": {
+            "N0": {
+              "$defs": {
+                "r": {
+                  "contains": {
+                    "then": {
+                      "$ref": "#/components/schemas/N0/contentSchema/additionalProperties"
+                    }
+                  },
+                  "$schema": "http://json-schema.org/draft-04/schema#"
+                }
+              },
+              "contentSchema": {
+                "additionalProperties": {
+                  "$ref": "a.json#/components/callbacks/N0/r/head/responses/default/properties"
+                }
+              }
+            },
+            "N1": {
+              "propertyNames": {
+                "$ref": "https://example.com/api/a.json#/components/responses/N1"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "parameters": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "contentSchema": {
+                        "$ref": "openapi.json#/components/schemas/N0/$defs/r/contains/then"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "responses": {
+              "N1": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "$ref": "#/components/parameters/N0/content/r/schema"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "parameters": {
+            "N1": {
+              "schema": {
+                "patternProperties": {
+                  "r": {
+                    "$ref": "a.json#/responses/N0/schema"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "put": {
+              "responses": {
+                "default": {
+                  "$ref": "#/components/parameters/N1/schema/patternProperties/r/items"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "responses": {
+            "N0": {
+              "schema": {
+                "$ref": "c.json#/components/links/N0/parameters",
+                "items": {}
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "links": {
+              "N0": {
+                "parameters": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

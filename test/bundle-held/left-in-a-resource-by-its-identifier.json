@@ -1,0 +1,518 @@
+{
+  "note": "A reference inside a schema resource of a 3.2 document names nothing in that resource, and the bundle brings a part of the resource without its identifier. The bundle writes the reference by the resource's identifier, which names what it named. The check reads the text of every reference that is left against its base and its resource, and finds what it names through the identifiers the documents declare.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "info": {
+          "title": "t",
+          "version": "1"
+        },
+        "components": {
+          "callbacks": {
+            "N0": {
+              "$ref": "https://example.com/api/c.json#/components/schemas/N0"
+            },
+            "N1": {
+              "r": {
+                "trace": {
+                  "externalDocs": {
+                    "url": "../up.html",
+                    "description": 1
+                  },
+                  "tags": [
+                    1,
+                    "s"
+                  ]
+                },
+                "get": {
+                  "security": [
+                    {}
+                  ]
+                },
+                "delete": {
+                  "tags": [
+                    1,
+                    "text"
+                  ]
+                }
+              }
+            }
+          },
+          "requestBodies": {
+            "N0": {
+              "$ref": "#/components/requestBodies/N0"
+            },
+            "N1": {
+              "content": {
+                "r": {
+                  "examples": {
+                    "r": {
+                      "$ref": "a.json#/components/parameters/N0/schema/description"
+                    }
+                  }
+                }
+              },
+              "required": 1,
+              "description": true
+            }
+          },
+          "responses": {
+            "N0": {
+              "$ref": "a.json#/components/schemas/N0/contentSchema"
+            }
+          },
+          "schemas": {
+            "N0": {
+              "anyOf": [
+                {
+                  "items": {
+                    "externalDocs": {},
+                    "default": true,
+                    "items": {}
+                  },
+                  "anyOf": [
+                    {}
+                  ],
+                  "$id": "#I",
+                  "not": {
+                    "$ref": "openapi.json#/components/schemas/N0/additionalProperties/example/k"
+                  }
+                }
+              ],
+              "additionalProperties": {
+                "r": "s",
+                "externalDocs": {
+                  "description": 1,
+                  "url": "https://x.example/d"
+                },
+                "x-e": {
+                  "$ref": "#/components/schemas/N0/anyOf",
+                  "type": "string"
+                },
+                "example": {
+                  "k": {
+                    "note": "n"
+                  }
+                }
+              },
+              "properties": {
+                "r": {
+                  "default": true
+                }
+              },
+              "$id": "https://e.org/I1",
+              "example": {
+                "k": {
+                  "note": "n"
+                }
+              }
+            },
+            "N1": {
+              "xml": {
+                "attribute": true
+              },
+              "properties": {
+                "r": {
+                  "$ref": "c.json#/components/schemas/N0/properties/r/else/items",
+                  "definitions": {
+                    "D": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              },
+              "discriminator": {
+                "propertyName": true,
+                "mapping": {
+                  "r": "a.json#/components/schemas/N0/contentSchema/contentSchema/oneOf"
+                }
+              },
+              "$id": "I2.s",
+              "not": {
+                "$ref": "#/components/schemas/N0/additionalProperties/example/k"
+              }
+            }
+          }
+        },
+        "paths": {
+          "/p": {
+            "get": {
+              "parameters": [
+                {
+                  "allowReserved": true
+                }
+              ],
+              "responses": {
+                "200": {
+                  "links": {},
+                  "headers": {}
+                },
+                "default": {
+                  "$ref": "openapi.json#/components/schemas/N0/anyOf/0/anyOf",
+                  "description": "mine"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "info": {
+            "title": "t",
+            "version": "1"
+          },
+          "components": {
+            "callbacks": {
+              "N0": {
+                "r": {
+                  "delete": {
+                    "parameters": [
+                      {}
+                    ]
+                  }
+                }
+              },
+              "N1": {
+                "r": {
+                  "patch": {
+                    "callbacks": {
+                      "r": {}
+                    },
+                    "responses": {
+                      "200": {
+                        "$ref": "openapi.json#/paths/~1p/get/responses/200"
+                      },
+                      "default": {
+                        "$ref": "openapi.json#/components/callbacks/N1/r/get/security/0"
+                      }
+                    },
+                    "parameters": [
+                      {}
+                    ]
+                  },
+                  "trace": {
+                    "parameters": [
+                      {}
+                    ],
+                    "summary": 1
+                  }
+                }
+              }
+            },
+            "parameters": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "prefixEncoding": [
+                      {},
+                      {}
+                    ],
+                    "itemSchema": {
+                      "$ref": "https://example.com/api/c.json#/components/schemas/N0/properties/r/contains",
+                      "required": [
+                        "q"
+                      ]
+                    },
+                    "schema": {
+                      "externalDocs": {},
+                      "else": {
+                        "$ref": "#/components/schemas/N0/contentSchema/not/anyOf/1",
+                        "description": "mine"
+                      },
+                      "xml": {}
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "openapi.json#/components/schemas/N0/properties/r"
+                },
+                "in": "text"
+              }
+            },
+            "schemas": {
+              "N0": {
+                "contains": {
+                  "patternProperties": {
+                    "r": {
+                      "$ref": "c.json#/components/schemas/N0/properties/r/else"
+                    }
+                  },
+                  "if": {
+                    "propertyNames": {
+                      "externalDocs": {},
+                      "contains": {},
+                      "id": "https://e.org/I1",
+                      "$anchor": "an2",
+                      "x-e": {
+                        "$ref": "openapi.json#/paths/~1p/get/parameters",
+                        "type": "string"
+                      },
+                      "not": {
+                        "$ref": "openapi.json#/components/schemas/N0/additionalProperties/example/k"
+                      }
+                    },
+                    "properties": {
+                      "r": {}
+                    },
+                    "$anchor": "an1"
+                  },
+                  "$id": "I2.s",
+                  "$schema": "http://json-schema.org/draft-04/schema#",
+                  "not": {
+                    "$ref": "openapi.json#/components/schemas/N0/example/k"
+                  }
+                },
+                "dependentSchemas": {
+                  "r": {
+                    "items": {
+                      "$ref": "https://example.com/api/openapi.json#/paths/~1p/get/responses/200/headers",
+                      "description": "mine"
+                    }
+                  }
+                },
+                "contentSchema": {
+                  "xml": {
+                    "namespace": "../up.html"
+                  },
+                  "contentSchema": {
+                    "items": {
+                      "items": {}
+                    },
+                    "oneOf": [
+                      {}
+                    ],
+                    "contentSchema": {
+                      "$defs": {}
+                    }
+                  },
+                  "not": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/paths/~1p/parameters/0/schema"
+                      },
+                      {
+                        "$ref": "https://example.com/api/c.json#/components/schemas/N0/properties/r"
+                      }
+                    ],
+                    "else": {
+                      "xml": {},
+                      "patternProperties": {},
+                      "items": {},
+                      "$schema": "https://spec.openapis.org/oas/3.1/dialect/base"
+                    },
+                    "contains": {
+                      "$ref": "c.json#/components/schemas/N0/prefixItems/0"
+                    },
+                    "$id": "#I",
+                    "x-e": {
+                      "$ref": "#/components/schemas/N0/contentSchema/not/anyOf",
+                      "type": "string"
+                    },
+                    "not": {
+                      "$ref": "openapi.json#/components/schemas/N0/example/k"
+                    }
+                  }
+                },
+                "$id": "https://e.org/I2"
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "parameters": [
+                {
+                  "schema": {
+                    "$ref": "c.json#/paths/~1p/patch/callbacks"
+                  },
+                  "content": {
+                    "r": {}
+                  },
+                  "description": "text"
+                }
+              ],
+              "query": {
+                "responses": {
+                  "default": {
+                    "headers": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "callbacks": {
+              "N0": {
+                "r": {
+                  "query": {
+                    "callbacks": {
+                      "r": {}
+                    }
+                  },
+                  "parameters": [
+                    {
+                      "example": "text"
+                    }
+                  ]
+                }
+              }
+            },
+            "examples": {
+              "N0": {
+                "externalValue": "../up.html",
+                "serializedValue": "text",
+                "summary": true
+              },
+              "N1": {
+                "description": "s"
+              }
+            },
+            "links": {
+              "N0": {
+                "$ref": "#/components/links/N0"
+              },
+              "N1": {
+                "$ref": "#/components/links/N1"
+              }
+            },
+            "requestBodies": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "$ref": "a.json#/components/parameters/N0/content/r",
+                    "description": "mine"
+                  }
+                },
+                "required": "s",
+                "description": "text"
+              },
+              "N1": {
+                "content": {
+                  "r": {
+                    "$ref": "#/components/securitySchemes/N0/flows/password/scopes"
+                  }
+                },
+                "description": "text"
+              }
+            },
+            "schemas": {
+              "N0": {
+                "patternProperties": {
+                  "r": {
+                    "patternProperties": {
+                      "r": {
+                        "$ref": "#/components/schemas/N0/prefixItems/0/oneOf/0",
+                        "if": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "prefixItems": [
+                  {
+                    "dependentSchemas": {
+                      "r": {}
+                    },
+                    "oneOf": [
+                      {}
+                    ],
+                    "$schema": "http://json-schema.org/draft-07/schema#",
+                    "x-e": {
+                      "$ref": "openapi.json#/components/schemas/N0/anyOf/0/anyOf"
+                    }
+                  }
+                ],
+                "properties": {
+                  "r": {
+                    "contains": {
+                      "xml": {},
+                      "patternProperties": {},
+                      "$schema": "http://json-schema.org/draft-04/schema#"
+                    },
+                    "not": {
+                      "$ref": "a.json#/components/parameters/N0/schema",
+                      "summary": "mine",
+                      "if": {
+                        "type": "string"
+                      }
+                    },
+                    "else": {
+                      "allOf": [],
+                      "items": {},
+                      "anyOf": []
+                    },
+                    "$schema": "https://json-schema.org/draft/2020-12/schema"
+                  }
+                }
+              }
+            },
+            "securitySchemes": {
+              "N0": {
+                "flows": {
+                  "implicit": {
+                    "scopes": {
+                      "r": 1
+                    },
+                    "deviceAuthorizationUrl": "u.html"
+                  },
+                  "password": {
+                    "deviceAuthorizationUrl": "../up.html",
+                    "scopes": {
+                      "r": true
+                    }
+                  },
+                  "deviceAuthorization": {
+                    "authorizationUrl": "u.html"
+                  }
+                }
+              },
+              "N1": {
+                "$ref": "#nope"
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "patch": {
+                "callbacks": {
+                  "r": {
+                    "r": {}
+                  }
+                },
+                "parameters": [
+                  {
+                    "$ref": "a.json#/components/schemas/N0/contentSchema/contentSchema/contentSchema"
+                  }
+                ]
+              },
+              "additionalOperations": {
+                "r": {
+                  "externalDocs": {
+                    "url": "https://x.example/d",
+                    "description": true
+                  },
+                  "tags": [
+                    "text",
+                    "text"
+                  ]
+                }
+              },
+              "query": {
+                "tags": [
+                  1
+                ]
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

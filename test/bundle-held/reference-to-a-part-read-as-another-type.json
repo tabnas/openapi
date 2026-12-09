@@ -1,0 +1,74 @@
+{
+  "note": "A part of a document with no version is typed as an Example by one reference and is inside a schema that another types, so the bundle has it inside that schema, reads its `allOf` beside its `$ref`, and lists it as `type`. An Example reference with a `description` beside it lands on the part, and resolves to an object of its own, which the check did not count as said with the part. What a reference resolves to where it lands on such a part, or on one that leads to it, is now said with the part. The fifth generator's, under seed 44 and `slots: 'all'`, cut down; it passes on main.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "parameters": {
+            "N0": {
+              "examples": {
+                "r": {
+                  "$ref": "c.json#/paths/~1p/parameters/1/examples/r",
+                  "description": "mine"
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "oneOf": [
+                {
+                  "additionalProperties": {
+                    "$ref": "c.json#/components/headers/N0/schema/items"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "items": {
+                    "if": {
+                      "contains": {
+                        "$ref": "a.json#/definitions/N0",
+                        "allOf": []
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "paths": {
+            "/p": {
+              "parameters": [
+                {},
+                {
+                  "examples": {
+                    "r": {
+                      "$ref": "#/components/headers/N0/schema/items/if/contains"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

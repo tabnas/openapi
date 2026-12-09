@@ -1,0 +1,63 @@
+{
+  "note": "Under `slots: 'all'` a schema resource of another document names, through an extension of the description, a reference that names nothing. Its first bundle leaves the reference, rewritten to name the description by its URI, and in the bundle that pointer is read on through a reference into plain JSON, a `default`, where the reference that names nothing has been written. Bundled again, the object above it was copied into the resource's `$defs` for it, before anything asked whether the landing named anything, so the bundle was not its own bundle. Such a reference is now left as it is, as it is where nothing typed the place. The third generator failed this set under seed 28; it fails on the build before Decision 37 too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "schemas": { "Z": { "default": { "k": { "properties": { "q": { "$ref": "a.json" } } } } } }
+        },
+        "x-d": { "$ref": "a.json" }
+      },
+      "documents": {
+        "a.json": {
+          "pet": { "$ref": "openapi.json#/paths/~1p/get" },
+          "A": { "post": { "callbacks": { "cb": { "{$url}": { "$ref": "sub/b.json#/A" } } } } }
+        },
+        "sub/b.json": {
+          "X": {
+            "get": {
+              "responses": {
+                "200": {
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "properties": { "q": { "properties": { "q": { "$ref": "../openapi.json#/x-d/pet" } } } }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "Y": { "properties": { "q": { "properties": { "q": { "$ref": "b.json" } } } } },
+          "pet": {
+            "get": { "responses": { "200": { "$ref": "../d.json#/components/schemas/A" } } },
+            "post": { "callbacks": { "cb": { "{$url}": { "$ref": "#/Y" } } } }
+          },
+          "A": { "post": { "callbacks": { "cb": { "{$url}": { "$ref": "#/pet" } } } } }
+        },
+        "d.json": {
+          "openapi": "3.1.0",
+          "info": {},
+          "components": {
+            "schemas": {
+              "A": {
+                "properties": {
+                  "q": {
+                    "properties": {
+                      "q": { "properties": { "q": { "$ref": "openapi.json#/x-d/A" } }, "$id": "Z.s" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

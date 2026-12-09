@@ -1,0 +1,427 @@
+{
+  "note": "A Path Item reference with a summary reads a listed part, and the place it is written in is reached by more than one way through the documents. The check compared the reader at the first way it met only, and failed the bundle where a second way reached the same place. It now takes up to eight ways to each place. The bundle was right.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "t",
+          "version": "1"
+        },
+        "paths": {
+          "/p": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "q": {
+                            "type": "object",
+                            "properties": {
+                              "q": {
+                                "$ref": "d.json#/components/schemas/pet"
+                              }
+                            },
+                            "$id": "https://e.org/Z",
+                            "$anchor": "Y"
+                          }
+                        },
+                        "$anchor": "pet"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/q": {
+            "$ref": "sub/b.json#/Y",
+            "summary": "o"
+          }
+        },
+        "components": {
+          "schemas": {
+            "X": {
+              "type": "object",
+              "properties": {
+                "q": {
+                  "$ref": "openapi.json#/components/schemas/A"
+                }
+              },
+              "example": {
+                "note": "n",
+                "discriminator": {
+                  "propertyName": "k",
+                  "mapping": {
+                    "m": "sub/b.json"
+                  }
+                }
+              }
+            },
+            "Y": {
+              "type": "object",
+              "properties": {
+                "q": {
+                  "$ref": "openapi.json#/paths/~1p/get"
+                }
+              }
+            },
+            "Z": {
+              "type": "object",
+              "properties": {
+                "q": {
+                  "type": "object",
+                  "properties": {
+                    "q": {
+                      "$ref": "c.json#/pet"
+                    }
+                  },
+                  "default": {
+                    "k": {
+                      "$ref": "d.json#/x-d/A"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-d": {
+          "$ref": "sub/b.json#/A"
+        }
+      },
+      "documents": {
+        "a.json": {
+          "X": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "$ref": "a.json#/Z"
+                  }
+                },
+                "$anchor": "Y"
+              }
+            }
+          },
+          "Y": {
+            "get": {
+              "$ref": "c.json#/X"
+            },
+            "post": {
+              "callbacks": {
+                "cb": {
+                  "{$url}": {
+                    "$ref": "a.json#/A",
+                    "summary": "s"
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "y"
+                }
+              }
+            }
+          },
+          "Z": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "$ref": "c.json"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "post": {
+              "callbacks": {
+                "cb": {
+                  "{$url}": {
+                    "$ref": "#/Z"
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "y"
+                }
+              }
+            }
+          },
+          "pet": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "$ref": "openapi.json#/components/schemas/X/example"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "post": {
+              "callbacks": {
+                "cb": {
+                  "{$url}": {
+                    "$ref": "#/Z"
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "y"
+                }
+              }
+            }
+          },
+          "A": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "object",
+                    "properties": {
+                      "q": {
+                        "$ref": "a.json"
+                      }
+                    },
+                    "$id": "Y.s"
+                  }
+                },
+                "example": {
+                  "k": {
+                    "$ref": "openapi.json#/components/schemas/Y"
+                  }
+                }
+              }
+            },
+            "$id": "https://e.org/A"
+          }
+        },
+        "sub/b.json": {
+          "X": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "$ref": "../openapi.json#/x-d/Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "Y": {
+            "$ref": "../c.json"
+          },
+          "Z": {
+            "get": {
+              "$ref": "../c.json#/pet"
+            }
+          },
+          "pet": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "q": {
+                            "type": "object",
+                            "properties": {
+                              "q": {
+                                "type": "object",
+                                "properties": {
+                                  "q": {
+                                    "$ref": "../a.json"
+                                  }
+                                },
+                                "default": {
+                                  "k": {
+                                    "$ref": "../a.json#/A"
+                                  }
+                                }
+                              }
+                            },
+                            "discriminator": {
+                              "propertyName": "k",
+                              "mapping": {
+                                "m": "b.json"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "A": {
+            "get": {
+              "responses": {
+                "200": {
+                  "$ref": "b.json"
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "X": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "type": "object",
+                        "properties": {
+                          "q": {
+                            "type": "object",
+                            "properties": {
+                              "q": {
+                                "type": "object",
+                                "properties": {
+                                  "q": {
+                                    "$ref": "sub/b.json"
+                                  },
+                                  "r": {
+                                    "$ref": "a.json"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "Y": {
+            "$ref": "#/A"
+          },
+          "Z": {
+            "get": {
+              "responses": {
+                "200": {
+                  "description": "x",
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "$ref": "d.json#/x-d/A"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "post": {
+              "callbacks": {
+                "cb": {
+                  "{$url}": {
+                    "$ref": "#/X",
+                    "summary": "s"
+                  }
+                }
+              },
+              "responses": {
+                "200": {
+                  "description": "y"
+                }
+              }
+            }
+          },
+          "pet": {
+            "get": {
+              "responses": {
+                "200": {
+                  "$ref": "sub/b.json#/pet"
+                }
+              }
+            }
+          },
+          "A": {
+            "$ref": "sub/b.json#/X"
+          }
+        },
+        "d.json": {
+          "openapi": "3.0.3",
+          "info": {
+            "title": "d",
+            "version": "1"
+          },
+          "paths": {
+            "/p": {
+              "get": {
+                "$ref": "a.json#/Y"
+              },
+              "post": {
+                "callbacks": {
+                  "cb": {
+                    "{$url}": {
+                      "$ref": "#/X"
+                    }
+                  }
+                },
+                "responses": {
+                  "200": {
+                    "description": "y"
+                  }
+                }
+              }
+            }
+          },
+          "components": {
+            "schemas": {
+              "X": {
+                "$ref": "openapi.json#/components/schemas/X"
+              },
+              "Y": {
+                "$ref": "c.json#/Z"
+              },
+              "pet": {
+                "$ref": "c.json#/A"
+              },
+              "A": {
+                "$ref": "d.json#/components/schemas/Z/example"
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}

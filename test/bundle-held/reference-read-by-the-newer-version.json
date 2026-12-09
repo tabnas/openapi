@@ -1,0 +1,38 @@
+{
+  "note": "A Media Type reference of a 3.2 description lands on a map of a 3.1 document, under a header's `requestBody`, which the header reference typed. The documents type the map as a 3.1 Media Type, which is never a reference, so the `$ref` in it is data. The bundle reads the place as data, and the same landing types it by 3.2's Media Type, which may be a reference: the `$ref` was read as one, and named nothing. A landing on a part that the documents typed is now named there only where the bundle's type reads a `$ref` in it as the documents' did, and is `outside` where not. The fourth generator failed this set under seed 35; it fails on the build before Decision 37 too.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "responses": {
+            "N0": {
+              "content": { "r": { "$ref": "a.json#/paths/~1p/query/requestBody/content/r" } },
+              "headers": { "r": { "$ref": "a.json#/paths/~1p/query" } }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "info": {},
+          "components": { "requestBodies": { "N1": { "$ref": "#/paths/~1p/query/requestBody" } } },
+          "paths": {
+            "/p": {
+              "query": {
+                "requestBody": {
+                  "content": {
+                    "r": { "$ref": "#/components/requestBodies/N0/content/r/itemSchema/properties" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

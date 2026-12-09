@@ -1,0 +1,162 @@
+{
+  "note": "A defaultMapping in a schema of a 3.2 document, brought into a description of 3.1 or 3.2. Only 3.2 reads it. The bundle brings what it names and writes its text to name that, with a version row at its place where the description is 3.1. The check took the member out of the documents for a version row, as for a field beside a reference, and so failed the bundle for having it. It now holds the text of such a locator to naming what the documents found, read against the description URI.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "t",
+          "version": "1"
+        },
+        "paths": {},
+        "components": {
+          "schemas": {
+            "Pet": {
+              "$ref": "b.json#/components/schemas/Pet"
+            }
+          }
+        }
+      },
+      "documents": {
+        "b.json": {
+          "openapi": "3.2.0",
+          "info": {
+            "title": "t",
+            "version": "1"
+          },
+          "paths": {},
+          "components": {
+            "schemas": {
+              "Pet": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Dog"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "k",
+                  "defaultMapping": "#/components/schemas/Cat"
+                }
+              },
+              "Cat": {
+                "type": "object",
+                "required": [
+                  "miaow"
+                ]
+              },
+              "Dog": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "info": {
+          "title": "t",
+          "version": "1"
+        },
+        "paths": {},
+        "components": {
+          "schemas": {
+            "Pet": {
+              "$ref": "b.json#/components/schemas/Pet"
+            }
+          }
+        }
+      },
+      "documents": {
+        "b.json": {
+          "openapi": "3.2.0",
+          "info": {
+            "title": "t",
+            "version": "1"
+          },
+          "paths": {},
+          "components": {
+            "schemas": {
+              "Pet": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Dog"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "k",
+                  "defaultMapping": "#/components/schemas/Cat"
+                }
+              },
+              "Cat": {
+                "type": "object",
+                "required": [
+                  "miaow"
+                ]
+              },
+              "Dog": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": {
+          "title": "t",
+          "version": "1"
+        },
+        "paths": {},
+        "components": {
+          "schemas": {
+            "Pet": {
+              "$ref": "b.json#/components/schemas/Pet"
+            }
+          }
+        }
+      },
+      "documents": {
+        "b.json": {
+          "openapi": "3.2.0",
+          "info": {
+            "title": "t",
+            "version": "1"
+          },
+          "paths": {},
+          "components": {
+            "schemas": {
+              "Pet": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Dog"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "k",
+                  "defaultMapping": "#/components/schemas/Cat"
+                }
+              },
+              "Cat": {
+                "type": "object",
+                "required": [
+                  "miaow"
+                ]
+              },
+              "Dog": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "note": "A reference in data beside another, in a document with no version that a 2.0 schema types, under slots: all. The bundle wrote the outer reference alone, which is how 3.0 reads it, and kept a not-found row of left for the reference in the member it left out. A row of left now has a reference at its place in the bundle, and a member that is left out takes its rows along. The bundle was wrong in its report.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "headers": {
+            "N0": {
+              "content": {
+                "r": {
+                  "schema": {}
+                }
+              }
+            }
+          },
+          "requestBodies": {
+            "N0": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "$ref": "a.json#/definitions/N0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "definitions": {
+            "N0": {
+              "properties": {
+                "r": {
+                  "oneOf": [
+                    {
+                      "$ref": "c.json#/components/requestBodies/N0/content/r/schema/additionalProperties"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "components": {
+            "requestBodies": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "additionalProperties": {
+                        "$ref": "openapi.json#/components/headers/N0/content/r/schema",
+                        "x-e": {
+                          "$ref": "#/nowhere"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

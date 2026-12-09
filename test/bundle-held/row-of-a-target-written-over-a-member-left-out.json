@@ -1,0 +1,53 @@
+{
+ "note": "A reference with an extension beside it, in data that a 3.1 description reads as a draft-04 schema, under slots: all. The bundle wrote the target in the place of the reference and left the extension beside it out, and took along with it the not-found row of the target's own extension at the same place. A member that is left out now takes only the rows written while it was copied. The bundle was wrong in its report. Found by the fifth generator under seed 622 with slots: all, set 59071.",
+ "retrievalUri": "https://example.com/api/openapi.json",
+ "sets": [
+  {
+   "entry": {
+    "openapi": "3.1.1",
+    "components": {
+     "parameters": {
+      "N0": {
+       "content": {
+        "r": {
+         "schema": {
+          "if": {
+           "$ref": "c.json#/components/schemas/N1/if/contentSchema"
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   },
+   "documents": {
+    "c.json": {
+     "components": {
+      "schemas": {
+       "N1": {
+        "if": {
+         "contentSchema": {
+          "dependentSchemas": {
+           "r": {
+            "$ref": "#/components/schemas/N1",
+            "x-e": {}
+           }
+          },
+          "$schema": "http://json-schema.org/draft-04/schema#"
+         }
+        },
+        "x-e": {
+         "$ref": "#/components/callbacks/N0/r/delete/responses/200/q"
+        }
+       }
+      }
+     }
+    }
+   },
+   "options": {
+    "slots": "all"
+   }
+  }
+ ]
+}

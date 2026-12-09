@@ -1,0 +1,70 @@
+{
+  "note": "A `summary` is beside a `$ref` in a place that the document's own version reads as data, a 2.0 schema's `unevaluatedItems` or a 3.0 schema's `else`, and that the description's version reads as a schema. The bundle wrote what is beside the reference as an `allOf`, as it does for a reference that its own version reads, where the documents read no reference at all. Such a part is now listed in `left` as `type`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": { "callbacks": { "N0": { "$ref": "sub/b.json#/definitions/N0" } } }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "info": {},
+          "components": { "mediaTypes": { "N1": { "itemSchema": { "oneOf": [{}, { "contains": {} }] } } } }
+        },
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "definitions": {
+            "N0": {
+              "unevaluatedItems": {
+                "not": {
+                  "not": {
+                    "items": {
+                      "$ref": "../a.json#/components/mediaTypes/N1/itemSchema/oneOf/1/contains",
+                      "summary": "mine"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "headers": { "N0": { "content": { "r": { "schema": { "$ref": "a.json#/components/schemas/N0/else" } } } } }
+        },
+        "paths": { "/p": { "head": { "callbacks": { "r": { "r": {} } } } } }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "info": {},
+          "components": {
+            "schemas": {
+              "N0": {
+                "else": {
+                  "not": {
+                    "if": {
+                      "$ref": "https://example.com/api/openapi.json#/paths/~1p/head/callbacks/r/r",
+                      "summary": "mine"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

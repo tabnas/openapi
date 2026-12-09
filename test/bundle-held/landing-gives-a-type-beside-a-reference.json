@@ -1,0 +1,33 @@
+{
+  "note": "Under `slots: 'all'` a schema reference of a 3.2 description types the `examples` of a 2.0 parameter as a schema, and in it a reference in data has a `summary` beside it, which 2.0 ignores. The bundle writes it where it reads data, as it was. An Example reference of the description lands on it, and gives it a type that its own document has no state for, so in the documents it stays data. In the bundle the same landing made it a Reference Object of an example, which reads the `summary`. A reference that would give a type to content that nothing typed, where a reference in it has members beside it, now has no place there, and is listed as `outside`. The fourth generator failed this set under seed 30.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": {
+          "examples": { "N0": { "$ref": "a.json#/parameters/N0/examples/r", "description": "mine" } },
+          "schemas": {
+            "N1": {
+              "patternProperties": { "r": { "anyOf": [{ "$ref": "a.json#/parameters/N0/examples" }] } }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "parameters": {
+            "N0": {
+              "examples": { "r": { "$ref": "a.json#/responses/N0/headers/r/examples/r", "summary": "mine" } }
+            }
+          },
+          "responses": { "N0": { "headers": { "r": { "examples": { "r": {} } } } } }
+        }
+      },
+      "options": { "slots": "all" }
+    }
+  ]
+}

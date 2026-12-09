@@ -1,0 +1,157 @@
+{
+  "note": "A reference that resolving the bundle leaves, written in a schema resource, is a fragment alone that names the reference itself among the resource definitions, where the members beside it are. The check followed such a fragment from the root of the bundle, found no reference there, and failed the members as gone. It now reads the fragment in the resource the reference is in.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.0",
+        "paths": {
+          "/p": {
+            "get": {
+              "responses": {
+                "200": {
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "$ref": "c.json#/A/properties/q/default"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "/q": {
+            "$ref": "c.json#/X"
+          }
+        }
+      },
+      "documents": {
+        "sub/b.json": {
+          "X": {
+            "get": {
+              "responses": {
+                "200": {
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "example": {
+                          "k": {
+                            "$ref": "../d.json#/paths/~1p/get"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "Y": {
+            "default": {
+              "k": {
+                "$ref": "../openapi.json#/components/schemas/X/properties/q/default"
+              }
+            }
+          },
+          "Z": {
+            "get": {
+              "responses": {
+                "200": {
+                  "$ref": "../c.json#/Z"
+                }
+              }
+            }
+          }
+        },
+        "c.json": {
+          "X": {
+            "properties": {
+              "q": {
+                "default": {
+                  "k": {
+                    "$ref": "sub/b.json"
+                  }
+                }
+              }
+            }
+          },
+          "Y": {
+            "properties": {
+              "q": {
+                "default": {
+                  "$ref": "d.json#/components/schemas/Z",
+                  "note": 1
+                }
+              }
+            }
+          },
+          "Z": {
+            "get": {
+              "responses": {
+                "200": {
+                  "content": {
+                    "a/b": {
+                      "schema": {
+                        "properties": {
+                          "q": {
+                            "default": {
+                              "$ref": "c.json#/Y"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "A": {
+            "$ref": "c.json#/Y"
+          }
+        },
+        "d.json": {
+          "openapi": "3.1.0",
+          "paths": {
+            "/p": {
+              "get": {
+                "responses": {
+                  "200": {
+                    "$ref": "#/components/schemas/X"
+                  }
+                }
+              }
+            }
+          },
+          "components": {
+            "schemas": {
+              "X": {
+                "properties": {
+                  "q": {
+                    "properties": {
+                      "q": {
+                        "properties": {
+                          "q": {
+                            "$ref": "sub/b.json"
+                          }
+                        }
+                      }
+                    },
+                    "$id": "A.s"
+                  }
+                }
+              },
+              "Z": {
+                "$ref": "#/paths/~1p/get"
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

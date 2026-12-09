@@ -1,0 +1,47 @@
+{
+  "note": "A mapping value is a text that the bundle writes again, as it writes a URL or an identifier again, and it is the new text wherever the mapping is read. Under slots: 'all' an extension reads the mapping by a reference, as data: the documents give that data the text a.json#/components/schemas/Dog, and the bundle gives it #/components/schemas/Dog, which names the same schema in the bundle. The bundle does not keep the text of a mapping value that a reference reads as data.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "options": { "slots": "all" },
+  "entry": {
+    "openapi": "3.1.0",
+    "info": { "title": "t", "version": "1" },
+    "x-copy": { "$ref": "#/components/schemas/P/discriminator/mapping" },
+    "components": {
+      "schemas": {
+        "P": {
+          "type": "object",
+          "discriminator": { "propertyName": "k", "mapping": { "dog": "a.json#/components/schemas/Dog" } }
+        }
+      }
+    }
+  },
+  "documents": {
+    "a.json": { "openapi": "3.1.0", "info": {}, "components": { "schemas": { "Dog": { "type": "string" } } } }
+  },
+  "bundle": {
+    "tree": {
+      "openapi": "3.1.0",
+      "info": { "title": "t", "version": "1" },
+      "x-copy": { "$ref": "#/components/schemas/P/discriminator/mapping" },
+      "components": {
+        "schemas": {
+          "P": {
+            "type": "object",
+            "discriminator": { "propertyName": "k", "mapping": { "dog": "#/components/schemas/Dog" } }
+          },
+          "Dog": { "type": "string" }
+        }
+      }
+    },
+    "embedded": [
+      [
+        "/components/schemas/Dog",
+        "https://example.com/api/a.json",
+        "/components/schemas/Dog",
+        "component"
+      ]
+    ],
+    "left": [],
+    "dialects": []
+  }
+}

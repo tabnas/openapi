@@ -1,0 +1,213 @@
+{
+  "note": "A document that the description never leads to has a reference that lands in the description, and so gives a region there a type: a schema, where the description's own dialect reads data. The documents read a reference in that region, which names nothing; in the bundle the document is not there, the region is data, and the reference was read as naming something or as nothing. The bundle is what was wrong: the region keeps the type the documents gave it only where a reference of the bundle gives it again, so the part is listed in `left` as `type`. Every set is the fifth generator's, cut down; the last is the review's `older-check-typed-by-unreached-doc-2085`, and its `-261` is the last set of `list-read-as-an-object`.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "contentSchema": {
+                "propertyNames": {
+                  "additionalProperties": {
+                    "contains": {
+                      "$ref": "sub/b.json#/definitions/N1/contentSchema/dependentSchemas/r"
+                    }
+                  }
+                },
+                "$schema": "http://json-schema.org/draft-04/schema#"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "schemas": {
+              "N1": {
+                "prefixItems": [
+                  {
+                    "$ref": "openapi.json#/components/schemas/N0/contentSchema/propertyNames/additionalProperties/contains"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N1": {
+              "then": {
+                "$ref": "https://example.com/api/sub/b.json#/components/mediaTypes/N0/itemSchema/else"
+              },
+              "$schema": "http://json-schema.org/draft-04/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "responses": {
+            "N1": {
+              "schema": {
+                "additionalProperties": {
+                  "$ref": "openapi.json#/components/schemas/N1/then"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "prefixItems": [
+                {
+                  "contentSchema": {
+                    "$ref": "a.json#/components/callbacks/N0/r/parameters/0/schema"
+                  }
+                }
+              ],
+              "$schema": "http://json-schema.org/draft-04/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "callbacks": {
+              "N0": {
+                "r": {
+                  "put": {
+                    "parameters": [
+                      {
+                        "$ref": "https://example.com/api/openapi.json#/components/schemas/N0/prefixItems/0/contentSchema"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "contains": {
+                "prefixItems": [
+                  {
+                    "$ref": "#/components/schemas/N0/contains"
+                  }
+                ],
+                "$id": "https://e.org/I2",
+                "$schema": "http://json-schema.org/draft-07/schema#"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "$ref": "openapi.json#/components/schemas/N0/contains/prefixItems/0"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "requestBodies": {
+            "N0": {
+              "content": {
+                "r": {
+                  "schema": {
+                    "unevaluatedItems": {
+                      "$ref": "sub/b.json#/components/mediaTypes/N0/itemSchema/allOf/0"
+                    },
+                    "$schema": "http://json-schema.org/draft-07/schema#"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "requestBodies": {
+              "N1": {
+                "$ref": "https://example.com/api/openapi.json#/components/requestBodies/N0/content/r/schema/unevaluatedItems"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "components": {
+          "schemas": {
+            "N0": {
+              "contains": {
+                "prefixItems": [
+                  {
+                    "if": {
+                      "$ref": "a.json#/components/schemas/N1/anyOf/0"
+                    }
+                  }
+                ],
+                "$schema": "http://json-schema.org/draft-07/schema#"
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.1.1",
+          "components": {
+            "headers": {
+              "N0": {
+                "schema": {
+                  "$ref": "openapi.json#/components/schemas/N0/contains/prefixItems/0"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

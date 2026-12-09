@@ -1,0 +1,38 @@
+{
+  "note": "A target is a `$ref` map that its own document reads as data: the `links` member of a 2.0 response, the `content` of a 2.0 parameter. The bundle put it among the components of the description's version, where a component may be a reference, and the map was read as one. Such a target is now left `outside`, and the reference names it where it was written.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "info": { "title": "t", "version": "1" },
+        "components": { "links": { "N0": { "$ref": "sub/b.json#/responses/N1/links/r" } } }
+      },
+      "documents": {
+        "sub/b.json": {
+          "swagger": "2.0",
+          "info": {},
+          "responses": { "N1": { "links": { "r": { "$ref": "#/nowhere" } } } }
+        }
+      }
+    },
+    {
+      "entry": {
+        "openapi": "3.2.0",
+        "info": { "title": "t", "version": "1" },
+        "components": { "mediaTypes": { "N1": { "$ref": "a.json#/paths/~1p/parameters/1/content/r" } } }
+      },
+      "documents": {
+        "a.json": {
+          "swagger": "2.0",
+          "info": {},
+          "paths": {
+            "/p": {
+              "parameters": [{}, { "content": { "r": { "$ref": "sub/b.json#/paths/~1p/parameters/1/content/r" } } }]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

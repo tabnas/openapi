@@ -1,0 +1,64 @@
+{
+  "note": "A schema resource of the description names a place of the description by the description's URI, while a reference of another document hopes for the resource's definitions. The bundle could not write the target into the definitions and left the reference; bundled again, nothing hoped, and it wrote them, so the bundle was not its own bundle. A text that names the description's own place by its URI, where it was written, now stands in both.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "parameters": {
+            "N1": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "if": {}
+                  }
+                ]
+              }
+            }
+          },
+          "schemas": {
+            "N1": {
+              "anyOf": [
+                {
+                  "contentSchema": {
+                    "contentSchema": {
+                      "$ref": "a.json#/components/headers/N0/content/r/schema/else"
+                    }
+                  }
+                },
+                {
+                  "$ref": "openapi.json#/components/parameters/N1/schema/oneOf/0/if"
+                }
+              ],
+              "$id": "I1.s"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "headers": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "else": {
+                        "$ref": "https://example.com/api/openapi.json#/components/schemas/N1/$defs"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

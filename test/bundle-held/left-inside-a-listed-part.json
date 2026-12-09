@@ -1,0 +1,49 @@
+{
+  "note": "A reference left inside a part listed as type: the documents read the part as a schema resource of draft-04, typed by a reference from another document, and the fragment against the resource. The bundle reads the part otherwise, which is what the type row says. The check held the left text to what the documents named, as it does outside a listed part. It no longer does inside one.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.1.1",
+        "components": {
+          "schemas": {
+            "N0": {
+              "unevaluatedProperties": {
+                "then": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/N1/unevaluatedItems"
+                    }
+                  ]
+                },
+                "id": "I0.s"
+              },
+              "$schema": "http://json-schema.org/draft-04/schema#"
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.0.3",
+          "components": {
+            "headers": {
+              "N0": {
+                "content": {
+                  "r": {
+                    "schema": {
+                      "$ref": "openapi.json#/components/schemas/N0/unevaluatedProperties"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {
+        "slots": "all"
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "note": "A reference lands on a value that is no map or list, inside a part that another reference typed. The bundle counted it as a reference that lands on the map holding the value, and gave that map a type it does not have. A reference to such a value now gives no type, to the value or to its holder.",
+  "retrievalUri": "https://example.com/api/openapi.json",
+  "sets": [
+    {
+      "entry": {
+        "openapi": "3.0.3",
+        "components": {
+          "parameters": {
+            "N0": {
+              "schema": {
+                "properties": {
+                  "r": {
+                    "items": {
+                      "$ref": "a.json#/components/schemas/N1/unevaluatedProperties"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "documents": {
+        "a.json": {
+          "openapi": "3.2.0",
+          "components": {
+            "schemas": {
+              "N1": {
+                "unevaluatedProperties": {
+                  "prefixItems": [
+                    {
+                      "$ref": "sub/b.json#/components/responses/N1/headers/r/schema",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "sub/b.json": {
+          "components": {
+            "responses": {
+              "N1": {
+                "headers": {
+                  "r": {
+                    "schema": {
+                      "$ref": "https://example.com/api/a.json#/components/schemas/N1/unevaluatedProperties/prefixItems/0/type"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "options": {}
+    }
+  ]
+}
