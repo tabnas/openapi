@@ -56,7 +56,7 @@ use tabnas::{
 /// release orchestrator rewrites both, and `tests/version_test.rs` fails
 /// the build if they drift. Mirrors `VERSION` in `ts/src/openapi.ts` and
 /// `const VERSION` in `go/openapi.go`.
-pub const VERSION: &str = "0.1.0";
+pub const VERSION: &str = "0.1.2";
 
 /// The README's Rust examples run as doctests, so a stale one fails the
 /// gate rather than misleading the reader. Its `toml` and `bash` fences

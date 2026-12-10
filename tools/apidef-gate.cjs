@@ -15,17 +15,19 @@
 //   node tools/apidef-gate.cjs ../apidef --patch docs/design/prototype/e9-apidef-swap/variant1.diff
 //
 // The apidef checkout must have its dependencies installed (`npm ci` in
-// its ts/). The gate never changes that checkout's tracked files. It
-// works in temporary git worktrees of it, each with a `ts/node_modules`
-// that is a link to the checkout's own, and removes them at the end. In
-// that `node_modules`, `@tabnas/openapi` must be a link to this
-// checkout's ts/; the gate makes the link if it is missing, says so, and
-// leaves it in place, and adds nothing else there.
+// its ts/). The gate writes nothing in that checkout but its worktrees:
+// neither a tracked file nor anything in its `node_modules`. It works in
+// temporary git worktrees of it, and removes them at the end. They share
+// a `node_modules` of the gate's own, in the work folder: a link to each
+// package the checkout has installed, but for `@tabnas/openapi`, which
+// is a link to this checkout's ts/. So the checkout may have the
+// published package installed, as apidef declares it, or none at all.
 //
 // Steps:
 //
 // 1. Its ground: the Node version, the apidef checkout, its commit,
-//    branch and tree, its dependencies, and the link.
+//    branch and tree, its dependencies, and what it has installed for
+//    `@tabnas/openapi`, which the worktrees do not use.
 // 2. `npm run build` in this checkout's ts/, unless --no-build.
 // 3. The candidate: a worktree of apidef at its current commit (or
 //    --ref), with --patch applied if given. The base: a second worktree,
@@ -86,6 +88,7 @@ const HELPERS = Path.join(__dirname, 'apidef-gate')
 const SUITE_GLOB = 'dist-test/**/*.test.js'
 const SUITE_SCRIPT = 'node --enable-source-maps --test "dist-test/**/*.test.js"'
 const HEARTBEAT_MS = 20000
+const SELF = '@tabnas/openapi'
 
 // ---- output, with a heartbeat ----
 
@@ -283,14 +286,15 @@ function ground(opts, report) {
       ? 'tree clean'
       : `${apidef.changed} paths changed or untracked (not tested: the gate works from commits)`))
 
-  // Dependencies: every package apidef's manifest names, bar optional peers.
+  // Dependencies: every package apidef's manifest names, bar optional peers
+  // and this package, which the worktrees take from this checkout.
   const modules = Path.join(tsdir, 'node_modules')
   const optional = new Set(Object.keys(pkg.peerDependenciesMeta ?? {}).filter((n) => pkg.peerDependenciesMeta[n]?.optional))
   const wanted = [
     ...Object.keys(pkg.dependencies ?? {}),
     ...Object.keys(pkg.devDependencies ?? {}),
     ...Object.keys(pkg.peerDependencies ?? {}).filter((n) => !optional.has(n)),
-  ]
+  ].filter((n) => SELF !== n)
   const missing = [...new Set(wanted)].filter((n) => !Fs.existsSync(Path.join(modules, n, 'package.json')))
   if (0 < missing.length) {
     return fail(`apidef's dependencies are not installed (missing ${missing.join(', ')}); ` +
@@ -298,38 +302,82 @@ function ground(opts, report) {
   }
   log(`   apidef's dependencies: ${new Set(wanted).size} of ${new Set(wanted).size} installed in ts/node_modules`)
 
-  // The link, which is the one thing the gate may add to node_modules.
-  const link = Path.join(modules, '@tabnas', 'openapi')
-  let st = null
-  try {
-    st = Fs.lstatSync(link)
-  } catch {
-    // Absent: made below.
-  }
-  report.link = { path: link, made: false }
-  if (null == st) {
-    Fs.mkdirSync(Path.dirname(link), { recursive: true })
-    Fs.symlinkSync(TS, link, 'dir')
-    report.link.made = true
-    log(`   made the link ${link} -> ${TS}; it is in apidef's ignored node_modules and is left there`)
-  } else if (!st.isSymbolicLink()) {
-    return fail(`${link} is an installed copy, not a link to ${TS}; the gate will not replace it`)
-  } else {
-    const target = Fs.readlinkSync(link)
-    let real = null
-    try {
-      real = Fs.realpathSync(link)
-    } catch {
-      // A dangling link.
-    }
-    if (real !== Fs.realpathSync(TS)) {
-      return fail(`${link} links to ${target}` + (null == real ? ', which does not exist' : '') +
-        `, not to this checkout's ${TS}; the gate will not change it`)
-    }
-    log(`   link: ${link} -> ${target}`)
-  }
-  report.link.target = Fs.readlinkSync(link)
+  report.installed = installedSelf(modules)
+  log(`   ${SELF} in apidef's node_modules: ${shownInstalled(report.installed)}; left as it is, ` +
+    'since the worktrees take this checkout in its place')
   return true
+}
+
+// What apidef's own node_modules holds for this package: nothing, an
+// installed copy, or a link, which an earlier version of this gate made.
+// It is only read.
+function installedSelf(modules) {
+  const at = Path.join(modules, ...SELF.split('/'))
+  let st
+  try {
+    st = Fs.lstatSync(at)
+  } catch {
+    return { path: at, kind: 'none' }
+  }
+  if (st.isSymbolicLink()) return { path: at, kind: 'link', target: Fs.readlinkSync(at) }
+  let version = null
+  try {
+    version = JSON.parse(Fs.readFileSync(Path.join(at, 'package.json'), 'utf8')).version ?? null
+  } catch {
+    // A folder with no package.json that reads: reported with no version.
+  }
+  return { path: at, kind: 'copy', version }
+}
+
+function shownInstalled(it) {
+  return 'none' === it.kind ? 'none'
+    : 'link' === it.kind ? `a link to ${it.target}`
+      : null == it.version ? 'a folder with no package.json' : `${it.version}, installed`
+}
+
+// The node_modules the two worktrees share: a link to each entry of
+// apidef's own, but for this package, which is a link to this checkout's
+// ts/. apidef's node_modules is only read.
+function makeModules(source, dest, ts) {
+  const [scope, name] = SELF.split('/')
+  const link = (from, to) => {
+    let type = 'file'
+    try {
+      if (Fs.statSync(from).isDirectory()) type = 'dir'
+    } catch {
+      // A link that names nothing is linked as it is.
+    }
+    Fs.symlinkSync(from, to, type)
+  }
+  Fs.mkdirSync(Path.join(dest, scope), { recursive: true })
+  for (const entry of Fs.readdirSync(source)) {
+    if (scope !== entry) link(Path.join(source, entry), Path.join(dest, entry))
+  }
+  const within = Path.join(source, scope)
+  if (Fs.existsSync(within)) {
+    for (const entry of Fs.readdirSync(within)) {
+      if (name !== entry) link(Path.join(within, entry), Path.join(dest, scope, entry))
+    }
+  }
+  link(ts, Path.join(dest, scope, name))
+}
+
+// Takes away each link makeModules made, by itself, so that nothing that
+// removes the folders afterwards can reach through one into apidef's
+// node_modules.
+function removeModules(dest) {
+  for (const dir of [Path.join(dest, SELF.split('/')[0]), dest]) {
+    let entries = []
+    try {
+      entries = Fs.readdirSync(dir)
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      const at = Path.join(dir, entry)
+      if (Fs.lstatSync(at).isSymbolicLink()) Fs.unlinkSync(at)
+    }
+  }
 }
 
 // ---- step 2: build this checkout ----
@@ -393,7 +441,7 @@ async function addWorktree(opts, name, commit) {
   const r = await run('git', ['-C', opts.apidef, 'worktree', 'add', '--detach', dir, commit])
   if (0 !== r.code) throw new Error(`git worktree add for the ${name} failed: ${r.err.trim()}`)
   worktrees.push(dir)
-  Fs.symlinkSync(Path.join(opts.apidef, 'ts', 'node_modules'), Path.join(dir, 'ts', 'node_modules'), 'dir')
+  Fs.symlinkSync(Path.join(workDir, 'modules'), Path.join(dir, 'ts', 'node_modules'), 'dir')
   return dir
 }
 
@@ -441,6 +489,10 @@ async function prepare(opts, report) {
     workMade = true
   }
   log(`   work folder: ${workDir}`)
+  const modules = Path.join(workDir, 'modules')
+  makeModules(Path.join(opts.apidef, 'ts', 'node_modules'), modules, TS)
+  log(`   node_modules for the worktrees: ${modules}, a link to each package apidef has installed, ` +
+    `and ${SELF} a link to ${TS}`)
 
   const cand = await addWorktree(opts, 'candidate', candidate)
   log(`   candidate: ${cand}, apidef at ${candidate.slice(0, 7)}`)
@@ -867,7 +919,8 @@ function cleanup(opts) {
   }
   tryGit(opts.apidef, 'worktree', 'prune')
   if (workDir) {
-    for (const sub of ['models', 'logs', 'scratch', 'candidate', 'base']) {
+    removeModules(Path.join(workDir, 'modules'))
+    for (const sub of ['models', 'logs', 'scratch', 'candidate', 'base', 'modules']) {
       Fs.rmSync(Path.join(workDir, sub), { recursive: true, force: true })
     }
     if (workMade) Fs.rmSync(workDir, { recursive: true, force: true })
@@ -959,8 +1012,9 @@ async function main() {
 
 // The code that decides what a description is and whether two outputs
 // differ, for ts/test/apidef-gate.test.ts: a comparison that stopped
-// seeing a difference would report a regression as identical.
-module.exports = { readArgs, isDescription, core, firstDifference, compareOne }
+// seeing a difference would report a regression as identical. And the
+// worktrees' node_modules, which must not write in apidef's.
+module.exports = { readArgs, isDescription, core, firstDifference, compareOne, installedSelf, makeModules, removeModules }
 
 if (require.main === module) {
   main().then((code) => process.exit(code))
