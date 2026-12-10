@@ -65,16 +65,19 @@ guide does not say. A session that hands over rewrites this page.
   crate's suite and its doctests pass against the releases, on the
   MSRV. The rest of the fleet is brought to the rule in pull requests
   of its own.
-- **apidef's branch is level with apidef 8.40.0**, at 519dead, since
-  9 December 2026, and the apidef gate passes there. apidef's `main`
-  had moved 23 commits since the second merge of 4 December, and
-  voxgig/apidef#230 was in conflict, in the one source map. None of
-  the commits touches the parse stage. 8.40.0 refuses a definition
-  with no `paths`, so the OpenAPI Initiative's webhook example, which
-  has none, is refused on both sides alike, and the gate compares it
-  as the same refusal. The pull request's own runs have four build
-  jobs now, on Ubuntu and Windows: apidef runs its macOS jobs only
-  nightly.
+- **apidef's branch is level with apidef 9.0.0**, at bf7b753, since
+  10 December 2026, and takes the published package: its
+  `ts/package.json` declares the peer `"@tabnas/openapi": ">=0.1.1"`,
+  and its lock installs 0.1.1 from the registry. The pull request's
+  seven checks pass for the first time, its four build jobs on Ubuntu
+  and Windows among them (apidef runs its macOS jobs only nightly),
+  and the apidef gate passes there. Of the two commits apidef's `main`
+  gained since 519dead, voxgig/apidef#277, which describes each
+  security scheme, and the release of 9.0.0, neither touches the parse
+  stage, and the merge conflicted in the one source map. 8.40.0
+  refuses a definition with no `paths`, so the OpenAPI Initiative's
+  webhook example, which has none, is refused on both sides alike, and
+  the gate compares it as the same refusal.
 - **The three repairs are merged.** The maintainer ruled for each on 4
   December 2026: Decision 37 here, W14 in tabnas/yaml, and two changes
   in admin. The last two merged that day, and the repair of Decision 37
@@ -139,18 +142,18 @@ what its branch needs.
 
 voxgig/apidef#230 is apidef's side of the swap:
 [`apidef-swap/`](apidef-swap/README.md) describes it. apidef's CI
-installs published packages, and its six build jobs have failed by
-design, on `TS2307: Cannot find module '@tabnas/openapi'`, since apidef's
-`ts/package.json` does not declare the package. A comment on the pull
-request says so, so a new failure of that kind needs no second comment.
+installs published packages, and until 10 December 2026 its build jobs
+failed by design, on `TS2307: Cannot find module '@tabnas/openapi'`,
+since apidef's `ts/package.json` did not declare the package.
 
-The maintainer instructed the manifest change on 10 December 2026, now
-that npm has 0.1.1: apidef's `ts/package.json` declares the peer
-`"@tabnas/openapi": ">=0.1.1"`, and drops its `@tabnas/jsonic` and
-`@tabnas/yaml` peers, which the branch no longer imports. The lock and
-`docs/reference/pipeline.md` in apidef change with it. Until the branch
-carries that change, its build jobs fail as before; once it does, they
-install the published package like any other.
+The maintainer instructed the manifest change that day, now that npm
+has 0.1.1, and the branch carries it: apidef's `ts/package.json`
+declares the peer `"@tabnas/openapi": ">=0.1.1"`, and drops its
+`@tabnas/jsonic` and `@tabnas/yaml` peers, which the branch no longer
+imports. The lock and `docs/reference/pipeline.md` in apidef changed
+with it. The build jobs install the published package like any other,
+and pass. The pull request can merge on the maintainer's word; a
+release of apidef follows it, and that is the maintainer's too.
 
 The branch names `reading: 'base'` where the parse stage calls the
 reader, so the change of default the plan has for when porting starts
@@ -177,7 +180,6 @@ git checkout claude/jolly-maxwell-jhjgus && git fetch origin main
 git merge --no-ff --no-commit origin/main     # never a rebase: the branch is shared
 git diff --name-only --diff-filter=U          # expect the one source map, and nothing else
 (cd ts && npm ci)                             # when the merge changes the manifest or the lockfile
-ln -s ../../../../openapi/ts ts/node_modules/@tabnas/openapi   # npm ci removes the link
 (cd ts && npx tsc --build src test --force)   # the map is the rebuild's own
 git add ts/dist-test/tsv.test.js.map
 git commit -m "Merge main (<version>, at <commit>) into the switch to @tabnas/openapi"
@@ -374,7 +376,7 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 | The Go module, in `go/` | 10 December, on this pull request's tree | `go vet`, `go test ./...` and `gofmt -l` pass with the requirements from the module proxy, `parser/go` v0.12.22, `json/go` v0.5.21, `jsonic/go` v0.7.12, `yaml/go` v0.5.34 and `support/go` v0.3.9, the C library's contract tests among them. The race detector, the library's build for the host and admin's probe of its C ABI last ran on 4 December, on the tree of tabnas/openapi#18; `clib.yml` runs the first two on a pull request that changes `go/` |
 | The Rust gate, `ci/rust/run.sh` | 10 December, on this pull request's tree | on Rust 1.85, the crate's `rust-version`, with every crate from crates.io and every command `--locked`: the format check, the build, 41 tests, 12 doctests and clippy pass. No checkout beside this one is read |
 | The crate as it would be published | 10 December, on this pull request's tree | `cargo publish --dry-run --locked` on Rust 1.85, on the manifest as committed, which `crates-release.yml` publishes as it is: seven files, `LICENSE` and `Cargo.lock` among them, verified by a build against the releases on crates.io |
-| The apidef gate | 9 December, apidef f8a5443 against 519dead, with this repository's `main` at 0b80b81 | 3,397 of 3,398 tests, one skipped as on apidef's `main`; 140 of 140 definitions byte-identical, the webhook example among them as the same refusal on both sides |
+| The apidef gate | 10 December, apidef ad57958 against bf7b753, on this pull request's tree, with the published 0.1.1 installed in apidef's clone | 3,418 of 3,419 tests, one skipped as on apidef's `main`; 140 of 140 definitions byte-identical, the webhook example among them as the same refusal on both sides; apidef loads this checkout, and its clone is left as it was |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The documents run | 5 December, on the tree of tabnas/openapi#19 | every figure as `test/corpus/documents.json` records it: 925 descriptions of four sources, each resolved from its own file with nothing left unresolved, and each bundle agreeing with its documents |
@@ -410,9 +412,17 @@ takes the crate's dependencies from crates.io, and changes the source
 of no implementation but its `VERSION`. It touches the crate's
 manifest and lockfile, the Rust gate, `ci.yml` and `rust.yml`, and
 pages. The suite, the prose gate, the Go checks, the Rust gate and the
-crate's dry run ran for it. Neither sweep ran, nor the apidef gate,
-nor the preset comparison, nor the generators: nothing they read
-changed.
+crate's dry run ran for it, and the apidef gate, on apidef's branch
+once that took the published package. Neither sweep ran, nor the
+preset comparison, nor the generators: nothing they read changed.
+
+The apidef gate itself changed that day. It made its link in the
+clone's own `node_modules`, only where nothing was there, and refused
+an installed copy; once apidef's branch declared the package, `npm ci`
+installed one, and the gate could not run. Its worktrees now share a
+`node_modules` of the gate's own, and the clone's is only read.
+`ts/test/apidef-gate.test.ts` holds that, and the run in the table is
+the gate's first on a clone with the published package installed.
 
 ## Working with the maintainer
 

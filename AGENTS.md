@@ -1976,9 +1976,13 @@ node tools/apidef-preset.cjs ../apidef --ref 0f41ce1 --corpus .corpus/src --rows
   at the branch that holds apidef's side of T1 and T2,
   `claude/jolly-maxwell-jhjgus`, which
   [`docs/design/apidef-swap/`](docs/design/apidef-swap/README.md)
-  describes. It works in temporary worktrees of that clone and changes
-  no tracked file there; its one write is the link
-  `ts/node_modules/@tabnas/openapi`, made only when it is absent. It
+  describes. It works in temporary worktrees of that clone and writes
+  nothing else there, neither a tracked file nor anything in its
+  `node_modules`. The worktrees share a `node_modules` of the gate's
+  own, with a link to each package the clone has installed, and
+  `@tabnas/openapi` a link to this checkout's `ts/`. So it runs whether
+  the clone has the published package installed, as apidef's branch
+  declares it since 10 December 2026, or not. It
   ends with 0 for a pass, 1 for a failure, 2 when it could not run, and
   3 when apidef at that commit does not import this package, so that
   the run proved nothing about it. The candidate is the branch, and
