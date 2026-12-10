@@ -3,11 +3,12 @@
 Written on 4 December 2026 by the session at
 https://claude.ai/code/session_01U5hnDoZ2CRhGiY9rk6rRYF, so that a new
 session can continue the work, and brought up to date on 5 December
-for the repair of Decision 37, and twice on 9 December: for apidef's
+for the repair of Decision 37, twice on 9 December: for apidef's
 fifteenth merge, and for the repair's merge and what the first publish
-needs. It describes the tree on `main` at 062771c, where the repair
-merged as tabnas/openapi#19, with the pull request that carries this
-revision of the page on it. It was written for tabnas/openapi#17, and
+needs, and on 10 December for the first publish and the maintainer's
+rule that every port depends on published releases. It describes the
+tree on `main` at 0bd03b8, from which 0.1.1 was published, with the
+pull request that carries this revision of the page on it. It was written for tabnas/openapi#17, and
 brought up to date the same day for the restamp of the C library,
 tabnas/openapi#18, which merged. The session before it, at
 https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, wrote the page
@@ -39,17 +40,31 @@ guide does not say. A session that hands over rewrites this page.
   when it starts, and how long it has been at it while a target
   compiles. The dry run of admin's `tasks/adopt-clib.sh`, at admin's
   `main` (e75adb0), finds this repository current.
-- **Nothing is published, and nothing here holds the first publish
-  back.** npm has no `@tabnas/openapi` and crates.io no
-  `tabnas-openapi`, this repository has no tag, and its version sites
-  say 0.1.0. The pull request that carries this page brings the Go
-  requirements and the Rust lockfile to the latest releases, which
-  replaces a `serde` release that was yanked, and gives the crate its
-  licence text, a `readme`, `keywords`, `categories` and an `include`
-  list, as admin's `docs/crates-maintainer-steps.md` asks of a crate's
-  first release. Admin's `tasks/crates/tp-create.sh` lists this
-  repository among the crates that get both trusted-publisher entries.
-  Item 1 below has the steps of the first publish, in order.
+- **npm has 0.1.1, and nothing else is published.** The maintainer
+  published `@tabnas/openapi` 0.1.1 by hand on 10 December 2026, from
+  0bd03b8, which `ts/v0.1.1` names; npm also holds a `0.0.0-stage`
+  from the same hour. At that commit only the two TypeScript version
+  sites said 0.1.1, so `go/v0.1.1` would have released a Go module
+  whose `VERSION` says 0.1.0, which the Go proxy would keep for good.
+  So 0.1.1 is npm's alone, and the pull request that carries this page
+  moves every version site to 0.1.2, with which Go and the crate are
+  first released. crates.io has no `tabnas-openapi`, and the push of
+  `ts/v0.1.1` started a `release.yml` run that met no trusted
+  publisher and published nothing. Item 1 below has the steps, in
+  order.
+- **Every port depends on published releases**, by the maintainer's
+  instruction of 10 December 2026: "for all ports, ts,go,rs, each repo
+  MUST use public published versions of deps". It is the third core
+  principle of [`AGENTS.md`](../../AGENTS.md), and admin ADR-34 records
+  it. The pull request that carries this page brings the crate to it:
+  `rs/Cargo.toml` takes every tabnas crate from crates.io at its latest
+  release, where it took them by path from sibling checkouts;
+  `ci/rust/run.sh` runs `--locked` and reads no sibling; `rust.yml`
+  clones nothing; and `ci.yml` passes the shared workflow no `deps`, so
+  the TypeScript and Go jobs install from npm and the module proxy. The
+  crate's suite and its doctests pass against the releases, on the
+  MSRV. The rest of the fleet is brought to the rule in pull requests
+  of its own.
 - **apidef's branch is level with apidef 8.40.0**, at 519dead, since
   9 December 2026, and the apidef gate passes there. apidef's `main`
   had moved 23 commits since the second merge of 4 December, and
@@ -72,68 +87,70 @@ guide does not say. A session that hands over rewrites this page.
 
 ## What is open, in order
 
-### 1. The first publish
+### 1. The release of 0.1.2
 
-It is the maintainer's. The first publish of a new package is by hand,
-and its trusted publisher follows (admin ADR-5). The crate needs a
-first publish of its own (admin `docs/crates-maintainer-steps.md`).
-Nothing in this repository waits on anything else. The steps are in
-this order, each on the one before:
+It is the maintainer's: a release dispatch and a crate's first publish
+wait on the maintainer's word. The maintainer chose this course on
+10 December 2026: 0.1.2 everywhere, with 0.1.1 left npm's alone. The
+steps are in this order, each on the one before:
 
-1. **npm, by hand, from a clean checkout of `main`**, under the
-   maintainer's account: `npm install` in `ts/`, then `make publish-ts`
-   at the root, which builds, runs the suite, and runs
-   `npm publish --access public`. It is the course admin's notes set
-   out for the first publish of `@tabnas/lsp`. Nothing merges between
-   this step and step 3, which tags the head of `main`.
+1. **The pull request that carries this page merges.** It moves every
+   version site to 0.1.2, so the version tests pass on `main` again:
+   `ts/v0.1.1` moved the TypeScript sites alone. Nothing else merges
+   between this step and step 3, which tags the head of `main`.
 2. **npm's trusted publisher**, from admin, with npm 11.15.0 or later
    and a login with two-factor authentication:
-   `rollout/setup-npm-trusted-publishing.sh --apply openapi`.
-3. **`release.yml` dispatched on `main` with `go` false.** npm has
-   0.1.0, so the run publishes nothing, and it writes `ts/v0.1.0` at the
-   head of `main`, which is the commit npm records as the package's
-   `gitHead`.
+   `rollout/setup-npm-trusted-publishing.sh --apply openapi`. Without
+   it the publish step of `release.yml` has no publisher to exchange
+   its token with, as the run that the push of `ts/v0.1.1` started
+   found.
+3. **`release.yml` dispatched on `main` with `go` false.** It publishes
+   0.1.2 to npm over OIDC and writes `ts/v0.1.2` at the head of `main`,
+   which is the commit npm records as the package's `gitHead`.
 4. **The crate, by hand, from admin**, with Podman or Docker and a
    crates.io token:
-   `tasks/crates/publish-first.sh openapi tabnas-openapi ts/v0.1.0`
-   is a dry run, and the same with `--publish` publishes. It builds
-   the crate from that tag, with the manifest `crates-release.yml`
-   would write. Then the crate's trusted-publisher entries, which need
-   the crate to exist: `tasks/crates/tp-create.sh rest` makes its two,
-   for `release.yml` and `crates-release.yml`, and reports the other
+   `tasks/crates/publish-first.sh openapi tabnas-openapi ts/v0.1.2`
+   is a dry run, and the same with `--publish` publishes. It builds the
+   crate from that tag. Its manifest names only crates.io versions, so
+   the rewrite it takes from `crates-release.yml` finds nothing to
+   change, and the verification build runs `--locked` on the committed
+   lock. Then the crate's trusted-publisher entries, which need the
+   crate to exist: `tasks/crates/tp-create.sh rest` makes its two, for
+   `release.yml` and `crates-release.yml`, and reports the other
    crates' entries as already there.
-5. **`release.yml` dispatched on `main` with `go` true.** It writes
-   `go/v0.1.0` at the commit of `ts/v0.1.0`, whatever has merged since,
-   attaches the C library to a GitHub Release, and its `crates` job
-   finds 0.1.0 on crates.io and publishes nothing.
+5. **`release.yml` dispatched on `main` with `go` true.** npm has 0.1.2,
+   so the run publishes nothing there. It writes `go/v0.1.2` at the
+   commit of `ts/v0.1.2`, whatever has merged since, attaches the C
+   library to a GitHub Release, and its `crates` job finds 0.1.2 on
+   crates.io and publishes nothing.
 6. **The check** in the last step of "Releasing" in `AGENTS.md`: npm's
    `gitHead` and both tags name the one commit.
 
 From then on a release is the org's standard one, as "Releasing" in
 `AGENTS.md` has it. Admin's `publish.sh` lists this repository in its
 release order, and the comment above the list says why a release wave
-must not reach it before the first publish: it would take 0.1.0 for
-the top version and release 0.1.1. Until step 5 is done, a wave names
-its repositories.
+must not reach it before the first publish. Until step 5 is done, a
+wave names its repositories.
 
-apidef's merge, item 2, waits on step 1, and on the maintainer's
-instruction about apidef's manifest.
+apidef's merge, item 2, waits on none of these steps: npm's 0.1.1 is
+what its branch needs.
 
 ### 2. apidef's merge, after the publish
 
 voxgig/apidef#230 is apidef's side of the swap:
 [`apidef-swap/`](apidef-swap/README.md) describes it. apidef's CI
-installs published packages, so it merges after the first release, and
-its six build jobs fail by design until then, on `TS2307: Cannot find
-module '@tabnas/openapi'`. A comment on the pull request says so, so a
-new failure of that kind needs no second comment.
+installs published packages, and its six build jobs have failed by
+design, on `TS2307: Cannot find module '@tabnas/openapi'`, since apidef's
+`ts/package.json` does not declare the package. A comment on the pull
+request says so, so a new failure of that kind needs no second comment.
 
-Before it can merge, apidef's `ts/package.json` has to declare
-`@tabnas/openapi`, and what becomes of its `@tabnas/jsonic` and
-`@tabnas/yaml` entries has to be decided: the branch no longer imports
-either. Both are dependency changes, and wait for the maintainer's
-instruction. `docs/reference/pipeline.md` in apidef changes with the
-manifest.
+The maintainer instructed the manifest change on 10 December 2026, now
+that npm has 0.1.1: apidef's `ts/package.json` declares the peer
+`"@tabnas/openapi": ">=0.1.1"`, and drops its `@tabnas/jsonic` and
+`@tabnas/yaml` peers, which the branch no longer imports. The lock and
+`docs/reference/pipeline.md` in apidef change with it. Until the branch
+carries that change, its build jobs fail as before; once it does, they
+install the published package like any other.
 
 The branch names `reading: 'base'` where the parse stage calls the
 reader, so the change of default the plan has for when porting starts
@@ -353,10 +370,10 @@ node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD 
 
 | Gate | Last run | Result |
 |---|---|---|
-| The suite, `npm test` in `ts/` | 9 December, on this pull request's tree | 1,868 tests and the 11 of the prose gate, all passing, on a fresh install from the registry, which has `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.34 |
-| The Go module, in `go/` | 9 December, on this pull request's tree | `go vet`, `go test ./...` and `gofmt -l` pass with `parser/go` v0.12.22 and `json/go` v0.5.21, the C library's contract tests among them. The race detector, the library's build for the host and admin's probe of its C ABI last ran on 4 December, on the tree of tabnas/openapi#18; `clib.yml` runs the first two on a pull request that changes `go/` |
-| The Rust gate, `ci/rust/run.sh` | 9 December, on this pull request's tree | on Rust 1.85, the crate's `rust-version`: the format check, the build, 41 tests, 12 doctests and clippy pass, and the lockfile still describes the resolution it records |
-| The crate as it would be published | 9 December, on this pull request's tree | `cargo publish --dry-run` on Rust 1.85, on the manifest `crates-release.yml` writes: six files, `LICENSE` among them, built against the siblings' releases on crates.io. The crate's 41 tests and 12 doctests pass against those releases too |
+| The suite, `npm test` in `ts/` | 10 December, on this pull request's tree | 1,868 tests and the 11 of the prose gate, all passing, on an install from the registry, which has `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.34. Vale 3.22.0, built from source, finds no error in the gated pages, and every count `.vale.ini` records is what it reports |
+| The Go module, in `go/` | 10 December, on this pull request's tree | `go vet`, `go test ./...` and `gofmt -l` pass with the requirements from the module proxy, `parser/go` v0.12.22, `json/go` v0.5.21, `jsonic/go` v0.7.12, `yaml/go` v0.5.34 and `support/go` v0.3.9, the C library's contract tests among them. The race detector, the library's build for the host and admin's probe of its C ABI last ran on 4 December, on the tree of tabnas/openapi#18; `clib.yml` runs the first two on a pull request that changes `go/` |
+| The Rust gate, `ci/rust/run.sh` | 10 December, on this pull request's tree | on Rust 1.85, the crate's `rust-version`, with every crate from crates.io and every command `--locked`: the format check, the build, 41 tests, 12 doctests and clippy pass. No checkout beside this one is read |
+| The crate as it would be published | 10 December, on this pull request's tree | `cargo publish --dry-run --locked` on Rust 1.85, on the manifest as committed, which `crates-release.yml` publishes as it is: seven files, `LICENSE` and `Cargo.lock` among them, verified by a build against the releases on crates.io |
 | The apidef gate | 9 December, apidef f8a5443 against 519dead, with this repository's `main` at 0b80b81 | 3,397 of 3,398 tests, one skipped as on apidef's `main`; 140 of 140 definitions byte-identical, the webhook example among them as the same refusal on both sides |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
@@ -384,6 +401,15 @@ nothing of theirs changed.
 The refresh of 9 December changes the source of no implementation:
 the Go requirements, the Rust lockfile, the crate's manifest and
 licence, and pages. The suite, the Go checks, the Rust gate and the
+crate's dry run ran for it. Neither sweep ran, nor the apidef gate,
+nor the preset comparison, nor the generators: nothing they read
+changed.
+
+The change of 10 December moves every version site to 0.1.2 and
+takes the crate's dependencies from crates.io, and changes the source
+of no implementation but its `VERSION`. It touches the crate's
+manifest and lockfile, the Rust gate, `ci.yml` and `rust.yml`, and
+pages. The suite, the prose gate, the Go checks, the Rust gate and the
 crate's dry run ran for it. Neither sweep ran, nor the apidef gate,
 nor the preset comparison, nor the generators: nothing they read
 changed.
@@ -425,8 +451,9 @@ Facts about one machine, not about the repository. Check yours.
 - `gh api` served GitHub's REST API. GitHub's GraphQL API was refused,
   so `gh pr` and its kind did not work.
 - admin, apidef, yaml, parser, jsonic, json, support and debug were
-  cloned beside this repository, as the gates, the Rust builds and
-  admin's scripts expect.
+  cloned beside this repository. The apidef gate reads apidef's clone,
+  and admin's scripts read admin's. Since 10 December the Rust build
+  reads none of them: it takes every crate from crates.io.
 - The corpus was not fetched whole. The apidef gate needs only two of
   its sources, the OpenAPI Initiative's examples and GitHub's
   description, which were fetched by themselves.

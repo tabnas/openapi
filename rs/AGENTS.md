@@ -19,11 +19,11 @@ and this file only covers what is specific to this crate.
 Crate `tabnas-openapi`, library `tabnas_openapi`. The engine (`tabnas`,
 package `tabnas-parser`), the grammars (`tabnas-json`, `tabnas-jsonic`,
 `tabnas-yaml`), the fixture runner (`tabnas-support`, dev only) and the
-introspection plugin (`tabnas-debug`, dev only) are **path dependencies
-on sibling checkouts** (`../../parser/rs`, `../../json/rs`,
-`../../jsonic/rs`, `../../yaml/rs`, `../../support/rs`,
-`../../debug/rs`). They are on crates.io, but the committed manifest
-names them by path alone.
+introspection plugin (`tabnas-debug`, dev only) come from **crates.io**,
+at the versions `Cargo.toml` names and `Cargo.lock` records. No checkout
+beside this repository is read: the crate is built and tested against
+what a consumer gets, as the core principles of
+[`../AGENTS.md`](../AGENTS.md) require.
 
 ```bash
 cargo build --all-targets
@@ -33,8 +33,8 @@ cargo fmt
 ```
 
 `make test-rs` from the repository root is the fast loop; `ci/rust/run.sh`
-is the gate CI runs, and the only one that checks formatting, the
-lockfile and the MSRV.
+is the gate CI runs, and the only one that checks formatting, runs every
+command `--locked` and uses the MSRV.
 
 ## Notes
 
@@ -77,7 +77,8 @@ lockfile and the MSRV.
   `serde_json`'s own float reading is exact only with `float_roundtrip`,
   which this crate's dev-dependencies switch on and a build of the
   library alone does not, so the tests could not see the difference.
-- **The lockfile is committed.** `ci/rust/run.sh` compares the whole
-  resolution before and after cargo runs, exempting only the sibling
-  crates' recorded versions, so a new third-party crate shows up as a
-  red gate until `rs/Cargo.lock` is committed with it.
+- **The lockfile is committed, and the gate runs `--locked`.** Cargo
+  refuses to change `rs/Cargo.lock` in `ci/rust/run.sh`, so a dependency
+  added, removed or moved, or a version bump, shows up as a red gate
+  until the lock is committed with it. Moving a dependency to a newer
+  release is a commit of `Cargo.toml` and `Cargo.lock` together.
