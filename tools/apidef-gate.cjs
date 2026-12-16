@@ -2,47 +2,55 @@
 /* Copyright (c) 2026 Richard Rodger and other contributors, MIT License */
 'use strict'
 
-// tools/apidef-gate.cjs: the apidef gate. It proves, from this checkout,
-// that apidef still behaves with this package in place of its own
-// resolver: it runs apidef's TypeScript test suite against this checkout's
-// build, and compares apidef's guide and model on a set of definitions
-// with those of apidef as it was before.
+// tools/apidef-gate.cjs: the apidef gate. It shows, from this checkout,
+// what a change here does to apidef: it runs apidef's TypeScript test
+// suite against this checkout's build, and compares apidef's guide and
+// model on a set of definitions, made with this checkout's build, with
+// those apidef makes with the published release of this package that its
+// checkout has installed.
 //
 // Run from the repository root, under the Node version `engines` in
 // ts/package.json names:
 //
 //   node tools/apidef-gate.cjs ../apidef
-//   node tools/apidef-gate.cjs ../apidef --patch docs/design/prototype/e9-apidef-swap/variant1.diff
+//   node tools/apidef-gate.cjs ../apidef --patch <a diff to apidef>
 //
 // The apidef checkout must have its dependencies installed (`npm ci` in
-// its ts/). The gate writes nothing in that checkout but its worktrees:
+// its ts/), the release of `@tabnas/openapi` among them as a copy, not a
+// link. The gate writes nothing in that checkout but its worktrees:
 // neither a tracked file nor anything in its `node_modules`. It works in
-// temporary git worktrees of it, and removes them at the end. They share
-// a `node_modules` of the gate's own, in the work folder: a link to each
-// package the checkout has installed, but for `@tabnas/openapi`, which
-// is a link to this checkout's ts/. So the checkout may have the
-// published package installed, as apidef declares it, or none at all.
+// temporary git worktrees of it, and removes them at the end. Each has a
+// `node_modules` of the gate's own, in the work folder: a link to each
+// package the checkout has installed, but for `@tabnas/openapi`, which is
+// a link to this checkout's ts/ in the candidate's, and to the installed
+// copy in the base's.
+//
+// A base whose ts/package.json does not name `@tabnas/openapi` predates
+// apidef's import of it. Its `node_modules` has no `@tabnas/openapi`,
+// none need be installed, and the comparison is with apidef's own
+// resolver, not with a release.
 //
 // Steps:
 //
 // 1. Its ground: the Node version, the apidef checkout, its commit,
-//    branch and tree, its dependencies, and what it has installed for
-//    `@tabnas/openapi`, which the worktrees do not use.
+//    branch and tree, its dependencies, the two commits, and which copy
+//    of `@tabnas/openapi` each side is to load.
 // 2. `npm run build` in this checkout's ts/, unless --no-build.
 // 3. The candidate: a worktree of apidef at its current commit (or
 //    --ref), with --patch applied if given. The base: a second worktree,
-//    at the same commit unpatched when --patch is given, and otherwise at
-//    apidef's `main` (or --base). Each is built with apidef's own
-//    TypeScript.
-// 4. Which copies are tested: the real path apidef resolves
-//    `@tabnas/openapi` to, which must be this checkout's ts/, and every
-//    `@tabnas` package each side loads, with its version.
+//    at the candidate's commit unpatched, or at --base. Each is built with
+//    apidef's own TypeScript.
+// 4. Which copies are tested: the real path each side resolves
+//    `@tabnas/openapi` to, which must be this checkout's ts/ for the
+//    candidate, and the installed copy for the base, or nothing where the
+//    base predates the import; and every `@tabnas` package each side
+//    loads, with its version.
 // 5. apidef's suite in the candidate: the `node --test` run its
 //    `npm test` ends with. The comment gate, the dependency gate and the
 //    dependency gate's own suite, which its `npm test` runs first, are
 //    left out: they judge apidef's source and committed manifests, not
-//    what apidef does with this package, and the swap's patch is not
-//    committed, so the dependency gate could not see it anyway.
+//    what apidef does with this package, and a diff given with --patch
+//    is not committed, so the dependency gate could not see it anyway.
 // 6. apidef's guide and model, candidate against base, for every OpenAPI
 //    description in apidef's ts/test/def/, this repository's
 //    test/petstore/ pair and each --extra file: byte for byte, and again
@@ -53,7 +61,7 @@
 //   --patch <diff>        apply this diff to the candidate; given again, a
 //                         further diff, applied after the one before
 //   --ref <commit>        the candidate's commit (default: the checkout's HEAD)
-//   --base <commit>       the base's commit, without --patch (default: main)
+//   --base <commit>       the base's commit, without --patch (default: the candidate's)
 //   --extra <file>...     further descriptions to compare (until the next option)
 //   --allow-failures <n>  the number of failing tests accepted (default 0)
 //   --jobs <n>            definitions run at a time (default: CPUs less one, at most 4)
@@ -64,18 +72,27 @@
 //   --report <file>       also write the summary as one JSON object
 //
 // Exit status: 0 when no test fails beyond --allow-failures, every
-// definition compared is byte-identical in apidef's output, and apidef
-// loads this checkout's package; 1 when any of those fails; 2 when the
-// gate cannot run (a usage error, or ground it does not stand on); 3 when
-// everything else holds but apidef at that commit does not import
-// `@tabnas/openapi` at all, so the run proves nothing about this package.
+// definition compared is byte-identical in apidef's output, the candidate
+// loads this checkout's package, and the base the installed release, or
+// none before apidef's import; 1 when any of those fails; 2 when the gate
+// cannot run (a usage error, or ground it does not stand on, such as a
+// base that names `@tabnas/openapi` where the checkout has no release of
+// it installed); 3 when everything else holds but apidef at the
+// candidate's commit does not import `@tabnas/openapi` at all, so the run
+// proves nothing about this package.
 //
 // What it cannot see: it tests apidef's TypeScript suite and output, and
-// nothing else apidef has. It tests whatever this checkout's ts/dist holds
-// when it runs, reached through a link, not the package as it would be
-// installed from the registry, and its dependencies as this checkout
-// installed them. The comparison covers the definitions it is given, and
-// two runs that fail in the same way compare as identical.
+// nothing else apidef has, and runs the suite in the candidate only. The
+// candidate runs whatever this checkout's ts/dist holds when it runs,
+// reached through a link, with its dependencies as this checkout installed
+// them, not the package as the registry would install it. The base runs
+// the installed copy as it is on disk, with apidef's dependencies: the
+// gate holds it to npm's record of where it came from and at which
+// version, and does not check its files against the registry. So a
+// difference may come of a dependency
+// the two sides load at another version, which step 4 lists, as well as
+// of this checkout's source. The comparison covers the definitions it is
+// given, and two runs that fail in the same way compare as identical.
 
 const Fs = require('node:fs')
 const Os = require('node:os')
@@ -157,7 +174,7 @@ function readArgs(argv) {
     else usage(`unexpected argument ${a}`)
   }
   if (null == opts.apidef) usage('name the apidef checkout')
-  if (0 < opts.patch.length && opts.base) usage('--base is for runs without --patch; with --patch the base is the patched commit')
+  if (0 < opts.patch.length && opts.base) usage('--base is for runs without --patch; with --patch the base is the candidate\'s commit, unpatched')
   return opts
 }
 
@@ -244,7 +261,8 @@ function ground(opts, report) {
     return false
   }
 
-  const engines = JSON.parse(Fs.readFileSync(Path.join(TS, 'package.json'), 'utf8')).engines?.node
+  const ownPkg = JSON.parse(Fs.readFileSync(Path.join(TS, 'package.json'), 'utf8'))
+  const engines = ownPkg.engines?.node
   const ok = engines ? satisfies(process.version, engines) : true
   report.node = { version: process.version, engines: engines ?? null }
   if (null === ok) return fail(`ts/package.json names engines.node ${JSON.stringify(engines)}, which this gate cannot read`)
@@ -252,12 +270,13 @@ function ground(opts, report) {
   log(`   node ${process.version}, engines.node ${engines ?? '(none)'}: ok`)
 
   const own = {
+    version: ownPkg.version,
     commit: tryGit(ROOT, 'rev-parse', 'HEAD'),
     branch: tryGit(ROOT, 'rev-parse', '--abbrev-ref', 'HEAD'),
     changed: (tryGit(ROOT, 'status', '--short') ?? '').split('\n').filter(Boolean).length,
   }
   report.openapi = { dir: ROOT, ...own }
-  log(`   this checkout: ${ROOT}, ${own.branch} at ${own.commit?.slice(0, 7)}, ` +
+  log(`   this checkout: ${ROOT}, ${SELF} ${own.version}, ${own.branch} at ${own.commit?.slice(0, 7)}, ` +
     (0 === own.changed ? 'tree clean' : `${own.changed} paths changed or untracked`))
 
   const dir = opts.apidef
@@ -287,7 +306,7 @@ function ground(opts, report) {
       : `${apidef.changed} paths changed or untracked (not tested: the gate works from commits)`))
 
   // Dependencies: every package apidef's manifest names, bar optional peers
-  // and this package, which the worktrees take from this checkout.
+  // and this package, which is judged below, for each side.
   const modules = Path.join(tsdir, 'node_modules')
   const optional = new Set(Object.keys(pkg.peerDependenciesMeta ?? {}).filter((n) => pkg.peerDependenciesMeta[n]?.optional))
   const wanted = [
@@ -302,15 +321,77 @@ function ground(opts, report) {
   }
   log(`   apidef's dependencies: ${new Set(wanted).size} of ${new Set(wanted).size} installed in ts/node_modules`)
 
-  report.installed = installedSelf(modules)
-  log(`   ${SELF} in apidef's node_modules: ${shownInstalled(report.installed)}; left as it is, ` +
-    'since the worktrees take this checkout in its place')
+  const candidate = resolveCommit(dir, opts.ref ?? 'HEAD')
+  if (null == candidate) return fail(`apidef has no commit ${opts.ref ?? 'HEAD'}`)
+  for (const patch of opts.patch) if (!Fs.existsSync(patch)) return fail(`no patch at ${patch}`)
+  const base = null == opts.base ? candidate : resolveCommit(dir, opts.base)
+  if (null == base) return fail(`apidef has no commit ${opts.base}`)
+  const manifest = manifestAt(dir, base)
+  if (null == manifest) return fail(`apidef at ${base.slice(0, 7)} has no ts/package.json that reads`)
+  const range = declaredSelf(manifest)
+  const installed = installedSelf(modules)
+  report.installed = installed
+  report.mode = {
+    patch: 0 < opts.patch.length ? opts.patch.map(shown).join(', then ') : null,
+    candidate: {
+      ref: opts.ref ?? 'HEAD',
+      commit: candidate,
+      openapi: { from: 'this checkout', dir: Fs.realpathSync(TS), version: own.version },
+    },
+    base: {
+      ref: opts.base ?? (0 < opts.patch.length ? '(the candidate\'s commit, unpatched)' : '(the candidate\'s commit)'),
+      commit: base,
+      declares: range,
+      openapi: null,
+    },
+  }
+  log(`   candidate: apidef at ${candidate.slice(0, 7)}${0 < opts.patch.length ? ', patched' : ''}, ` +
+    `with ${SELF} ${own.version} from this checkout's ts/`)
+  log(`   ${SELF} in apidef's node_modules: ${shownInstalled(installed)}`)
+  if (null == range) {
+    log(`   base: apidef at ${base.slice(0, 7)}, whose ts/package.json does not name ${SELF}: it predates ` +
+      'apidef\'s import of it, so it runs apidef\'s own resolver, and needs no release')
+  } else {
+    const unfit = notRelease(installed, range)
+    if (unfit) {
+      return fail(`${unfit}. The base, apidef at ${base.slice(0, 7)}, names ${SELF} ${range} and runs the release ` +
+        `apidef has installed: install it with (cd ${tsdir} && npm ci) at a commit that declares it`)
+    }
+    report.mode.base.openapi = {
+      from: 'installed', dir: Fs.realpathSync(installed.path), version: installed.version, resolved: installed.resolved,
+    }
+    log(`   base: apidef at ${base.slice(0, 7)}, which names ${SELF} ${range}, with the ${installed.version} it installed`)
+    if (null === satisfies(installed.version, range)) {
+      log(`   note: this gate cannot read the range ${range}, so ${installed.version} is not checked against it`)
+    }
+  }
+  if (base !== candidate || 0 < opts.patch.length) {
+    log('   note: the two sides run different apidef code, so a difference may be apidef\'s as well as this checkout\'s')
+  }
   return true
 }
 
-// What apidef's own node_modules holds for this package: nothing, an
-// installed copy, or a link, which an earlier version of this gate made.
-// It is only read.
+function manifestAt(dir, commit) {
+  const text = tryGit(dir, 'show', `${commit}:ts/package.json`)
+  try {
+    return null == text ? null : JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+// The range a manifest names this package with, or null where it does not.
+function declaredSelf(pkg) {
+  for (const table of ['peerDependencies', 'dependencies', 'optionalDependencies', 'devDependencies']) {
+    const range = pkg?.[table]?.[SELF]
+    if ('string' === typeof range) return range
+  }
+  return null
+}
+
+// What apidef's own node_modules holds for this package: nothing, a link,
+// or an installed copy, with npm's record of where it came from and at
+// which version (`node_modules/.package-lock.json`). It is only read.
 function installedSelf(modules) {
   const at = Path.join(modules, ...SELF.split('/'))
   let st
@@ -320,25 +401,58 @@ function installedSelf(modules) {
     return { path: at, kind: 'none' }
   }
   if (st.isSymbolicLink()) return { path: at, kind: 'link', target: Fs.readlinkSync(at) }
-  let version = null
-  try {
-    version = JSON.parse(Fs.readFileSync(Path.join(at, 'package.json'), 'utf8')).version ?? null
-  } catch {
-    // A folder with no package.json that reads: reported with no version.
+  const read = (file) => {
+    try {
+      return JSON.parse(Fs.readFileSync(file, 'utf8'))
+    } catch {
+      return null
+    }
   }
-  return { path: at, kind: 'copy', version }
+  const pkg = read(Path.join(at, 'package.json'))
+  const entry = read(Path.join(modules, '.package-lock.json'))?.packages?.['node_modules/' + SELF]
+  return {
+    path: at,
+    kind: 'copy',
+    version: SELF === pkg?.name ? pkg.version ?? null : null,
+    resolved: entry?.resolved ?? null,
+    recorded: entry?.version ?? null,
+  }
 }
 
 function shownInstalled(it) {
   return 'none' === it.kind ? 'none'
     : 'link' === it.kind ? `a link to ${it.target}`
-      : null == it.version ? 'a folder with no package.json' : `${it.version}, installed`
+      : null == it.version ? `a folder with no package.json for ${SELF}`
+        : `${it.version}, installed ` + (it.resolved ? `from ${it.resolved}` : 'with no record of where from') +
+          (it.resolved && it.recorded !== it.version ? `, where npm's record says ${it.recorded ?? 'no version'}` : '')
 }
 
-// The node_modules the two worktrees share: a link to each entry of
-// apidef's own, but for this package, which is a link to this checkout's
-// ts/. apidef's node_modules is only read.
-function makeModules(source, dest, ts) {
+// Why what apidef has installed is no release for the base to run, or null.
+// A link may lead to a checkout, this one among them, and so may a copy
+// that npm's record does not show it fetched from a registry at its version.
+function notRelease(it, range) {
+  if ('none' === it.kind) return `apidef has no ${SELF} installed: nothing is at ${it.path}`
+  if ('link' === it.kind) return `apidef's ${SELF} is a link to ${it.target}, not an installed release`
+  if (null == it.version) return `apidef's ${SELF} at ${it.path} has no package.json for it, so it is no installed release`
+  if (null == it.resolved) {
+    return `npm's record, node_modules/.package-lock.json, does not say where apidef's ${SELF} ${it.version} ` +
+      'came from, so nothing shows that it is a release'
+  }
+  if (!/^https?:\/\//.test(it.resolved)) {
+    return `apidef's ${SELF} ${it.version} was installed from ${it.resolved}, not from a registry`
+  }
+  if (it.recorded !== it.version) {
+    return `apidef's ${SELF} is ${it.version}, where npm's record says it installed ${it.recorded ?? 'no version'}, ` +
+      'so the copy is not the one npm installed'
+  }
+  if (false === satisfies(it.version, range)) return `apidef has ${SELF} ${it.version} installed, outside the range ${range}`
+  return null
+}
+
+// The node_modules of one worktree: a link to each entry of apidef's own,
+// but for this package, which is a link to `self`, or absent where `self`
+// is null. apidef's node_modules is only read.
+function makeModules(source, dest, self) {
   const [scope, name] = SELF.split('/')
   const link = (from, to) => {
     let type = 'file'
@@ -359,7 +473,7 @@ function makeModules(source, dest, ts) {
       if (name !== entry) link(Path.join(within, entry), Path.join(dest, scope, entry))
     }
   }
-  link(ts, Path.join(dest, scope, name))
+  if (null != self) link(self, Path.join(dest, scope, name))
 }
 
 // Takes away each link makeModules made, by itself, so that nothing that
@@ -441,7 +555,7 @@ async function addWorktree(opts, name, commit) {
   const r = await run('git', ['-C', opts.apidef, 'worktree', 'add', '--detach', dir, commit])
   if (0 !== r.code) throw new Error(`git worktree add for the ${name} failed: ${r.err.trim()}`)
   worktrees.push(dir)
-  Fs.symlinkSync(Path.join(workDir, 'modules'), Path.join(dir, 'ts', 'node_modules'), 'dir')
+  Fs.symlinkSync(Path.join(workDir, 'modules', name), Path.join(dir, 'ts', 'node_modules'), 'dir')
   return dir
 }
 
@@ -457,25 +571,7 @@ async function buildApidef(name, dir) {
 
 async function prepare(opts, report) {
   log('3. worktrees')
-  const candidate = resolveCommit(opts.apidef, opts.ref ?? 'HEAD')
-  if (null == candidate) throw new GroundError(`apidef has no commit ${opts.ref}`)
-  let baseRef
-  let base
-  if (0 < opts.patch.length) {
-    for (const patch of opts.patch) if (!Fs.existsSync(patch)) throw new GroundError(`no patch at ${patch}`)
-    baseRef = '(the candidate\'s commit)'
-    base = candidate
-  } else {
-    baseRef = opts.base ?? 'main'
-    base = resolveCommit(opts.apidef, baseRef)
-    if (null == base && null == opts.base) base = resolveCommit(opts.apidef, baseRef = 'origin/main')
-    if (null == base) throw new GroundError(`apidef has no commit ${baseRef}`)
-  }
-  report.mode = {
-    patch: 0 < opts.patch.length ? opts.patch.map(shown).join(', then ') : null,
-    candidate: { ref: opts.ref ?? 'HEAD', commit: candidate },
-    base: { ref: baseRef, commit: base },
-  }
+  const { candidate, base } = report.mode
 
   if (opts.work) {
     if (Fs.existsSync(opts.work) && 0 < Fs.readdirSync(opts.work).length) {
@@ -489,17 +585,19 @@ async function prepare(opts, report) {
     workMade = true
   }
   log(`   work folder: ${workDir}`)
-  const modules = Path.join(workDir, 'modules')
-  makeModules(Path.join(opts.apidef, 'ts', 'node_modules'), modules, TS)
-  log(`   node_modules for the worktrees: ${modules}, a link to each package apidef has installed, ` +
-    `and ${SELF} a link to ${TS}`)
+  for (const [name, side] of [['candidate', candidate], ['base', base]]) {
+    const dest = Path.join(workDir, 'modules', name)
+    makeModules(Path.join(opts.apidef, 'ts', 'node_modules'), dest, side.openapi?.dir ?? null)
+    log(`   node_modules for the ${name}: ${dest}, a link to each package apidef has installed, and ${SELF} ` +
+      (side.openapi ? `a link to ${side.openapi.dir}` : 'none'))
+  }
 
-  const cand = await addWorktree(opts, 'candidate', candidate)
-  log(`   candidate: ${cand}, apidef at ${candidate.slice(0, 7)}`)
+  const cand = await addWorktree(opts, 'candidate', candidate.commit)
+  log(`   candidate: ${cand}, apidef at ${candidate.commit.slice(0, 7)}`)
   for (const patch of opts.patch) {
     const check = await run('git', ['-C', cand, 'apply', '--check', patch])
     if (0 !== check.code) {
-      throw new GroundError(`${shown(patch)} does not apply at ${candidate.slice(0, 7)}` +
+      throw new GroundError(`${shown(patch)} does not apply at ${candidate.commit.slice(0, 7)}` +
         `${patch === opts.patch[0] ? '' : ', after the patches before it'}: ${check.err.trim()}`)
     }
     const applied = await run('git', ['-C', cand, 'apply', patch])
@@ -507,11 +605,8 @@ async function prepare(opts, report) {
     const files = gitSync(cand, 'diff', '--stat').split('\n')
     log(`   patched with ${shown(patch)}; in all: ${files[files.length - 1].trim()}`)
   }
-  const baseDir = await addWorktree(opts, 'base', base)
-  log(`   base: ${baseDir}, apidef at ${base.slice(0, 7)} ${baseRef}, unpatched`)
-  if (base === candidate && 0 === opts.patch.length) {
-    log('   note: the base is the candidate\'s own commit, so the comparison shows only that apidef\'s output is repeatable')
-  }
+  const baseDir = await addWorktree(opts, 'base', base.commit)
+  log(`   base: ${baseDir}, apidef at ${base.commit.slice(0, 7)} ${base.ref}, unpatched`)
 
   const t0 = Date.now()
   status = () => `building apidef in the two worktrees, ${secs(Date.now() - t0)}, percentage unknown`
@@ -526,7 +621,7 @@ class GroundError extends Error {}
 // ---- step 4: which copies ----
 
 async function probe(dir, def) {
-  const r = await run(process.execPath, [Path.join(HELPERS, 'probe.cjs'), Path.join(dir, 'ts'), TS, def],
+  const r = await run(process.execPath, [Path.join(HELPERS, 'probe.cjs'), Path.join(dir, 'ts'), def],
     { cwd: Path.join(dir, 'ts'), env: childEnv(), timeoutMs: 120000 })
   try {
     return JSON.parse(r.out.trim().split('\n').pop())
@@ -535,17 +630,33 @@ async function probe(dir, def) {
   }
 }
 
+const selfCopies = (probed) => (probed.loaded ?? []).filter((p) => SELF === p.name)
+
+// Why one side's probe shows other than the copy it ought to run, which is
+// `expected`, a real path, or null for none.
+function wrongCopy(side, probed, expected) {
+  if (probed.probeError) return [`the probe of the ${side} failed: ${probed.probeError}`]
+  const out = []
+  if (probed.resolved !== expected) {
+    out.push(`the ${side} resolves ${SELF} to ${probed.resolved ?? 'nothing'}, ` +
+      (null == expected ? 'where it ought to find none' : `not to ${expected}`))
+  }
+  for (const c of selfCopies(probed)) {
+    if (c.dir !== expected) {
+      out.push(`the ${side} loaded ${SELF} ${c.version} from ${c.dir}, ` +
+        (null == expected ? 'where it ought to load none' : `not from ${expected}`))
+    }
+  }
+  return out
+}
+
 async function copies(opts, wt, report) {
   log('4. which copies are tested')
   const def = Path.join(ROOT, 'test', 'petstore', 'petstore.json')
   status = () => 'probing which copies apidef loads, percentage unknown'
-  const [cand, base] = await Promise.all([probe(wt.cand, def), probe(wt.base, def)])
-  report.copies = { candidate: cand, base }
-  if (cand.probeError) {
-    report.reasons.push('the probe of the candidate failed: ' + cand.probeError)
-    log('   FAIL: the probe of the candidate failed: ' + cand.probeError)
-    return false
-  }
+  const [candidate, base] = await Promise.all([probe(wt.cand, def), probe(wt.base, def)])
+  const probes = { candidate, base }
+  report.copies = probes
   const own = Fs.realpathSync(TS)
   const realModules = Fs.realpathSync(Path.join(opts.apidef, 'ts', 'node_modules'))
   const where = (d) =>
@@ -553,27 +664,34 @@ async function copies(opts, wt, report) {
       : d.startsWith(own + Path.sep) ? 'this checkout: ' + Path.relative(own, d)
         : d.startsWith(realModules + Path.sep) ? 'apidef: ' + Path.relative(Path.dirname(realModules), d)
           : d
-  log(`   @tabnas/openapi resolves from the candidate to ${cand.resolved ?? '(nothing: ' + cand.resolveError + ')'}`)
   let ok = true
-  if (cand.resolved !== own) {
-    ok = false
-    const msg = `apidef resolves @tabnas/openapi to ${cand.resolved ?? 'nothing'}, not to this checkout's ${own}`
-    report.reasons.push(msg)
-    log('   FAIL: ' + msg)
+  for (const side of ['candidate', 'base']) {
+    const p = probes[side]
+    const expected = report.mode[side].openapi?.dir ?? null
+    if (!p.probeError) {
+      p.importsOpenapi = selfCopies(p).some((c) => c.dir === expected)
+      log(`   ${side}: ${SELF} resolves to ${null == p.resolved ? '(nothing: ' + p.resolveError + ')' : where(p.resolved)}; ` +
+        'apidef\'s parse of test/petstore/petstore.json ' +
+        (p.parseError ? 'threw ' + p.parseError : `gave ${p.parsed.paths} paths`))
+      log(`   @tabnas packages the ${side} loaded:`)
+      for (const c of p.loaded) log(`     ${c.name} ${c.version}  (${where(c.dir)})`)
+    }
+    for (const msg of wrongCopy(side, p, expected)) {
+      ok = false
+      report.reasons.push(msg)
+      log('   FAIL: ' + msg)
+    }
   }
-  log(`   apidef's parse of test/petstore/petstore.json: ` +
-    (cand.parseError ? 'threw ' + cand.parseError : `${cand.parsed.paths} paths`))
-  log('   @tabnas packages the candidate loaded:')
-  for (const p of cand.loaded) log(`     ${p.name} ${p.version}  (${where(p.dir)})`)
-  if (!cand.importsOpenapi) {
-    log('   NOTE: apidef at this commit does not import @tabnas/openapi: no file of this checkout was loaded.')
+  if (!candidate.probeError && !candidate.importsOpenapi) {
+    log(`   NOTE: apidef at the candidate's commit does not import ${SELF}: no file of this checkout was loaded.`)
     log('         The suite and the comparison below prove nothing about this package.')
-  } else {
-    log('   apidef imports @tabnas/openapi from this checkout')
   }
-  if (!base.probeError) {
-    log(`   the base ${base.importsOpenapi ? 'also imports' : 'does not import'} @tabnas/openapi`)
+  const b = report.mode.base.openapi
+  if (b && !base.probeError && !base.importsOpenapi) {
+    log(`   note: apidef at the base's commit names ${SELF} and loaded no copy of it`)
   }
+  log(`   ${SELF} ${report.mode.candidate.openapi.version} in the candidate, from this checkout; ` +
+    (b ? `${b.version} in the base, the release apidef installed` : 'none in the base, which predates apidef\'s import of it'))
   return ok
 }
 
@@ -919,7 +1037,7 @@ function cleanup(opts) {
   }
   tryGit(opts.apidef, 'worktree', 'prune')
   if (workDir) {
-    removeModules(Path.join(workDir, 'modules'))
+    for (const name of ['candidate', 'base']) removeModules(Path.join(workDir, 'modules', name))
     for (const sub of ['models', 'logs', 'scratch', 'candidate', 'base', 'modules']) {
       Fs.rmSync(Path.join(workDir, sub), { recursive: true, force: true })
     }
@@ -981,9 +1099,16 @@ async function main() {
   log('')
   log('apidef gate summary')
   if (report.mode) {
-    log(`  apidef ${report.mode.candidate.commit.slice(0, 7)}` +
+    const { candidate, base } = report.mode
+    log(`  apidef ${candidate.commit.slice(0, 7)}` +
       (report.mode.patch ? ` with ${report.mode.patch}` : '') +
-      `, against ${report.mode.base.commit.slice(0, 7)} ${report.mode.base.ref}`)
+      `, against ${base.commit.slice(0, 7)} ${base.ref}`)
+    if (base.openapi || null == base.declares) {
+      log(`  ${SELF}: candidate ${candidate.openapi.version}, this checkout's ts/; base ` +
+        (base.openapi
+          ? `${base.openapi.version}, installed in apidef` + (base.openapi.resolved ? ` from ${base.openapi.resolved}` : '')
+          : 'none: apidef at its commit predates the import, and runs its own resolver'))
+    }
   }
   if (s?.ran) {
     log(`  suite: ${s.tests} tests, ${s.passed} pass, ${s.failed} fail, ${s.skipped} skipped` +
@@ -996,9 +1121,8 @@ async function main() {
     log(`  output: ${c.byteIdentical} of ${c.definitions} definitions byte-identical` +
       (c.definitions === c.byteIdentical ? '' : `; ${c.differ} differ, ${c.differOnlyInInputCopies} differ only in the guide's input copies, ${c.notCompared} not compared`))
   }
-  if (report.copies?.candidate) {
-    log(`  @tabnas/openapi: ${report.copies.candidate.resolved ?? 'not resolved'}, ` +
-      (imports ? 'imported by apidef' : 'NOT imported by apidef at this commit: this run proves nothing about this package'))
+  if (report.copies?.candidate && !report.copies.candidate.probeError && !imports) {
+    log(`  ${SELF} is NOT imported by apidef at the candidate's commit: this run proves nothing about this package`)
   }
   for (const r of report.reasons) log(`  - ${r}`)
   log(`  result: ${report.result}, exit ${code}, ${secs(report.ms)}`)
@@ -1010,11 +1134,16 @@ async function main() {
   return code
 }
 
-// The code that decides what a description is and whether two outputs
-// differ, for ts/test/apidef-gate.test.ts: a comparison that stopped
-// seeing a difference would report a regression as identical. And the
-// worktrees' node_modules, which must not write in apidef's.
-module.exports = { readArgs, isDescription, core, firstDifference, compareOne, installedSelf, makeModules, removeModules }
+// The code that decides, for ts/test/apidef-gate.test.ts: what a
+// description is and whether two outputs differ, since a comparison that
+// stopped seeing a difference would report a regression as identical;
+// which copy of this package each side runs, since a base that fell back
+// to this checkout would compare it with itself; and the worktrees'
+// node_modules, which must not write in apidef's.
+module.exports = {
+  readArgs, isDescription, core, firstDifference, compareOne,
+  declaredSelf, installedSelf, notRelease, selfCopies, wrongCopy, makeModules, removeModules,
+}
 
 if (require.main === module) {
   main().then((code) => process.exit(code))

@@ -73,7 +73,7 @@ instruction to make one.
 | fast path | `JSON.parse` for JSON text; the grammar path is the base grammars reading the same text |
 | core schema | YAML 1.2's rules for which plain scalars are booleans, numbers and null |
 | the ledger | the committed list of corpus documents that fail, each with its class |
-| the apidef gate | apidef's own suite and model comparison, run from a clone of apidef linked to this checkout |
+| the apidef gate | apidef's own suite and model comparison, run from a clone of apidef: apidef on this checkout's build, against apidef on the release it installs |
 
 ## 1. What finished means
 
@@ -438,6 +438,9 @@ apidef's own guide prescribes for unreleased tools; no manifest or
 lockfile changes for it. This package's own dependencies are found
 through that link, so apidef's older pins are not in the way. A branch
 of apidef carries its changes and is pushed for review, not merged.
+That held until the release: the branch merged on 12 December 2026, and
+since then the apidef gate compares apidef on this checkout's build with
+apidef on the release it installs (section 11).
 
 ## 3. The design change: a site index
 
@@ -574,11 +577,12 @@ to it.
 Acceptance: the apidef gate fully green with apidef's resolver deleted;
 models byte-identical.
 
-Both items are done. apidef's side is the branch
+Both items are done. apidef's side was the branch
 `claude/jolly-maxwell-jhjgus` of apidef, open there as
-voxgig/apidef#230 since 21 November 2026 and not merged, as
-Decision 20 has it. [`apidef-swap/`](apidef-swap/README.md) describes
-it, and section 11 has what the gate gave on it.
+voxgig/apidef#230 from 21 November 2026, as Decision 20 has it, and it
+merged on 12 December 2026, after the first release.
+[`apidef-swap/`](apidef-swap/README.md) describes it, and section 11
+has what the gate gave on it.
 
 ### T2: reading, in this repository (M)
 
@@ -793,7 +797,8 @@ text for the texts of the set, which is Decision 36. It merged on
 Begun on the maintainer's word of 24 November 2026, and section 11 has
 the record. All three items are built. The view is the option
 `operations` of `resolve`, with the `ignored` report beside it, and
-the apidef branch drops `dropIgnoredHeaders`. The readers are
+since the swap merged apidef drops the headers that report names, in
+place of its own search. The readers are
 `readExpression`, `readTemplate` and `evaluateExpression`, and their
 static checks are six kinds of row in `connections`. Bundling is
 `bundle` and `bundleAll`, each held to one check: the bundle resolves
@@ -827,6 +832,12 @@ to what its documents resolve to.
    with rounds of its own. The repair is in the typing rounds of the
    site index, and it moves what `resolve` reports, so it is swept
    like any change there.
+
+Begun on the maintainer's word of 26 November 2026, and section 11 has
+the record. Items 1, 2, 3 and 6 are built, and item 5 is done: apidef's
+branch merged on 12 December 2026, and aontu's pins were not in the way
+(section 11). Item 4 is the maintainer's: npm has had 0.1.1 since
+10 December 2026, and Go and the crate are first released with 0.1.2.
 
 ## 5. Keeping the repository consistent meanwhile
 
@@ -899,7 +910,7 @@ All of T0, T1, T2, T4 and T5 is in this repository. What is not:
 | yaml | W11: a token's row and column, counted as its offset is | T2b; every error's place | S |
 | yaml | W12: a plain scalar that starts as a number and runs on to the next line | T2b | S |
 | yaml, parser | memory per byte of YAML. Measured: the lever is this package's own setting, Decision 34, which is built, and nothing is asked of either repository. The bound's cost in time is the engine's to lower, if it is wanted | T2b | done here |
-| apidef | the change of T1, which grows as T2 and T5 land. It is the branch `claude/jolly-maxwell-jhjgus` of apidef, voxgig/apidef#230, as Decision 20 has it, and [`apidef-swap/`](apidef-swap/README.md) describes it | G2 | M |
+| apidef | the change of T1, which grew as T2 and T5 landed. It was the branch `claude/jolly-maxwell-jhjgus` of apidef, voxgig/apidef#230, as Decision 20 has it, merged on 12 December 2026, and [`apidef-swap/`](apidef-swap/README.md) describes it | G2 | M |
 | aontu | at the release: pins that let `@tabnas/expr` 0.5.20 reach apidef, or apidef overrides them | T6 | S |
 | admin | at the release: the workflows and the descriptor restamped | T6 | S |
 
@@ -917,9 +928,9 @@ reading of a line break. Section 11 has what it measured.
 |---|---|
 | The index and the fold disagree about a reference | the fold's callbacks read the index; E12 runs both over Stripe and GitHub before the source changes |
 | The rebuilt `resolve` moves apidef's output | the preset is exact and pinned against apidef's own resolver; the apidef gate on every pull request; byte-identical models as the measure |
-| The link hides a difference a real install would show | the gate confirms which copy of each `@tabnas` package apidef resolved; T6 repeats the gate against the published package before apidef's branch merges |
+| The link hides a difference a real install would show | the gate confirms which copy of each `@tabnas` package apidef resolved; since apidef's merge its base runs the published package apidef installs |
 | The yaml changes take longer than the rest | nothing in T3 to T5 waits for them; the ledger shows progress row by row |
-| A long-lived apidef branch drifts from apidef's `main` | the gate runs it on every phase; `main` is merged into it as it moves |
+| A long-lived apidef branch drifts from apidef's `main` | the gate ran it on every phase, and `main` was merged into it as it moved, until it merged on 12 December 2026 |
 | Memory on very large YAML cannot be brought under the default heap | a coded refusal before the limit, and the figure in the reference page |
 | T5 grows without bound | Decision 32 fixes its scope; each item is opt-in and separate |
 | The loader is a file-read or request-forgery vector | nothing loads by default; the offered loaders are confined, allow-listed and budgeted |
@@ -943,7 +954,7 @@ T2b  reading, in @tabnas/yaml             S-M ea. as instructed, any time       
 (cd ts && npm test)                       # the TypeScript suite, shared and TypeScript-only fixtures
 make test                                 # every suite in the repository stays green
 node tools/corpus/sweep.cjs               # the corpus, with progress lines; then the ledger diff
-node tools/apidef-gate.cjs ../apidef      # apidef's suite and models, through the link
+node tools/apidef-gate.cjs ../apidef      # apidef's suite and models: this checkout against the release apidef installs
 ```
 
 A phase is complete when its fixtures are green, its acceptance line
@@ -951,6 +962,57 @@ holds, the ledger says what changed, and its documentation page says
 what the code does.
 
 ## 11. What each revision changed
+
+**On apidef's merge**, on 16 December 2026:
+
+- **apidef's side of the swap merged**, as voxgig/apidef#230, on
+  12 December 2026, at 1976d5e, once npm had had 0.1.1 for two days.
+  Its first parent is ae09717, apidef's `main` just before it, at
+  version 10.0.0, and its second the branch, level with that, so the
+  merge differs from ae09717 by the swap alone: six files of source and
+  fixtures, apidef's manifest and lock, and one page of its reference. apidef 10.1.0,
+  published from 3fc5d70 the same day, is the first release of apidef
+  that imports this package. It names the peer `>=0.1.1`, and its lock
+  installs 0.1.1 from the registry. T6's item 5 is done, and no branch
+  of apidef is kept level any more.
+- **The merge left the apidef gate comparing nothing.** Both of its
+  sides ran apidef with this checkout, so on apidef's `main` the
+  candidate and the base ran the same code, and every comparison was
+  equal by construction. On 16 December 2026 the maintainer chose to
+  compare with the release. The base runs apidef with the copy of
+  `@tabnas/openapi` that apidef's clone installed, and the candidate
+  with this checkout's build, both at the clone's commit by default.
+  Step 4 holds each side to its copy, and names
+  both versions in the output and in `--report`. Where the clone has no
+  copy installed, or a link, or a copy that npm's record does not show
+  it fetched from a registry at that version, the gate stops with 2 and
+  never falls back to this checkout. A base
+  from before apidef's import of the package has no copy, needs none
+  installed, and runs apidef's own resolver, which is how the swap
+  itself is still compared.
+- **The gate's runs**, with Node 24.22.3, apidef's clone at 3fc5d70,
+  this checkout's 0.1.2 in the candidate and npm's 0.1.1 in the base:
+  3,609 of 3,610 tests pass, none fails, one is skipped as on apidef's
+  `main`, and 124 of 124 definitions are byte-identical, in 111
+  seconds. With the four of
+  [`apidef-swap/definitions/`](apidef-swap/definitions/), 128 of 128,
+  in 99 seconds. With the base at ae09717 and apidef's own resolver,
+  the same figures, in 101 seconds. With a change made to fail it,
+  `resolve` dropping the first row of its `ignored` report, the gate
+  ends with 1, in 114 seconds: four of apidef's tests fail, and three
+  definitions differ, the three of the four that have a header apidef
+  ignores. The change was taken out again. On the final build, with
+  the four, 128 of 128 again, in 103 seconds.
+- **What the base refuses**, on a scratch clone of apidef at 3fc5d70
+  whose `node_modules` was the clone's own but for this package: no
+  copy, a link to this checkout, a copy that npm's record does not
+  name, and this checkout's `package.json` put over the copy npm
+  installed. The gate ends with 2 on each, in under a second, and
+  names it. The third was taken for a release until the gate held a
+  copy to npm's record.
+- **The suite**: 1,884 tests and the 11 of the prose gate, all passing.
+  Nothing else ran: the change is to the gate and to pages, and the
+  package's source is as it was.
 
 **On the fourth review of Decision 37**, on 5 December 2026:
 

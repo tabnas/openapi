@@ -3,14 +3,17 @@
 // The apidef gate's own code, on small inline values.
 //
 // tools/apidef-gate.cjs runs voxgig/apidef's suite on this checkout's
-// build and compares apidef's output with apidef as it was. It needs a
+// build, and compares apidef's output with this checkout's build against
+// its output with the published release apidef has installed. It needs a
 // clone of apidef, so it is run by hand and not here. What is run here is
 // the code that decides: which of apidef's test files are descriptions,
 // and whether two outputs differ. If that code stopped seeing a
-// difference, the gate would report a regression as identical. And the
-// node_modules the gate gives its worktrees, which must take this
-// checkout in place of what apidef has installed, and leave that as it
-// was.
+// difference, the gate would report a regression as identical. Which copy
+// of this package each side runs: this checkout in the candidate, and in
+// the base the release apidef has installed, never a link and never this
+// checkout, or the comparison would be equal by construction. And the
+// node_modules the gate gives its worktrees, which must leave apidef's as
+// it was.
 //
 // The tool is plain JavaScript, loaded with require so that it stays
 // outside the compilation, as the port-deps test loads its tool.
@@ -50,15 +53,21 @@ type Options = {
 type Installed =
   | { path: string; kind: 'none' }
   | { path: string; kind: 'link'; target: string }
-  | { path: string; kind: 'copy'; version: string | null }
+  | { path: string; kind: 'copy'; version: string | null; resolved: string | null; recorded: string | null }
+type Copy = { dir: string; name: string; version: string }
+type Probed = { probeError?: string; resolved?: string | null; loaded?: Copy[] }
 type Gate = {
   readArgs(argv: string[]): Options
   isDescription(file: string): boolean
   core(value: unknown): unknown
   firstDifference(a: unknown, b: unknown): Difference
   compareOne(item: { label: string }, candidate: string, base: string): Compared
+  declaredSelf(pkg: unknown): string | null
   installedSelf(modules: string): Installed
-  makeModules(source: string, dest: string, ts: string): void
+  notRelease(installed: Installed, range: string): string | null
+  selfCopies(probed: Probed): Copy[]
+  wrongCopy(side: string, probed: Probed, expected: string | null): string[]
+  makeModules(source: string, dest: string, self: string | null): void
   removeModules(dest: string): void
 }
 
@@ -225,6 +234,91 @@ describe('apidef gate: its arguments', () => {
     assert.deepStrictEqual(o.extra, [])
     assert.strictEqual(o.keep, false)
   })
+
+  test('the base is the candidate\'s commit unless --base names another', () => {
+    assert.strictEqual(G.readArgs(['../apidef']).base, null)
+    assert.strictEqual(G.readArgs(['../apidef']).ref, null)
+    assert.strictEqual(G.readArgs(['../apidef', '--base', 'ae09717']).base, 'ae09717')
+  })
+})
+
+describe('apidef gate: which copy of this package each side runs', () => {
+  const own = '/work/openapi/ts'
+  const release = '/work/apidef/ts/node_modules/@tabnas/openapi'
+  const copy = (dir: string, version: string): Copy => ({ dir, name: '@tabnas/openapi', version })
+  const parser: Copy = { dir: '/work/apidef/ts/node_modules/@tabnas/parser', name: '@tabnas/parser', version: '0.12.20' }
+
+  test('the range is read from whichever table of the manifest names this package', () => {
+    assert.strictEqual(G.declaredSelf({ peerDependencies: { '@tabnas/openapi': '>=0.1.1' } }), '>=0.1.1')
+    assert.strictEqual(G.declaredSelf({ dependencies: { '@tabnas/openapi': '0.1.1' } }), '0.1.1')
+    assert.strictEqual(G.declaredSelf({ devDependencies: { '@tabnas/openapi': '*' } }), '*')
+    // apidef before its import of this package.
+    assert.strictEqual(G.declaredSelf({ peerDependencies: { '@tabnas/jsonic': '>=0.6.0', '@tabnas/yaml': '>=0.5.15' } }), null)
+    assert.strictEqual(G.declaredSelf({}), null)
+  })
+
+  const fetched = 'https://registry.npmjs.org/@tabnas/openapi/-/openapi-0.1.1.tgz'
+
+  test('an installed copy from the registry, in the range, is a release', () => {
+    const it = { path: release, kind: 'copy', version: '0.1.1', resolved: fetched, recorded: '0.1.1' } as const
+    assert.strictEqual(G.notRelease(it, '>=0.1.1'), null)
+    // A range the gate cannot read is not held against it.
+    assert.strictEqual(G.notRelease(it, '^0.1.0 || ^0.2.0'), null)
+  })
+
+  test('nothing installed, a link, or a copy that is no release, is refused and named', () => {
+    const none = G.notRelease({ path: release, kind: 'none' }, '>=0.1.1')
+    assert.match(String(none), /no @tabnas\/openapi installed: nothing is at .*openapi/)
+    // A link may lead to a checkout, this one among them.
+    const link = G.notRelease({ path: release, kind: 'link', target: own }, '>=0.1.1')
+    assert.match(String(link), /is a link to \/work\/openapi\/ts, not an installed release/)
+    const bare = G.notRelease({ path: release, kind: 'copy', version: null, resolved: null, recorded: null }, '>=0.1.1')
+    assert.match(String(bare), /no package\.json for it/)
+    const packed = G.notRelease({ path: release, kind: 'copy', version: '0.1.2', resolved: 'file:../../openapi/ts/tabnas-openapi-0.1.2.tgz', recorded: '0.1.2' }, '>=0.1.1')
+    assert.match(String(packed), /installed from file:.*, not from a registry/)
+    // A copy that npm has no record of may be anything, this checkout copied by hand among them.
+    const unrecorded = G.notRelease({ path: release, kind: 'copy', version: '0.1.2', resolved: null, recorded: null }, '>=0.1.1')
+    assert.match(String(unrecorded), /does not say where apidef's @tabnas\/openapi 0\.1\.2 came from/)
+    // So may one put over the copy npm installed.
+    const over = G.notRelease({ path: release, kind: 'copy', version: '0.1.2', resolved: fetched, recorded: '0.1.1' }, '>=0.1.1')
+    assert.match(String(over), /is 0\.1\.2, where npm's record says it installed 0\.1\.1/)
+    const old = G.notRelease({ path: release, kind: 'copy', version: '0.1.1', resolved: fetched, recorded: '0.1.1' }, '>=0.1.2')
+    assert.match(String(old), /0\.1\.1 installed, outside the range >=0\.1\.2/)
+  })
+
+  test('each side is held to its own copy, and to loading no other', () => {
+    assert.deepStrictEqual(G.wrongCopy('candidate', { resolved: own, loaded: [copy(own, '0.1.2'), parser] }, own), [])
+    assert.deepStrictEqual(G.wrongCopy('base', { resolved: release, loaded: [parser, copy(release, '0.1.1')] }, release), [])
+    assert.deepStrictEqual(G.selfCopies({ loaded: [parser, copy(release, '0.1.1')] }), [copy(release, '0.1.1')])
+    const two = G.wrongCopy('candidate', { resolved: own, loaded: [copy(own, '0.1.2'), copy(release, '0.1.1')] }, own)
+    assert.deepStrictEqual(two, [`the candidate loaded @tabnas/openapi 0.1.1 from ${release}, not from ${own}`])
+    assert.deepStrictEqual(G.wrongCopy('candidate', { probeError: 'exit 1' }, own), ['the probe of the candidate failed: exit 1'])
+  })
+
+  test('a base that falls back to this checkout fails', () => {
+    const fell = G.wrongCopy('base', { resolved: own, loaded: [copy(own, '0.1.2')] }, release)
+    assert.deepStrictEqual(fell, [
+      `the base resolves @tabnas/openapi to ${own}, not to ${release}`,
+      `the base loaded @tabnas/openapi 0.1.2 from ${own}, not from ${release}`,
+    ])
+  })
+
+  test('a base before the import finds and loads no copy at all', () => {
+    assert.deepStrictEqual(G.wrongCopy('base', { resolved: null, loaded: [parser] }, null), [])
+    assert.deepStrictEqual(G.wrongCopy('base', { resolved: own, loaded: [copy(own, '0.1.2')] }, null), [
+      `the base resolves @tabnas/openapi to ${own}, where it ought to find none`,
+      `the base loaded @tabnas/openapi 0.1.2 from ${own}, where it ought to load none`,
+    ])
+  })
+
+  test('a candidate that resolves another copy, or none, fails', () => {
+    assert.deepStrictEqual(G.wrongCopy('candidate', { resolved: release, loaded: [] }, own), [
+      `the candidate resolves @tabnas/openapi to ${release}, not to ${own}`,
+    ])
+    assert.deepStrictEqual(G.wrongCopy('candidate', { resolved: null, loaded: [] }, own), [
+      `the candidate resolves @tabnas/openapi to nothing, not to ${own}`,
+    ])
+  })
 })
 
 describe('apidef gate: the node_modules of its worktrees', () => {
@@ -232,18 +326,19 @@ describe('apidef gate: the node_modules of its worktrees', () => {
   after(() => rmSync(dir, { recursive: true, force: true }))
 
   // apidef's own node_modules, as `npm ci` leaves it now that apidef
-  // declares this package: an installed copy of it beside other packages.
-  function apidefModules(name: string, openapi: 'copy' | 'none' | 'link' = 'copy'): string {
+  // declares this package: an installed copy of it beside other packages,
+  // and npm's record of where each came from.
+  function apidefModules(name: string, openapi: 'copy' | 'none' | 'link' = 'copy', lock = '{}', pkg?: string): string {
     const modules = join(dir, name, 'node_modules')
     mkdirSync(join(modules, '@tabnas', 'parser'), { recursive: true })
     writeFileSync(join(modules, '@tabnas', 'parser', 'package.json'), '{"name":"@tabnas/parser","version":"0.12.22"}')
     mkdirSync(join(modules, 'aontu'), { recursive: true })
     writeFileSync(join(modules, 'aontu', 'package.json'), '{"name":"aontu","version":"0.76.3"}')
     mkdirSync(join(modules, '.bin'), { recursive: true })
-    writeFileSync(join(modules, '.package-lock.json'), '{}')
+    writeFileSync(join(modules, '.package-lock.json'), lock)
     if ('copy' === openapi) {
       mkdirSync(join(modules, '@tabnas', 'openapi', 'dist'), { recursive: true })
-      writeFileSync(join(modules, '@tabnas', 'openapi', 'package.json'), '{"name":"@tabnas/openapi","version":"0.1.1"}')
+      writeFileSync(join(modules, '@tabnas', 'openapi', 'package.json'), pkg ?? '{"name":"@tabnas/openapi","version":"0.1.1"}')
       writeFileSync(join(modules, '@tabnas', 'openapi', 'dist', 'openapi.js'), 'installed')
     } else if ('link' === openapi) {
       symlinkSync(join(dir, 'elsewhere'), join(modules, '@tabnas', 'openapi'), 'dir')
@@ -270,7 +365,7 @@ describe('apidef gate: the node_modules of its worktrees', () => {
     return out
   }
 
-  test('this package is this checkout, and every other entry is apidef\'s own', () => {
+  test('in the candidate\'s, this package is this checkout, and every other entry is apidef\'s own', () => {
     const modules = apidefModules('a')
     const ts = join(dir, 'checkout-ts')
     mkdirSync(ts)
@@ -319,14 +414,57 @@ describe('apidef gate: the node_modules of its worktrees', () => {
     }
   })
 
+  test('in the base\'s, this package is the copy apidef installed', () => {
+    const modules = apidefModules('g')
+    const before = tree(modules)
+    const dest = join(dir, 'g-work', 'modules', 'base')
+    G.makeModules(modules, dest, join(modules, '@tabnas', 'openapi'))
+    assert.strictEqual(realpathSync(join(dest, '@tabnas', 'openapi')), realpathSync(join(modules, '@tabnas', 'openapi')))
+    assert.strictEqual(readFileSync(join(dest, '@tabnas', 'openapi', 'dist', 'openapi.js'), 'utf8'), 'installed')
+    assert.strictEqual(realpathSync(join(dest, '@tabnas', 'parser')), realpathSync(join(modules, '@tabnas', 'parser')))
+    G.removeModules(dest)
+    assert.deepStrictEqual(tree(modules), before)
+  })
+
+  test('in the base\'s, before apidef\'s import, there is no copy of this package at all', () => {
+    const modules = apidefModules('h')
+    const dest = join(dir, 'h-work', 'modules', 'base')
+    G.makeModules(modules, dest, null)
+    assert.deepStrictEqual(readdirSync(join(dest, '@tabnas')), ['parser'])
+    assert.ok(!existsSync(join(dest, '@tabnas', 'openapi')))
+    assert.ok(existsSync(join(modules, '@tabnas', 'openapi', 'package.json')))
+  })
+
   test('what apidef has installed is read, and named', () => {
     assert.deepStrictEqual(G.installedSelf(apidefModules('d')), {
-      path: join(dir, 'd', 'node_modules', '@tabnas', 'openapi'), kind: 'copy', version: '0.1.1',
+      path: join(dir, 'd', 'node_modules', '@tabnas', 'openapi'), kind: 'copy', version: '0.1.1', resolved: null, recorded: null,
     })
     assert.strictEqual(G.installedSelf(apidefModules('e', 'none')).kind, 'none')
     const link = G.installedSelf(apidefModules('f', 'link'))
     assert.strictEqual(link.kind, 'link')
     assert.strictEqual('link' === link.kind && link.target, join(dir, 'elsewhere'))
     assert.ok(existsSync(join(dir, 'd', 'node_modules', '@tabnas', 'openapi', 'package.json')))
+  })
+
+  test('where npm recorded that the copy came from is read with it', () => {
+    const url = 'https://registry.npmjs.org/@tabnas/openapi/-/openapi-0.1.1.tgz'
+    const lock = JSON.stringify({ packages: { 'node_modules/@tabnas/openapi': { version: '0.1.1', resolved: url } } })
+    const it = G.installedSelf(apidefModules('i', 'copy', lock))
+    assert.deepStrictEqual(it, {
+      path: join(dir, 'i', 'node_modules', '@tabnas', 'openapi'), kind: 'copy', version: '0.1.1', resolved: url, recorded: '0.1.1',
+    })
+    assert.strictEqual(G.notRelease(it, '>=0.1.1'), null)
+    // The record is npm's, of the copy it installed, and another put over it is not that copy.
+    const over = G.installedSelf(apidefModules('k', 'copy', lock, '{"name":"@tabnas/openapi","version":"0.1.2"}'))
+    assert.strictEqual('copy' === over.kind && over.recorded, '0.1.1')
+    assert.match(String(G.notRelease(over, '>=0.1.1')), /is 0\.1\.2, where npm's record says it installed 0\.1\.1/)
+    // Without the record, nothing shows where the copy came from.
+    assert.match(String(G.notRelease(G.installedSelf(apidefModules('d2')), '>=0.1.1')), /does not say where/)
+  })
+
+  test('a folder whose package.json names another package has no version of this one', () => {
+    const it = G.installedSelf(apidefModules('j', 'copy', '{}', '{"name":"@tabnas/other","version":"0.1.1"}'))
+    assert.strictEqual('copy' === it.kind && it.version, null)
+    assert.match(String(G.notRelease(it, '>=0.1.1')), /no package\.json for it/)
   })
 })

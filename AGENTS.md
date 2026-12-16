@@ -235,13 +235,13 @@ hands over rewrites it.
 | 1 | raw mode: `parse`, root and stream checks, version detection, fixtures | done in all three runtimes |
 | 2 | the resolver over `fold` | TypeScript done within one document: the object model, `resolve` with every option and output shape, the connections report, and the apidef preset. Porting it is deferred |
 | T0 | gates: the corpus sweep and its ledger, the apidef gate, the fixture homes | done |
-| T1 | apidef's swap, proven locally | done here: `duplicates` on `parse`, `refs` on `resolve`, and the preset equal to apidef's own resolver on every document compared. apidef's side is a branch of apidef, voxgig/apidef#230, which the apidef gate holds to apidef's `main`: the plan's Decision 20, taken on 20 November 2026. [`docs/design/apidef-swap/`](docs/design/apidef-swap/README.md) describes it. It merges after this package's first release |
-| T2 | reading, in this repository | done here: `reading: 'spec'`, bytes as input, the alias budget, the limits on a text's size and on the work it takes, the `lossy` report and `wellFormed`. apidef's side drops its own source checks, as the third commit of its branch. Built on the plan's defaults for Decisions 21 to 25, which the maintainer took as they stood on 20 November 2026 |
+| T1 | apidef's swap, proven locally | done: `duplicates` on `parse`, `refs` on `resolve`, and the preset equal to apidef's own resolver on every document compared. apidef's side was a branch of apidef, voxgig/apidef#230, which the apidef gate held to apidef's `main`: the plan's Decision 20, taken on 20 November 2026. [`docs/design/apidef-swap/`](docs/design/apidef-swap/README.md) describes it. It merged on 12 December 2026, after this package's first release, and apidef 10.1.0, published that day, is the first release of apidef that imports this package |
+| T2 | reading, in this repository | done here: `reading: 'spec'`, bytes as input, the alias budget, the limits on a text's size and on the work it takes, the `lossy` report and `wellFormed`. apidef's side dropped its own source checks, as the third commit of its branch. Built on the plan's defaults for Decisions 21 to 25, which the maintainer took as they stood on 20 November 2026 |
 | T2b | reading that only `@tabnas/yaml` can repair | built in the yaml repository as tabnas/yaml#151, in every implementation there, and released as `@tabnas/yaml` 0.5.33. `make` passes the yaml option `schema: 'core'` under `reading: 'spec'`, and checks that the grammar reads it. Swept on the released packages: under `reading: 'spec'` the corpus ledger was 5 rows where it had been 190, three of them accepted and two the descriptions refused for their size, and under the base reading 235 where it had been 254. Decision 34 reads those two: under `reading: 'spec'` the ledger is 3 rows, all accepted and none open, and every one of the corpus's 5,182 descriptions parses |
 | T3 | the site index, and `resolve` on it | all five items built. Item 1 is the prototype E12: [`docs/design/prototype/e12-site-index.result.md`](docs/design/prototype/e12-site-index.result.md). Item 2 is the index in `ts/src/site-index.ts`, with `resolve` and the `connections` report built on it: W1, W2 and W3 are repaired, W6 is `openapi_depth`, a step bound and a check are options, and the sweep counts a site reported resolved that holds its map as written. It equals the prototype on every description of the corpus, and moves the eight the prototype named. Item 3 is the dialects: a schema of 3.1 or 3.2 is read by the dialect it declares, draft-04 to 2020-12, an unknown one as 2020-12 and reported in `dialects`; URIs are compared in their normal form; and the vendored schemas are the latest published, with the model held to the 3.1.2 and 3.2.1 texts. W4 and W5 are repaired. Items 2 to 5 need what tabnas/expr#117 added to the fold, which `expr` 0.6.4 released: with it `resolve` runs on an install from the registry, and the corpus baselines are swept on the released packages. Item 4 is the three reports the audit found missing, each read from the index and none changing the resolved tree: the `implicitMapping` rows of `connections`, `conflict` on a `provenance` row whose reference lands on a type it does not expect, and `urls`, the URLs a description gives with what a relative one is relative to. Item 5 is the fixtures: every probe of the audit has a row under its number, in `test/resolve/probes.tsv` or `test/pending/parse-probes.tsv`, and `ts/test/probes.test.ts` holds the two files to the audit's list. With it, the last leniency of Decision 25 that the object model owed: a 3.0 component is read under any name, as 3.1 and 3.2 read it |
 | T4 | several documents | done, on the maintainer's word of 23 November 2026, with the bounds of Decision 36 as the maintainer took them on 24 November: the index over a set of documents and `resolve` on it, given the documents in a table (items 1 and 2); a document with no version typed by the references into it (item 3); `resolveAll`, which loads what a description names in rounds, with the two loaders of Decision 31, one for files under a directory and one for HTTP from listed hosts (item 4); the `connections` report across documents (item 5); and the specification's five examples as the first cases of `test/docs/` (item 6). Each description of the Azure sample, Redocly's starter and DigitalOcean's source under `slots: 'all'` resolves from its own file with nothing left unresolved, which `tools/corpus/documents.cjs` measures |
-| T5 | beyond references | begun on the maintainer's word of 24 November 2026, to the scope of Decision 32. Items 1 and 2 are built: the operation as the specification reads it, as the option `operations` of `resolve`, with the `ignored` report; and `readExpression`, `readTemplate` and `evaluateExpression`, with what a template or an expression names checked in `connections`. On the corpus the `ignored` report equals apidef's own `dropIgnoredHeaders` on every description, 5,238 of them, and apidef's branch drops that function. Item 3 is built too: `bundle` and `bundleAll` write a description in several documents as one, with every reference still a reference. Each bundle is held to its documents: it has to resolve to what they resolve to. That holds for the 925 descriptions of the corpus's four sources in several documents, DigitalOcean's 3,622 files among them, and for the sets of documents that three generators write: the two that came after an independent review are each clean at 100,000 sets under the default slots and 100,000 under `slots: 'all'` |
-| T6 | finish, then publish | begun on the maintainer's word of 26 November 2026, with T5 merged that day as tabnas/openapi#13. Item 6 is built: the site index types what a discriminator's mapping value names, as it types what a reference names, so `resolve` reads a schema that only a mapping value names, and `bundle` is one writing on one index. Items 1 to 3 are built too: the pages; the conformance statement, [`docs/conformance.md`](docs/conformance.md); and the hand-off, which is a fixture with no TypeScript in it for each behaviour that data can state, in the folders of `test/`, and [`docs/design/porting-brief.md`](docs/design/porting-brief.md). The hand-off found that a bundle of documents of more than one version does not keep its meaning, which is the plan's Decision 37: the maintainer took it on 4 December 2026, and a place that the two versions' object models read differently is now treated as a part that a reference typed, kept where the bundle reads it as its documents do and listed in `left` where not. Items 4 and 5 are the release, which is the maintainer's, and apidef's merge after it: see [`typescript-plan.md`](docs/design/typescript-plan.md) |
+| T5 | beyond references | begun on the maintainer's word of 24 November 2026, to the scope of Decision 32. Items 1 and 2 are built: the operation as the specification reads it, as the option `operations` of `resolve`, with the `ignored` report; and `readExpression`, `readTemplate` and `evaluateExpression`, with what a template or an expression names checked in `connections`. On the corpus the `ignored` report equals apidef's own `dropIgnoredHeaders` on every description, 5,238 of them, and since apidef's side merged, apidef drops the headers that report names, in place of its own search. Item 3 is built too: `bundle` and `bundleAll` write a description in several documents as one, with every reference still a reference. Each bundle is held to its documents: it has to resolve to what they resolve to. That holds for the 925 descriptions of the corpus's four sources in several documents, DigitalOcean's 3,622 files among them, and for the sets of documents that three generators write: the two that came after an independent review are each clean at 100,000 sets under the default slots and 100,000 under `slots: 'all'` |
+| T6 | finish, then publish | begun on the maintainer's word of 26 November 2026, with T5 merged that day as tabnas/openapi#13. Item 6 is built: the site index types what a discriminator's mapping value names, as it types what a reference names, so `resolve` reads a schema that only a mapping value names, and `bundle` is one writing on one index. Items 1 to 3 are built too: the pages; the conformance statement, [`docs/conformance.md`](docs/conformance.md); and the hand-off, which is a fixture with no TypeScript in it for each behaviour that data can state, in the folders of `test/`, and [`docs/design/porting-brief.md`](docs/design/porting-brief.md). The hand-off found that a bundle of documents of more than one version does not keep its meaning, which is the plan's Decision 37: the maintainer took it on 4 December 2026, and a place that the two versions' object models read differently is now treated as a part that a reference typed, kept where the bundle reads it as its documents do and listed in `left` where not. Item 4 is the release, which is the maintainer's: npm has 0.1.1, published by hand on 10 December 2026, and Go and the crate are first released with 0.1.2. Item 5, apidef's merge after it, is done: voxgig/apidef#230 merged on 12 December 2026, and the apidef gate now compares apidef on this checkout's build with apidef on the release it installs. See [`typescript-plan.md`](docs/design/typescript-plan.md) |
 
 Phase 0 left one rule in place: **the plugin adds no grammar.**
 `ts/test/debug-model.test.ts` and `rs/tests/debug_model_test.rs` hold
@@ -386,8 +386,8 @@ in `test/pending/` and its other tests in `ts/test/openapi.test.ts` and
   own size.
 - **`aliasedSize`** is a scan of the text, not a parse, and it is
   apidef's measure wherever it measures to the end, which is every
-  document of the corpus: apidef's branch has its suite run its own
-  table against it. Change it only with that table. The two
+  document of the corpus: apidef's suite runs its own table against
+  it. Change it only with that table. The two
   part in one place, where apidef's is wrong: a tag between an anchor
   and its node, `&a !!map {`, which apidef's takes for a scalar.
 - **The alias budget is held twice, and the second time is what makes
@@ -1932,7 +1932,7 @@ names in `ts/package.json`:
 ```bash
 node tools/corpus/sweep.cjs --fetch    # needs the network, 1.1 GB of disk and about half an hour
 node tools/corpus/sweep.cjs --reading spec    # the same documents under the other reading, as long again
-node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD origin/main)" --extra docs/design/apidef-swap/definitions/*.json    # with apidef's clone at the branch that holds its swap
+node tools/apidef-gate.cjs ../apidef --extra docs/design/apidef-swap/definitions/*.json    # with apidef's clone at its main, and npm ci run in its ts/
 node tools/apidef-preset.cjs ../apidef --ref 0f41ce1 --corpus .corpus/src --rows test/resolve/apidef.tsv test/resolve/apidef-extra.tsv
 ```
 
@@ -1969,46 +1969,51 @@ node tools/apidef-preset.cjs ../apidef --ref 0f41ce1 --corpus .corpus/src --rows
   and 2,551 written in the place of a reference, all of those
   DigitalOcean's. A bundle that does not agree fails it. Run it after
   a change to `resolve` or to `bundle`.
-- **The apidef gate** runs `voxgig/apidef`'s own TypeScript suite on
-  this checkout's build, and compares apidef's guide and model, for its
-  test definitions and `test/petstore/`, with those of apidef as it was.
-  It needs a clone of apidef with `npm ci` run in its `ts/`, checked out
-  at the branch that holds apidef's side of T1 and T2,
-  `claude/jolly-maxwell-jhjgus`, which
+- **The apidef gate** shows what a change here does to apidef. It runs
+  `voxgig/apidef`'s own TypeScript suite on this checkout's build, and
+  compares apidef's guide and model, for its test definitions and
+  `test/petstore/`, with those apidef makes with the release of this
+  package that it installs. apidef imports this package since its side
+  of T1 and T2 merged, as voxgig/apidef#230, on 12 December 2026, which
   [`docs/design/apidef-swap/`](docs/design/apidef-swap/README.md)
-  describes. It works in temporary worktrees of that clone and writes
-  nothing else there, neither a tracked file nor anything in its
-  `node_modules`. The worktrees share a `node_modules` of the gate's
-  own, with a link to each package the clone has installed, and
-  `@tabnas/openapi` a link to this checkout's `ts/`. So it runs whether
-  the clone has the published package installed, as apidef's branch
-  declares it since 10 December 2026, or not. It
-  ends with 0 for a pass, 1 for a failure, 2 when it could not run, and
-  3 when apidef at that commit does not import this package, so that
-  the run proved nothing about it. The candidate is the branch, and
-  `--base` names what it is compared with: the commit of apidef's `main`
-  that the branch last merged, so that the two differ by the swap alone.
-  Nothing is allowed to fail. At apidef 9549a6c against 259e4c3 that is
-  2,734 of 2,735 tests passing, none failing, one skipped as on apidef's
-  `main`, and every definition byte-identical: the 104 it compares by
-  itself, the twelve of G2 below, and the four of
-  `docs/design/apidef-swap/definitions/`. None of the 116 has a header
-  that apidef ignores or a parameter that is repeated, so the
-  comparison says nothing of those two steps of apidef's parse stage
-  without the four, which have them. When apidef's `main` moves, merge
-  it into the branch and run the gate again, and where the merge
-  changes that stage, write a definition for what changed and add it
-  there. `--patch` applies a
-  diff to the candidate first, for a change to apidef that is not
-  committed yet, and then the base is the candidate's own commit.
-  `--extra` adds descriptions to the comparison. The plan's G2 names the eleven
-  OpenAPI Initiative examples and GitHub's description, which the corpus
-  fetch leaves under `.corpus/src/oai-learn/examples/` and
-  `.corpus/src/github-json/`.
+  describes. The gate needs a clone of apidef at a commit of its
+  `main`, with `npm ci` run in its `ts/`, which installs that release
+  from the registry. It works in temporary worktrees of that clone and
+  writes nothing else there, neither a tracked file nor anything in its
+  `node_modules`. Each worktree has a `node_modules` of the gate's own,
+  with a link to each package the clone has installed, and
+  `@tabnas/openapi` a link to this checkout's `ts/` in the candidate's,
+  and to the clone's installed copy in the base's. Step 4 holds each
+  side to its copy, and says which version each loaded. The base never
+  falls back to this checkout: where the clone has no copy of this
+  package installed, or a link in its place, or a copy that npm's record
+  in its `node_modules` does not show it fetched from a registry at that
+  version, the gate stops with 2. It ends with 0 for a
+  pass, 1 for a failure, 2 when it could not run, and 3 when apidef at
+  the candidate's commit does not import this package, so that the run
+  proved nothing about it. The candidate is the clone's `HEAD`, or the
+  commit `--ref` names, and the base is the same commit, so that the two
+  differ by the copy of this package alone. Nothing is allowed to fail.
+  At apidef 3fc5d70, which is apidef 10.1.0, with this checkout's 0.1.2
+  against the 0.1.1 that npm has, that is 3,609 of 3,610 tests passing,
+  none failing, one skipped as on apidef's `main`, and every definition
+  byte-identical: the 124 it compares by itself, and the four of
+  `docs/design/apidef-swap/definitions/`, written for the two steps of
+  apidef's parse stage that act on a header it ignores and on a
+  parameter that is repeated. `--base` names another commit for the
+  base. One from before apidef's import of this package has no copy of
+  it, and runs apidef's own resolver: against ae09717, the merge's
+  first parent, the gate compares the swap itself, and passes with the
+  same figures. `--patch` applies a diff to the candidate first, for a
+  change to apidef that is not committed yet, and the base is then the
+  same commit, unpatched. `--extra` adds descriptions to the
+  comparison. The plan's G2 names the eleven OpenAPI Initiative
+  examples and GitHub's description, which the corpus fetch leaves
+  under `.corpus/src/oai-learn/examples/` and `.corpus/src/github-json/`.
 - **The preset comparison** holds `resolve(raw, { compat: 'apidef' })`
   to the resolver inside apidef, as apidef built it at the commit
-  `--ref` names. The swap deletes that resolver, so the reference is a
-  commit of apidef's `main` from before its branch merges: 0f41ce1 in
+  `--ref` names. The swap deleted that resolver, so the reference is a
+  commit of apidef's `main` from before the swap merged: 0f41ce1 in
   the latest record, where `ts/src/parse.ts` is as it was at 3b24341,
   the reference of the earlier records. apidef's `main` has since added
   a step to that file, which runs after resolving and keeps the first
