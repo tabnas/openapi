@@ -5,38 +5,47 @@
 // built apidef really loads. It resolves `@tabnas/openapi` from apidef's
 // `ts/dist`, runs apidef's exported `parse` on one OpenAPI description,
 // and then reads Node's module cache: every `@tabnas` package with a file
-// loaded, by real path and version, and whether any file of this
-// repository's `ts/` was loaded at all, which is what says that apidef
-// imports this package rather than only being able to find it.
+// loaded, by real path and version. tools/apidef-gate.cjs judges which
+// copy of `@tabnas/openapi` each side ought to load, and whether apidef
+// loads it at all rather than only being able to find it.
 //
 // tools/apidef-gate.cjs runs it in a process of its own:
 //
-//   node probe.cjs <apidef ts/ folder> <this repository's ts/ folder> <description>
+//   node probe.cjs <apidef ts/ folder> <description>
 //
 // It prints one JSON object.
 
 const Fs = require('node:fs')
 const Path = require('node:path')
 
-// The folder holding a module's package.json, walking up from a file.
-function packageRoot(file) {
-  let dir = Path.dirname(file)
-  while (dir !== Path.dirname(dir)) {
-    const pkg = Path.join(dir, 'package.json')
-    if (Fs.existsSync(pkg)) {
-      try {
-        const json = JSON.parse(Fs.readFileSync(pkg, 'utf8'))
-        if (json.name) return { dir, name: json.name, version: json.version }
-      } catch {
-        // A package.json that does not read is not a package root.
-      }
+// The package a folder is in: the nearest folder, it or one above it, with
+// a package.json that names a package. Memoised by folder.
+function packageOf(dir, memo) {
+  const walked = []
+  let found = null
+  for (let at = dir; ; at = Path.dirname(at)) {
+    if (memo.has(at)) {
+      found = memo.get(at)
+      break
     }
-    dir = Path.dirname(dir)
+    walked.push(at)
+    let json = null
+    try {
+      json = JSON.parse(Fs.readFileSync(Path.join(at, 'package.json'), 'utf8'))
+    } catch {
+      // No package.json, or one that does not read: not a package root.
+    }
+    if (json?.name) {
+      found = { dir: at, name: json.name, version: json.version }
+      break
+    }
+    if (at === Path.dirname(at)) break
   }
-  return null
+  for (const at of walked) memo.set(at, found)
+  return found
 }
 
-async function probe(tsdir, openapiTs, defFile) {
+async function probe(tsdir, defFile) {
   const out = { resolved: null, resolveError: null, parsed: null, parseError: null, loaded: [] }
   const dist = Path.join(tsdir, 'dist')
   try {
@@ -55,18 +64,13 @@ async function probe(tsdir, openapiTs, defFile) {
     out.parseError = String(err?.message ?? err).split('\n')[0]
   }
 
-  const openapiReal = Fs.realpathSync(openapiTs) + Path.sep
-  const ownModules = openapiReal + 'node_modules' + Path.sep
+  const memo = new Map()
   const roots = new Map()
-  let ownFiles = 0
   for (const file of Object.keys(require.cache)) {
-    if (file.startsWith(openapiReal) && !file.startsWith(ownModules)) ownFiles++
-    if (!file.includes(Path.sep + '@tabnas' + Path.sep) && !file.startsWith(openapiReal)) continue
-    const root = packageRoot(file)
-    if (null == root || !root.name.startsWith('@tabnas/')) continue
-    roots.set(root.dir, root)
+    if (file === __filename) continue
+    const root = packageOf(Path.dirname(file), memo)
+    if (null != root && root.name.startsWith('@tabnas/')) roots.set(root.dir, root)
   }
-  out.importsOpenapi = 0 < ownFiles
   out.loaded = [...roots.values()].sort((a, b) =>
     a.name === b.name ? a.dir.localeCompare(b.dir) : a.name.localeCompare(b.name),
   )
@@ -74,8 +78,8 @@ async function probe(tsdir, openapiTs, defFile) {
 }
 
 if (require.main === module) {
-  const [tsdir, openapiTs, defFile] = process.argv.slice(2)
-  probe(tsdir, openapiTs, defFile).then(
+  const [tsdir, defFile] = process.argv.slice(2)
+  probe(tsdir, defFile).then(
     (out) => {
       process.stdout.write(JSON.stringify(out) + '\n')
       process.exit(0)
