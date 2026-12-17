@@ -12,14 +12,10 @@ description with a map at its root. It does not resolve references yet.
 
 ## Set up
 
-The crate takes the engine and the grammars it composes by path, from
-sibling checkouts of [parser](https://github.com/tabnas/parser),
-[json](https://github.com/tabnas/json),
-[jsonic](https://github.com/tabnas/jsonic) and
-[yaml](https://github.com/tabnas/yaml), and its tests also take
-[support](https://github.com/tabnas/support) and
-[debug](https://github.com/tabnas/debug). Clone each next to this
-repository. Rust 1.85 or later.
+The crate takes the engine and the grammars it composes from crates.io:
+`tabnas-parser`, `tabnas-json`, `tabnas-jsonic` and `tabnas-yaml`. Its
+tests also take `tabnas-support` and `tabnas-debug` from there. Rust
+1.85 or later.
 
 ## Read a description
 

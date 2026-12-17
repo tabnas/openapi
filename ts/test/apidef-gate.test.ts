@@ -7,14 +7,20 @@
 // clone of apidef, so it is run by hand and not here. What is run here is
 // the code that decides: which of apidef's test files are descriptions,
 // and whether two outputs differ. If that code stopped seeing a
-// difference, the gate would report a regression as identical.
+// difference, the gate would report a regression as identical. And the
+// node_modules the gate gives its worktrees, which must take this
+// checkout in place of what apidef has installed, and leave that as it
+// was.
 //
 // The tool is plain JavaScript, loaded with require so that it stays
 // outside the compilation, as the port-deps test loads its tool.
 
 import { after, describe, test } from 'node:test'
 import assert from 'node:assert'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync,
+  rmSync, symlinkSync, writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -41,12 +47,19 @@ type Options = {
   build: boolean
   keep: boolean
 }
+type Installed =
+  | { path: string; kind: 'none' }
+  | { path: string; kind: 'link'; target: string }
+  | { path: string; kind: 'copy'; version: string | null }
 type Gate = {
   readArgs(argv: string[]): Options
   isDescription(file: string): boolean
   core(value: unknown): unknown
   firstDifference(a: unknown, b: unknown): Difference
   compareOne(item: { label: string }, candidate: string, base: string): Compared
+  installedSelf(modules: string): Installed
+  makeModules(source: string, dest: string, ts: string): void
+  removeModules(dest: string): void
 }
 
 // At runtime this file is in ts/dist-test, so the repository root is two up.
@@ -211,5 +224,109 @@ describe('apidef gate: its arguments', () => {
     assert.deepStrictEqual(o.patch, [])
     assert.deepStrictEqual(o.extra, [])
     assert.strictEqual(o.keep, false)
+  })
+})
+
+describe('apidef gate: the node_modules of its worktrees', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'apidef-gate-modules-'))
+  after(() => rmSync(dir, { recursive: true, force: true }))
+
+  // apidef's own node_modules, as `npm ci` leaves it now that apidef
+  // declares this package: an installed copy of it beside other packages.
+  function apidefModules(name: string, openapi: 'copy' | 'none' | 'link' = 'copy'): string {
+    const modules = join(dir, name, 'node_modules')
+    mkdirSync(join(modules, '@tabnas', 'parser'), { recursive: true })
+    writeFileSync(join(modules, '@tabnas', 'parser', 'package.json'), '{"name":"@tabnas/parser","version":"0.12.22"}')
+    mkdirSync(join(modules, 'aontu'), { recursive: true })
+    writeFileSync(join(modules, 'aontu', 'package.json'), '{"name":"aontu","version":"0.76.3"}')
+    mkdirSync(join(modules, '.bin'), { recursive: true })
+    writeFileSync(join(modules, '.package-lock.json'), '{}')
+    if ('copy' === openapi) {
+      mkdirSync(join(modules, '@tabnas', 'openapi', 'dist'), { recursive: true })
+      writeFileSync(join(modules, '@tabnas', 'openapi', 'package.json'), '{"name":"@tabnas/openapi","version":"0.1.1"}')
+      writeFileSync(join(modules, '@tabnas', 'openapi', 'dist', 'openapi.js'), 'installed')
+    } else if ('link' === openapi) {
+      symlinkSync(join(dir, 'elsewhere'), join(modules, '@tabnas', 'openapi'), 'dir')
+    }
+    return modules
+  }
+
+  // Every path under a folder, with what it is, without following a link.
+  function tree(root: string): string[] {
+    const out: string[] = []
+    const walk = (at: string, rel: string) => {
+      for (const name of readdirSync(at).sort()) {
+        const p = join(at, name)
+        const st = lstatSync(p)
+        const r = rel + '/' + name
+        if (st.isSymbolicLink()) out.push(r + ' -> ' + readlinkSync(p))
+        else if (st.isDirectory()) {
+          out.push(r + '/')
+          walk(p, r)
+        } else out.push(r + ' ' + readFileSync(p, 'utf8'))
+      }
+    }
+    walk(root, '')
+    return out
+  }
+
+  test('this package is this checkout, and every other entry is apidef\'s own', () => {
+    const modules = apidefModules('a')
+    const ts = join(dir, 'checkout-ts')
+    mkdirSync(ts)
+    const dest = join(dir, 'a-work', 'modules')
+    const before = tree(modules)
+    G.makeModules(modules, dest, ts)
+    assert.strictEqual(realpathSync(join(dest, '@tabnas', 'openapi')), realpathSync(ts))
+    assert.strictEqual(realpathSync(join(dest, '@tabnas', 'parser')), realpathSync(join(modules, '@tabnas', 'parser')))
+    for (const name of ['aontu', '.bin', '.package-lock.json']) {
+      assert.ok(lstatSync(join(dest, name)).isSymbolicLink(), name)
+      assert.strictEqual(realpathSync(join(dest, name)), realpathSync(join(modules, name)))
+    }
+    // The scope is a folder of the gate's own, so that apidef's is not written.
+    assert.ok(lstatSync(join(dest, '@tabnas')).isDirectory())
+    assert.ok(!lstatSync(join(dest, '@tabnas')).isSymbolicLink())
+    assert.deepStrictEqual(readdirSync(dest).sort(), ['.bin', '.package-lock.json', '@tabnas', 'aontu'])
+    assert.deepStrictEqual(tree(modules), before)
+  })
+
+  test('taking them away leaves apidef\'s node_modules, and its installed copy, as they were', () => {
+    const modules = apidefModules('b')
+    const ts = join(dir, 'checkout-ts-b')
+    mkdirSync(ts)
+    writeFileSync(join(ts, 'kept'), 'this checkout')
+    const work = join(dir, 'b-work')
+    const dest = join(work, 'modules')
+    const before = tree(modules)
+    G.makeModules(modules, dest, ts)
+    G.removeModules(dest)
+    assert.deepStrictEqual(readdirSync(join(dest, '@tabnas')), [])
+    assert.deepStrictEqual(readdirSync(dest), ['@tabnas'])
+    rmSync(work, { recursive: true, force: true })
+    assert.deepStrictEqual(tree(modules), before)
+    assert.strictEqual(readFileSync(join(modules, '@tabnas', 'openapi', 'dist', 'openapi.js'), 'utf8'), 'installed')
+    assert.strictEqual(readFileSync(join(ts, 'kept'), 'utf8'), 'this checkout')
+  })
+
+  test('apidef may have no copy of this package, or a link an earlier gate made', () => {
+    for (const kind of ['none', 'link'] as const) {
+      const modules = apidefModules('c-' + kind, kind)
+      const ts = join(dir, 'checkout-ts-c-' + kind)
+      mkdirSync(ts)
+      const dest = join(dir, 'c-' + kind + '-work', 'modules')
+      G.makeModules(modules, dest, ts)
+      assert.strictEqual(realpathSync(join(dest, '@tabnas', 'openapi')), realpathSync(ts), kind)
+    }
+  })
+
+  test('what apidef has installed is read, and named', () => {
+    assert.deepStrictEqual(G.installedSelf(apidefModules('d')), {
+      path: join(dir, 'd', 'node_modules', '@tabnas', 'openapi'), kind: 'copy', version: '0.1.1',
+    })
+    assert.strictEqual(G.installedSelf(apidefModules('e', 'none')).kind, 'none')
+    const link = G.installedSelf(apidefModules('f', 'link'))
+    assert.strictEqual(link.kind, 'link')
+    assert.strictEqual('link' === link.kind && link.target, join(dir, 'elsewhere'))
+    assert.ok(existsSync(join(dir, 'd', 'node_modules', '@tabnas', 'openapi', 'package.json')))
   })
 })

@@ -41,10 +41,11 @@ maintainer to push that tag.
 
 These were staged here and now run from `.github/workflows/`:
 
-- **`ci.yml`**, the shared polyglot CI. `deps` names the siblings it
-  clones and builds against their `main`: `parser`, `support`, `debug`,
-  `json`, `jsonic`, `yaml` and `expr`. `expr` is there for the resolver,
-  which builds on its tree layer.
+- **`ci.yml`**, the shared polyglot CI. It passes no `deps`, so the
+  shared workflow clones no other repository: every dependency comes
+  from npm and the Go module proxy, at the versions the manifests name
+  (admin ADR-34). Until 10 December 2026 it built `parser`, `support`,
+  `debug`, `json`, `jsonic`, `yaml` and `expr` from their `main`.
 
 - **`docs.yml`** — the prose gate: Vale over the reader-facing pages at
   the levels set in `.vale.ini`, on the file list
@@ -56,13 +57,14 @@ These were staged here and now run from `.github/workflows/`:
   suite runs the other half of the gate (`ts/test/docs.test.js`).
 
 - **`rust.yml`**, the Rust gate: `ci/rust/run.sh` (formatting,
-  build, the shared fixtures, doctests, clippy, and a lockfile check that
-  exempts only the sibling crates' versions) on the MSRV pinned in
-  `rs/Cargo.toml`. It clones `tabnas/parser`, `tabnas/json`,
-  `tabnas/jsonic`, `tabnas/yaml`, `tabnas/support` and `tabnas/debug`
-  beside the checkout, because the committed manifest takes them as path
-  dependencies, although all of them are on crates.io.
-  `make test-rs` is the fast local loop; the script is what CI runs.
+  build, the shared fixtures, doctests and clippy, each `--locked`) on
+  the MSRV pinned in `rs/Cargo.toml`. Every crate comes from crates.io
+  at the version `rs/Cargo.lock` records, and no other repository is
+  cloned. Until 10 December 2026 it cloned `tabnas/parser`,
+  `tabnas/json`, `tabnas/jsonic`, `tabnas/yaml`, `tabnas/support` and
+  `tabnas/debug` beside the checkout, for a manifest that took them by
+  path. `make test-rs` is the fast local loop; the script is what CI
+  runs.
 
 - **The seven of the restamp**, in a pull request of 4 December 2026:
   `release.yml`,

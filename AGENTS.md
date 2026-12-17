@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## Client work
 
 Never mention or identify a private work-tracking repository, even indirectly,
@@ -1616,8 +1640,9 @@ keeps cycles.
 ## The tabnas dependencies
 
 The packages are published (`@tabnas/*` on npm, `github.com/tabnas/*/go`
-on the Go proxy, `tabnas-*` on crates.io). No manifest names a `file:`
-path, a `replace` or a `go.work`.
+on the Go proxy, `tabnas-*` on crates.io), and every port takes them as
+published, as the third core principle requires. No manifest names a
+`file:` path, a `replace`, a `go.work` or a Cargo `path`.
 
 - **TypeScript.** `@tabnas/parser`, `@tabnas/jsonic`, `@tabnas/yaml` and
   `@tabnas/json` are `peerDependencies`, each with a floor and no
@@ -1628,18 +1653,18 @@ path, a `replace` or a `go.work`.
 - **Go.** `go/go.mod` requires `github.com/tabnas/{json,jsonic,parser,support,yaml}/go`
   at their latest versions, with no `replace`.
 - **Rust.** `rs/Cargo.toml` takes `tabnas` (package `tabnas-parser`),
-  `tabnas-json`, `tabnas-jsonic` and `tabnas-yaml` by path from sibling
-  checkouts, and for the tests `tabnas-support` and `tabnas-debug`. The
-  committed manifest stays path-only; `crates-release.yml` rewrites the
-  paths when it publishes. `rs/Cargo.lock` is committed and
-  `ci/rust/run.sh` holds it to the manifest, exempting only the
-  siblings' recorded versions.
+  `tabnas-json`, `tabnas-jsonic` and `tabnas-yaml` from crates.io, and
+  for the tests `tabnas-support` and `tabnas-debug`, each at its latest
+  release. `rs/Cargo.lock` is committed, and `ci/rust/run.sh` runs every
+  cargo command `--locked`, so the gate tests the resolution the lock
+  records. `crates-release.yml` publishes the manifest as committed.
+  Until 10 December 2026 the manifest took these crates by path from
+  sibling checkouts, which the maintainer ruled wrong that day.
 - **`@tabnas/expr` is a TypeScript dependency, and not yet a Go or Rust
   one.** The maintainer instructed it on 2026-11-09 (the plan's
   Decision 7): a peer mirrored as a `"*"` devDependency, for the
   resolver, which is built on expr's tree layer. That layer shipped in
-  expr 0.5.20, and `ci.yml` names `expr` in the shared workflow's
-  `deps`. The resolver now needs what tabnas/expr#117 added to the fold,
+  expr 0.5.20. The resolver now needs what tabnas/expr#117 added to the fold,
   a step budget and `site.written`, which shipped in expr 0.6.4. With an
   older expr installed it throws the `TypeError` of `checkFold`, except
   under `refs: 'pointer'`, which the preset sets.
@@ -1704,11 +1729,13 @@ jsonic itself, as TypeScript does. `TestMakeMatchesYamlMakeJsonic` and
 `make_matches_tabnas_yaml_make` hold the spelled-out construction to the
 yaml package's own.
 
-**Two dev models.** Isolated: `npm install` resolves everything from the
-registry, and `go test` from the proxy; Rust needs the sibling checkouts
-either way. Linked: clone the siblings and run admin's `make link`, which
-symlinks `ts/node_modules/@tabnas/*` to them without editing a tracked
-file. CI does the linked model with the siblings `ci.yml` names.
+**Every build resolves from the registries.** `npm install` resolves
+everything from the npm registry, `go test` from the module proxy, and
+cargo from crates.io, and CI does exactly that. For local work across
+repositories, admin's `make link` symlinks `ts/node_modules/@tabnas/*`
+to sibling checkouts without editing a tracked file. Nothing it links is
+committed, and a run against a link says nothing of a release: see
+"Never commit the local wiring".
 
 ## Authority and alignment rules
 
@@ -1844,8 +1871,7 @@ go build ./... && go vet ./...
 go test ./...   # the package tests, the shared fixtures and the doc examples
 ```
 
-Rust, from `rs/`, with `parser`, `json`, `jsonic`, `yaml`, `support` and
-`debug` checked out beside this repository:
+Rust, from `rs/`, with every crate from crates.io:
 
 ```bash
 cargo build --all-targets
@@ -1853,8 +1879,8 @@ cargo test --all-targets && cargo test --doc
 cargo clippy --all-targets --all-features -- -D warnings
 ```
 
-`ci/rust/run.sh` is the full Rust gate: it adds `cargo fmt --check`, the
-lockfile check and the MSRV toolchain. The repo-root
+`ci/rust/run.sh` is the full Rust gate: it adds `cargo fmt --check`,
+`--locked` on every command and the MSRV toolchain. The repo-root
 [`Makefile`](Makefile) wraps all three runtimes: `make build|test|clean`,
 `make test-rs` for the Rust loop alone, `make prose` and
 `make prose-counts` for Vale.
@@ -1950,9 +1976,13 @@ node tools/apidef-preset.cjs ../apidef --ref 0f41ce1 --corpus .corpus/src --rows
   at the branch that holds apidef's side of T1 and T2,
   `claude/jolly-maxwell-jhjgus`, which
   [`docs/design/apidef-swap/`](docs/design/apidef-swap/README.md)
-  describes. It works in temporary worktrees of that clone and changes
-  no tracked file there; its one write is the link
-  `ts/node_modules/@tabnas/openapi`, made only when it is absent. It
+  describes. It works in temporary worktrees of that clone and writes
+  nothing else there, neither a tracked file nor anything in its
+  `node_modules`. The worktrees share a `node_modules` of the gate's
+  own, with a link to each package the clone has installed, and
+  `@tabnas/openapi` a link to this checkout's `ts/`. So it runs whether
+  the clone has the published package installed, as apidef's branch
+  declares it since 10 December 2026, or not. It
   ends with 0 for a pass, 1 for a failure, 2 when it could not run, and
   3 when apidef at that commit does not import this package, so that
   the run proved nothing about it. The candidate is the branch, and
@@ -2025,8 +2055,9 @@ what a failure is does run in `npm test`, on small inline values:
 
 ## Releasing
 
-**The restamp for this repository merged on 2 December 2026, its
-workflows are live, and nothing is published yet.** Admin has a
+**The restamp for this repository merged on 2 December 2026, and its
+workflows are live. npm has 0.1.1, published by hand on 10 December
+2026, and Go and the crate are first released with 0.1.2.** Admin has a
 template for each
 of `release.yml`, `crates-release.yml`, `deps-gate.yml`,
 `notify-status.yml`, `scorecard.yml` and `ci.yml`
@@ -2045,11 +2076,21 @@ npm about `@tabnas/openapi` where it decides whether to publish, and
 `clib-release.yml` builds `libtabnasopenapi`.
 [`ci/README.md`](ci/README.md) has the record.
 
-`@tabnas/openapi` is not on npm. A new package's first publish is the
-maintainer's, by hand, and its trusted publisher follows (admin ADR-5,
-and `rollout/setup-npm-trusted-publishing.sh` there). Do not dispatch
-`release.yml` before both: its publish step would have no publisher to
-exchange its token with.
+A new package's first publish is the maintainer's, by hand, and its
+trusted publisher follows (admin ADR-5, and
+`rollout/setup-npm-trusted-publishing.sh` there). The first publish of
+`@tabnas/openapi` was 0.1.1, by hand, from the commit `ts/v0.1.1`
+names. Do not dispatch `release.yml` before the trusted publisher is
+there: its publish step would have no publisher to exchange its token
+with. The run that the push of `ts/v0.1.1` started met exactly that,
+and published nothing.
+
+At that commit only the two TypeScript version sites said 0.1.1, so a
+`go/v0.1.1` tag, which has to name the same commit, would have released
+a Go module whose `VERSION` says 0.1.0, and the Go proxy keeps a module
+version for good. So 0.1.1 is npm's alone, and Go and the crate are
+first released with 0.1.2, with every version site moved together.
+[`docs/design/handover.md`](docs/design/handover.md) has the steps.
 
 What a dispatch releases is decided by its `go` input. With it false,
 the run publishes the npm package and writes `ts/v*`, and nothing else.
@@ -2126,8 +2167,8 @@ accepts the publish.
 ### Never commit the local wiring
 
 Testing against unreleased siblings means symlinked `node_modules`,
-`replace` directives, a `go.work` and, for Phase 2, a local expr
-checkout. None of it may reach a commit, and `git add -A` is how it does.
+`replace` directives, a `go.work`, a Cargo `path` and, for Phase 2, a
+local expr checkout. None of it may reach a commit, and `git add -A` is how it does.
 Stage deliberately (`git add <path>`) and read `git status --short`
 before every commit. `deps-gate.yml` calls the org's dependency gate,
 which refuses a committed dependency that names a local path.
@@ -2257,20 +2298,21 @@ rules, graph, config and ABNF) equals the model of the base grammar
 alone. It resolves debug dynamically and skips when it is absent.
 
 `rs/tests/debug_model_test.rs` is the Rust half, against
-`tabnas_yaml::make()` and `tabnas_json::make()`; it fails, never skips,
-when the sibling checkout is missing. There is no Go equivalent.
+`tabnas_yaml::make()` and `tabnas_json::make()`, with `tabnas-debug` a
+dev-dependency from crates.io, so it always runs. There is no Go
+equivalent.
 
 ## CI
 
 - `.github/workflows/ci.yml` is a caller of the org-shared
-  `tabnas/.github/.github/workflows/polyglot-ci.yml@main`, with
-  `deps: "parser support debug json jsonic yaml expr"`, the siblings
-  that workflow clones and links; `expr` is there for the resolver, which
-  builds on its tree layer. Its operating systems, Node and Go versions
-  and steps live in that shared workflow and are not restated here.
-- `.github/workflows/rust.yml` clones `parser`, `json`, `jsonic`, `yaml`,
-  `support` and `debug` beside the checkout and runs `ci/rust/run.sh` on
-  the MSRV in `rs/Cargo.toml`.
+  `tabnas/.github/.github/workflows/polyglot-ci.yml@main`, with no
+  `deps`, so that workflow clones and links no other repository: the
+  TypeScript job installs from npm and the Go job resolves from the
+  module proxy. Its operating systems, Node and Go versions and steps
+  live in that shared workflow and are not restated here.
+- `.github/workflows/rust.yml` runs `ci/rust/run.sh` on the MSRV in
+  `rs/Cargo.toml`, with every crate from crates.io and no other
+  repository cloned.
 - `.github/workflows/docs.yml` runs Vale and the counts check on any
   change to a gated page or the prose configuration.
 

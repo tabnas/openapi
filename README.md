@@ -35,7 +35,7 @@ go get github.com/tabnas/openapi/go@latest
 ```
 
 The Rust crate, `tabnas-openapi` in [`rs/`](rs/), takes its tabnas crates
-from sibling checkouts; [`rs/README.md`](rs/README.md) has the setup.
+from crates.io; [`rs/README.md`](rs/README.md) has the setup.
 
 ## One example
 
