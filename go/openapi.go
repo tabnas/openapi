@@ -36,7 +36,7 @@ import (
 // "version": the release orchestrator rewrites both, and
 // TestVersionMatchesPackageJSON fails the build if they drift. Mirrors
 // `VERSION` in ts/src/openapi.ts and rs/src/lib.rs.
-const VERSION = "0.1.0"
+const VERSION = "0.1.2"
 
 // Defaults are the plugin's option defaults. There are none: raw mode
 // needs none, and the resolver's options will belong to the resolver.
