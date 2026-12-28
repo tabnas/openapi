@@ -343,7 +343,8 @@ they read as deep as they did.
 
 **W14, as its repair measured it.** The repair is tabnas/yaml#157,
 which the maintainer ruled for on 4 December 2026, which merged that
-day, and which no release has yet. The misreading is wider than the
+day, and which `@tabnas/yaml` 0.5.35, published on 25 December 2026,
+is the first release to have. The misreading is wider than the
 shape above. The comment need not run over a line break:
 `a: /* c */ [x, y]` gives a list of the one string `x, y]`. A bracket
 or a quote in a comment inside a flow collection is counted, so
@@ -836,11 +837,13 @@ to what its documents resolve to.
 Begun on the maintainer's word of 26 November 2026, and section 11 has
 the record. Items 1, 2, 3 and 6 are built, and item 5 is done: apidef's
 branch merged on 12 December 2026, and aontu's pins were not in the way
-(section 11). Item 4 is the maintainer's: npm has had 0.1.1 since
-10 December 2026, published by hand, and 0.1.2 since 28 December 2026,
-published by `release.yml`; crates.io has had the crate's 0.1.2, its
-first publish, since the same day, published by hand; and the Go module
-is first released with 0.1.2, which is still to come.
+(section 11). Item 4 is done but for the C library's GitHub Release. npm
+has had 0.1.1 since 10 December 2026, published by hand, and 0.1.2 since
+28 December 2026, published by `release.yml`; crates.io has had the
+crate's 0.1.2, its first publish, since the same day, published by hand;
+and `release.yml` released the Go module's v0.1.2 the same day, and left
+the C library's GitHub Release a draft, since GitHub found no macOS
+runner for its darwin build.
 
 ## 5. Keeping the repository consistent meanwhile
 
@@ -965,6 +968,37 @@ holds, the ledger says what changed, and its documentation page says
 what the code does.
 
 ## 11. What each revision changed
+
+**On the release of 0.1.2**, on 28 December 2026:
+
+- **npm.** `release.yml`, dispatched on `main` with `go` false, run
+  52310140559, published 0.1.2 over npm's trusted publishing, with a
+  SLSA provenance attestation, and wrote `ts/v0.1.2` at 524c385, the
+  head of `main` since tabnas/openapi#22 merged. The dispatch of
+  26 December 2026, run 51954924403, had met a trust record that did not
+  match, and npm refused both of its attempts with E404, so nothing was
+  published then. The maintainer set the record up again.
+- **The crate.** Its first publish, 0.1.2, was the maintainer's, by
+  hand, the same day. Admin's `tasks/crates/tp-create.sh rest`, which
+  makes the crate's two trusted-publisher entries, stopped at its first
+  request, since zsh read `$r:release.yml` as the `:r` modifier. The
+  maintainer made the two entries directly, and the script's repair is
+  admin's.
+- **Go and the C library.** `release.yml`, dispatched again with `go`
+  true, run 52315391288, found 0.1.2 on npm and on crates.io and
+  published nothing to either. It wrote `go/v0.1.2` at 524c385, which
+  the Go module proxy serves. GitHub found no macOS runner for the C
+  library's darwin build in 15 minutes and cancelled it, and again on a
+  re-run of the failed jobs, so the job that publishes the GitHub
+  Release did not run, and the Release is a draft.
+- **The check** of "Releasing" in `AGENTS.md` passed: npm's `gitHead`,
+  `ts/v0.1.2`, `go/v0.1.2` and the release commit recorded before the
+  dispatches name 524c385. T6's item 4 is done but for the C library's
+  GitHub Release.
+- **W14's repair is released.** `@tabnas/yaml` 0.5.35, published on
+  25 December 2026 from fcb8ff1, two commits after tabnas/yaml#157, is
+  the first release with it. Section 2.3 and the guide say so, and what
+  else follows from it is open, as the handover's item 4 lists.
 
 **On apidef's merge**, on 16 December 2026:
 

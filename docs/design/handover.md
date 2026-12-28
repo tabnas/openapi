@@ -18,10 +18,10 @@ not on it: tabnas/openapi#22, then open; a change to the apidef gate,
 held until the release; and the pull requests that bring the rest of the
 fleet to published releases. The same session brought it up to date on
 28 December 2026, in the pull request of item 2, once tabnas/openapi#22
-had merged and npm and crates.io had 0.1.2: what "Where the work
-stands" says of the release, of apidef and of the apidef gate, items 1
-and 2, and the rows of the suite and the apidef gate under "The gates,
-and their last runs". The rest is as it was on 17 December.
+had merged and 0.1.2 was released: what "Where the work stands" says of
+the release, of apidef and of the apidef gate, items 1 and 2, what item
+4 says of W14, and the rows of the suite and the apidef gate under "The
+gates, and their last runs". The rest is as it was on 17 December.
 
 Read [`AGENTS.md`](../../AGENTS.md) first. It is the guide to this
 repository, and it loads by itself as `CLAUDE.md`. Since
@@ -35,16 +35,19 @@ say. A session that hands over rewrites it.
 
 ## Where the work stands
 
-- **The TypeScript package is built, and npm has it; the rest of its
-  release is open.** T0 to T6 of
-  [`typescript-plan.md`](typescript-plan.md) are done, all but T6's
-  item 4, the release, of which the Go module is still to come: npm has
-  0.1.1 and 0.1.2, and crates.io the crate's 0.1.2. Item 5, apidef's
-  merge after it, is done:
-  voxgig/apidef#230 merged on 12 December 2026. The plan holds the
-  record of every phase and every decision the maintainer has taken up
-  to the first publish, and the change of item 2 below brings its record
-  of item 5 up to date.
+- **The TypeScript package is built, and 0.1.2 is released but for the C
+  library's GitHub Release.** T0 to T6 of
+  [`typescript-plan.md`](typescript-plan.md) are done but for that part
+  of T6's item 4, the release: npm has 0.1.1 and 0.1.2, crates.io has
+  the crate's 0.1.2, and the Go module proxy serves the module's v0.1.2.
+  The GitHub Release `go/v0.1.2` is a draft with the Linux and Windows
+  libraries and `manifest.json` on it: GitHub found no macOS runner for
+  its darwin build, twice, and the job that publishes it did not run.
+  Item 1 below says what finishes it. Item 5, apidef's merge after the
+  release, is done: voxgig/apidef#230 merged on 12 December 2026. The
+  plan holds the record of every phase and every decision the maintainer
+  has taken up to the release, and the change of item 2 below brings its
+  record of items 4 and 5 up to date.
 - **The workflows the release needs are live.** The restamp merged on
   2 December 2026, as tabnas/openapi#15 and tabnas/admin#171, and its
   seven staged workflow files were promoted on 4 December 2026, as
@@ -55,19 +58,21 @@ say. A session that hands over rewrites it.
   which merged on 4 December 2026. The dry run of admin's
   `tasks/adopt-clib.sh` at e75adb0 of admin found this repository
   current, and nothing that script reads has changed in admin since.
-- **npm has 0.1.1 and 0.1.2, crates.io has 0.1.2, and no Go module
-  version is tagged.** The maintainer published `@tabnas/openapi` 0.1.1
-  by hand on 10 December 2026, from 0bd03b8, which `ts/v0.1.1` names;
-  npm also holds a `0.0.0-stage` from the same hour. `release.yml`
-  published 0.1.2 on 28 December 2026, over npm's trusted publishing,
-  from 524c385, which `ts/v0.1.2` names. The maintainer published the
-  crate, `tabnas-openapi` 0.1.2, by hand the same day, its first
-  publish: crates.io has it since 14:13 UTC. `release.yml` has run three
-  times: on the push of `ts/v0.1.1`, a run that met no trusted
-  publisher; dispatched on 26 December 2026, a run whose two attempts
-  met a trust record that did not match; and dispatched on 28 December
-  2026, the run that published 0.1.2. The first two published nothing
-  and wrote no tag.
+- **0.1.2 is on npm, crates.io and the Go module proxy.** The maintainer
+  published `@tabnas/openapi` 0.1.1 by hand on 10 December 2026, from
+  0bd03b8, which `ts/v0.1.1` names; npm also holds a `0.0.0-stage` from
+  the same hour. `release.yml` published 0.1.2 on 28 December 2026, over
+  npm's trusted publishing, from 524c385, which `ts/v0.1.2` names. The
+  maintainer published the crate, `tabnas-openapi` 0.1.2, by hand the
+  same day, its first publish: crates.io has it since 14:13 UTC.
+  `release.yml` has run four times: on the push of `ts/v0.1.1`, a run
+  that met no trusted publisher; dispatched on 26 December 2026, a run
+  whose two attempts met a trust record that did not match; and
+  dispatched twice on 28 December 2026, once with `go` false, the run
+  that published 0.1.2 to npm, and once with `go` true, the run that
+  wrote `go/v0.1.2` at 524c385 and made the C library's GitHub Release,
+  which is still a draft. The first two published nothing and wrote no
+  tag.
 - **`main`'s CI is green since tabnas/openapi#22 merged.** At 0bd03b8
   only the two TypeScript version sites said 0.1.1, and the Go and Rust
   sites said 0.1.0, so the tests that hold those sites to
@@ -81,8 +86,8 @@ say. A session that hands over rewrites it.
   macOS and Windows, `Rust`, `deps-gate`, `Docs`, `scorecard` and the
   code-quality runs. A `go/v0.1.1` tag at 0bd03b8 would have released a
   Go module whose `VERSION` says 0.1.0, which the Go proxy keeps for
-  good, so 0.1.1 is npm's alone, and Go and the crate are first released
-  with 0.1.2.
+  good, so 0.1.1 is npm's alone, and Go and the crate were first
+  released with 0.1.2.
 - **tabnas/openapi#22 merged on 25 December 2026**, squashed as
   524c385, which was step 1 of item 1. It moved every version site to
   0.1.2. It took every crate from crates.io at its latest release, where
@@ -136,12 +141,14 @@ say. A session that hands over rewrites it.
 
 ### 1. The release of 0.1.2
 
-It is the maintainer's: a release dispatch and a crate's first publish
-wait on the maintainer's word. The maintainer chose this course on
-10 December 2026: 0.1.2 everywhere, with 0.1.1 left npm's alone. The
-steps are in this order, each on the one before. Steps 1 to 3 are done,
-and so is step 4 but for the crate's two trusted-publisher entries: npm
-and crates.io have 0.1.2.
+It is done but for the C library's GitHub Release, and stays here as the
+record of how a first release went. It was the maintainer's: a release
+dispatch and a crate's first publish waited on the maintainer's word.
+The maintainer chose this course on 10 December 2026: 0.1.2 everywhere,
+with 0.1.1 left npm's alone. The steps were in this order, each on the
+one before, and all six were taken by 28 December 2026: npm and
+crates.io have 0.1.2, and the Go module proxy serves v0.1.2. Step 5 left
+the GitHub Release `go/v0.1.2` a draft.
 
 1. **tabnas/openapi#22 merged**, on 25 December 2026, squashed as
    524c385. It moved every version site to 0.1.2, so the version tests
@@ -173,36 +180,52 @@ and crates.io have 0.1.2.
    crate from that tag. Its manifest names only crates.io versions, so
    the rewrite it takes from `crates-release.yml` finds nothing to
    change, and the verification build runs `--locked` on the committed
-   lock. The maintainer published `tabnas-openapi` 0.1.2 that way on
+   lock. The maintainer published `tabnas-openapi` 0.1.2 by hand on
    28 December 2026, and crates.io has it since 14:13 UTC, published by
    a user, not by trusted publishing. Then the crate's two
    trusted-publisher entries, for `release.yml` and
-   `crates-release.yml`, which need the crate to exist. They are not
-   made yet. Admin's `tasks/crates/tp-create.sh rest` stopped at its
-   first request: it runs under zsh, which reads the unbraced
-   expansions on its line 26, `$r:release.yml` and
-   `$r:crates-release.yml`, as the `:r` and `:c` modifiers, so it asked
-   crates.io for the crate `tabnas-csselease.yml`, was refused, and
-   created nothing. It never worked in that form. A fix, braces, goes to
-   tabnas/admin in a pull request of its own, and meanwhile the two
-   entries are made directly. Every other crate in the script's lists
-   has its entries already: the latest version of each was published by
-   its release workflow over trusted publishing. Step 5 does not need
-   the two: `crates-release.yml` asks crates.io first, finds 0.1.2, and
-   skips the token exchange. They are needed from the next release on.
-5. **`release.yml` dispatched on `main` with `go` true.** npm has 0.1.2,
-   so the run publishes nothing there. It writes `go/v0.1.2` at the
-   commit of `ts/v0.1.2`, whatever has merged since, attaches the C
-   library to a GitHub Release, and its `crates` job finds 0.1.2 on
-   crates.io and publishes nothing.
-6. **The check** in the last step of "Releasing" in `AGENTS.md`: npm's
-   `gitHead` and both tags name the one commit.
+   `crates-release.yml`, which need the crate to exist. Admin's
+   `tasks/crates/tp-create.sh rest` stopped at its first request: it
+   runs under zsh, which reads the unbraced expansions on its lines 26
+   and 27, `$r:release.yml` and `$r:crates-release.yml`, as the `:r` and
+   `:c` modifiers, so it asked crates.io for the crate
+   `tabnas-csselease.yml`, was refused, and created nothing. It never
+   worked in that form. A fix, braces, goes to tabnas/admin in a pull
+   request of its own. The maintainer made the two entries directly the
+   same day. crates.io shows a crate's trusted publishers only to its
+   owners, so this page has the maintainer's word for them. Every other
+   crate in the script's lists has its entries already: the latest
+   version of each was published by its release workflow over trusted
+   publishing. Step 5 did not need the two: `crates-release.yml` asked
+   crates.io first, found 0.1.2, and skipped the token exchange. The
+   next release is the first to use them.
+5. **`release.yml` dispatched on `main` with `go` true**, run
+   52315391288 on 28 December 2026, at 14:28 UTC, with `main` still at
+   524c385. npm had 0.1.2, so the run published nothing there. It wrote
+   `go/v0.1.2` at the commit of `ts/v0.1.2`, and the Go module proxy
+   serves v0.1.2 from it. Its `crates` job found 0.1.2 on crates.io and
+   published nothing. Its C library job made the GitHub Release
+   `go/v0.1.2` as a draft and attached the Linux and Windows libraries
+   and `manifest.json` to it. GitHub found no macOS runner for the
+   darwin build in 15 minutes and cancelled it, and again on a re-run of
+   the run's failed jobs, from 14:47 UTC. The darwin build is
+   best-effort: a failure there does not stop the release, but a
+   cancellation does, since the job that publishes the Release then does
+   not run. So the Release is a draft. A re-run of the failed jobs once
+   a macOS runner is free finishes it. Or the maintainer publishes the
+   draft as it stands, without darwin, which `manifest.json` already
+   records, and a dispatch of `clib-release.yml` with `darwin_only` true
+   attaches the darwin libraries later.
+6. **The check** in the last step of "Releasing" in `AGENTS.md` passed:
+   npm's `gitHead` for 0.1.2, `ts/v0.1.2`, `go/v0.1.2` and the release
+   commit recorded before the dispatches all name 524c385.
 
-From then on a release is the org's standard one, as "Releasing" in
+From now on a release is the org's standard one, as "Releasing" in
 `AGENTS.md` has it. Admin's `publish.sh` lists this repository in its
-release order, and the comment above the list says why a release wave
-must not reach it before the first publish. Until step 5 is done, a
-wave names its repositories.
+release order, and the comment above the list said why a release wave
+must not reach it before the first publish. The pull request in admin
+that repairs `tp-create.sh` brings that comment, and admin's page of
+crates steps, up to date.
 
 ### 2. The apidef gate, against the release
 
@@ -412,14 +435,16 @@ tabnas/openapi#19.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
   after a `/* */` comment is misread. Its repair is tabnas/yaml#157, in
   every implementation there, with shared fixtures, merged on
-  4 December 2026 as 6db88af of that repository. No release has it:
-  `@tabnas/yaml` 0.5.34, the latest, was published from a commit before
-  that merge, and a release of `@tabnas/yaml` waits on the maintainer's
-  word. After one, three things follow here: cases 9 and 10 of
-  `test/long/parse.json`, and `ts/test/hostile.test.ts`, can hold what
-  they count; the gotcha in `AGENTS.md` and the paragraphs of the
-  plan's section 2.3 are rewritten; and the peer floor moves to that
-  release if a test here comes to need the repaired reading, which
+  4 December 2026 as 6db88af of that repository. `@tabnas/yaml` 0.5.35,
+  published on 25 December 2026 from fcb8ff1, two commits after that
+  merge, is the first release to have it: read through this package on
+  28 December 2026 with 0.5.35 installed, both shapes give their items
+  as written. So three things follow here, and are open: cases 9 and 10
+  of `test/long/parse.json`, and `ts/test/hostile.test.ts`, can hold
+  what they count; the gotcha in `AGENTS.md` and the paragraphs of the
+  plan's section 2.3 are rewritten, beyond what each said of a release,
+  which the pull request of item 2 corrects; and the peer floor moves to
+  0.5.35 if a test here comes to need the repaired reading, which
   `tools/peer-floors.cjs` measures.
 - **Two changes in admin**, as tabnas/admin#173, merged on 4 December
   2026 as e75adb0 of admin. `check_ci_promotion` in admin's
