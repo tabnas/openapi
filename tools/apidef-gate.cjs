@@ -234,23 +234,29 @@ const childEnv = () => ({ ...process.env, PATH: Path.dirname(process.execPath) +
 
 // ---- step 1: ground ----
 
-// A Node version against an `engines` range of comparators (>=, >, <=, <, =).
+// A version against a range of comparators (>=, >, <=, <, =), or null for a
+// range with a part this does not read. Every part is read before any is
+// judged. To npm a partial version is a range of its own (0.1 is 0.1.x), so
+// it reads as zeros only after >= and <.
 function satisfies(version, range) {
   const num = (v) => v.replace(/^v/, '').split('.').map((n) => Number(n) || 0)
   const cmp = (a, b) => {
     for (let i = 0; i < 3; i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) - (b[i] ?? 0)
     return 0
   }
-  const have = num(version)
+  const comparators = []
   for (const part of range.trim().split(/\s+/)) {
     const m = /^(>=|<=|>|<|=)?v?(\d+(?:\.\d+){0,2})$/.exec(part)
     if (!m) return null
-    const c = cmp(have, num(m[2]))
     const op = m[1] ?? '='
-    const ok = { '>=': 0 <= c, '<=': 0 >= c, '>': 0 < c, '<': 0 > c, '=': 0 === c }[op]
-    if (!ok) return false
+    if (m[2].split('.').length < 3 && '>=' !== op && '<' !== op) return null
+    comparators.push([op, num(m[2])])
   }
-  return true
+  const have = num(version)
+  return comparators.every(([op, want]) => {
+    const c = cmp(have, want)
+    return { '>=': 0 <= c, '<=': 0 >= c, '>': 0 < c, '<': 0 > c, '=': 0 === c }[op]
+  })
 }
 
 function ground(opts, report) {

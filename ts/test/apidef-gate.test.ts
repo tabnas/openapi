@@ -264,6 +264,15 @@ describe('apidef gate: which copy of this package each side runs', () => {
     assert.strictEqual(G.notRelease(it, '>=0.1.1'), null)
     // A range the gate cannot read is not held against it.
     assert.strictEqual(G.notRelease(it, '^0.1.0 || ^0.2.0'), null)
+    // Nor is one it can read in part: a comparator that fails does not
+    // stand in for the part it cannot read, which npm may satisfy.
+    assert.strictEqual(G.notRelease(it, '>=0.1.2 || >=0.1.1'), null)
+    // To npm a partial version is a range of its own, 0.1 being 0.1.x, so
+    // it reads as zeros only after >= and <.
+    assert.strictEqual(G.notRelease(it, '0.1'), null)
+    assert.strictEqual(G.notRelease(it, '=0.1'), null)
+    assert.strictEqual(G.notRelease(it, '<=0.1'), null)
+    assert.strictEqual(G.notRelease(it, '>=0.1 <0.2'), null)
   })
 
   test('nothing installed, a link, or a copy that is no release, is refused and named', () => {
@@ -284,6 +293,10 @@ describe('apidef gate: which copy of this package each side runs', () => {
     assert.match(String(over), /is 0\.1\.2, where npm's record says it installed 0\.1\.1/)
     const old = G.notRelease({ path: release, kind: 'copy', version: '0.1.1', resolved: fetched, recorded: '0.1.1' }, '>=0.1.2')
     assert.match(String(old), /0\.1\.1 installed, outside the range >=0\.1\.2/)
+    const below = G.notRelease({ path: release, kind: 'copy', version: '0.1.1', resolved: fetched, recorded: '0.1.1' }, '>=0.2')
+    assert.match(String(below), /0\.1\.1 installed, outside the range >=0\.2/)
+    const above = G.notRelease({ path: release, kind: 'copy', version: '0.2.0', resolved: fetched, recorded: '0.2.0' }, '>=0.1 <0.2')
+    assert.match(String(above), /0\.2\.0 installed, outside the range >=0\.1 <0\.2/)
   })
 
   test('each side is held to its own copy, and to loading no other', () => {
