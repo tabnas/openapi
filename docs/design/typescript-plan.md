@@ -837,7 +837,10 @@ Begun on the maintainer's word of 26 November 2026, and section 11 has
 the record. Items 1, 2, 3 and 6 are built, and item 5 is done: apidef's
 branch merged on 12 December 2026, and aontu's pins were not in the way
 (section 11). Item 4 is the maintainer's: npm has had 0.1.1 since
-10 December 2026, and Go and the crate are first released with 0.1.2.
+10 December 2026, published by hand, and 0.1.2 since 28 December 2026,
+published by `release.yml`; crates.io has had the crate's 0.1.2, its
+first publish, since the same day, published by hand; and the Go module
+is first released with 0.1.2, which is still to come.
 
 ## 5. Keeping the repository consistent meanwhile
 
