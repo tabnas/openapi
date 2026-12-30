@@ -1974,8 +1974,13 @@ node tools/apidef-preset.cjs ../apidef --ref 0f41ce1 --corpus .corpus/src --rows
   `voxgig/apidef`'s own TypeScript suite on this checkout's build, and
   compares apidef's guide and model, for its test definitions and
   `test/petstore/`, with those apidef makes with the release of this
-  package that it installs. apidef imports this package since its side
-  of T1 and T2 merged, as voxgig/apidef#230, on 12 December 2026, which
+  package that it installs. An output is written down with each distinct
+  value in it once (`tools/apidef-gate/values.cjs`), and two are written
+  the same exactly where their plain JSON is the same. Plain JSON copies
+  a schema out for each path to it, and comes to 55 GB for one of
+  apidef's definitions, `deep-share-def.json`. apidef imports this
+  package since its side of T1 and T2 merged, as voxgig/apidef#230, on
+  12 December 2026, which
   [`docs/design/apidef-swap/`](docs/design/apidef-swap/README.md)
   describes. The gate needs a clone of apidef at a commit of its
   `main`, with `npm ci` run in its `ts/`, which installs that release

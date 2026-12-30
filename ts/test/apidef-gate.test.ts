@@ -8,7 +8,10 @@
 // clone of apidef, so it is run by hand and not here. What is run here is
 // the code that decides: which of apidef's test files are descriptions,
 // and whether two outputs differ. If that code stopped seeing a
-// difference, the gate would report a regression as identical. Which copy
+// difference, the gate would report a regression as identical. How an
+// output is written down is part of that, and it has to take one step for
+// each distinct value, whatever the output shares: apidef's own
+// definitions have one whose plain JSON cannot be written. Which copy
 // of this package each side runs: this checkout in the candidate, and in
 // the base the release apidef has installed, never a link and never this
 // checkout, or the comparison would be equal by construction. And the
@@ -20,6 +23,7 @@
 
 import { after, describe, test } from 'node:test'
 import assert from 'node:assert'
+import { spawnSync } from 'node:child_process'
 import {
   existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync,
   rmSync, symlinkSync, writeFileSync,
@@ -71,8 +75,11 @@ type Gate = {
   removeModules(dest: string): void
 }
 
+type Values = { write(output: unknown): string; read(text: string): any }
+
 // At runtime this file is in ts/dist-test, so the repository root is two up.
 const G: Gate = require(join(__dirname, '..', '..', 'tools', 'apidef-gate.cjs'))
+const V: Values = require(join(__dirname, '..', '..', 'tools', 'apidef-gate', 'values.cjs'))
 
 // One run of apidef on one definition, as tools/apidef-gate/model.cjs writes it.
 function output(change: (out: any) => void = () => {}): string {
@@ -86,7 +93,21 @@ function output(change: (out: any) => void = () => {}): string {
     apimodel: { main: { kit: { entity: { pet: { fields: [{ name: 'id', type: '`$STRING`' }] } } } } },
   }
   change(out)
-  return JSON.stringify(out)
+  return V.write(out)
+}
+
+// A map that holds the one under it twice, and that one the next, down to
+// `leaf`: a map more for each layer, and twice the paths.
+function ladder(layers: number, leaf: object): any {
+  let at: object = leaf
+  for (let i = 0; i < layers; i++) at = { id: i, left: at, right: at }
+  return at
+}
+
+// A map, and how many times its members have been listed.
+function counted(map: object): { map: any; times: () => number } {
+  let n = 0
+  return { map: new Proxy(map, { ownKeys: (t) => (n++, Reflect.ownKeys(t)) }), times: () => n }
 }
 
 const item = { label: 'inline' }
@@ -167,7 +188,7 @@ describe('apidef gate: comparing two outputs', () => {
   })
 
   test('two runs that fail the same way compare as identical, and say that they failed', () => {
-    const failed = JSON.stringify({ error: 'no servers' })
+    const failed = V.write({ error: 'no servers' })
     const c = G.compareOne(item, failed, failed)
     assert.strictEqual(c.byteIdentical, true)
     assert.deepStrictEqual(c.errors, { candidate: 'no servers', base: 'no servers' })
@@ -183,8 +204,116 @@ describe('apidef gate: comparing two outputs', () => {
   })
 
   test('sizes are in bytes', () => {
-    const c = G.compareOne(item, JSON.stringify({ ok: true, guide: { name: 'é' } }), JSON.stringify({ ok: true, guide: { name: 'e' } }))
+    const c = G.compareOne(item, V.write({ ok: true, guide: { name: 'é' } }), V.write({ ok: true, guide: { name: 'e' } }))
     assert.strictEqual(c.bytes.candidate, c.bytes.base + 1)
+  })
+
+  test('outputs with more paths than can be written compare all the same', () => {
+    const at = (leaf: object) => output((o) => { o.apimodel.main.kit.entity.pet.res = ladder(60, leaf) })
+    assert.strictEqual(G.compareOne(item, at({ type: 'string' }), at({ type: 'string' })).byteIdentical, true)
+    const c = G.compareOne(item, at({ type: 'string' }), at({ type: 'number' }))
+    assert.strictEqual(c.outputIdentical, false)
+    assert.deepStrictEqual(c.first, {
+      at: '/apimodel/main/kit/entity/pet/res' + '/left'.repeat(60) + '/type', candidate: '"string"', base: '"number"',
+    })
+    const inGuide = (leaf: object) => output((o) => { o.guide.def$ = ladder(60, leaf) })
+    const copies = G.compareOne(item, inGuide({ type: 'string' }), inGuide({ type: 'number' }))
+    assert.strictEqual(copies.byteIdentical, false)
+    assert.strictEqual(copies.outputIdentical, true)
+    assert.strictEqual(copies.first?.at, '/guide/def$' + '/left'.repeat(60) + '/type')
+  })
+})
+
+describe('apidef gate: an output, written down', () => {
+  const shared = { type: 'string' }
+  const samples: unknown[] = [
+    {}, [], [[]], [{}, []], { a: null, b: true, c: 1.5, d: 'x', e: '', f: -3 },
+    { a: [0], b: [[0]], c: { 0: 0 } }, [1, [1], [[1]]],
+    { '200': { a: 1 }, default: { a: 1 }, 'a/b~c': 'é\u2028"\\' },
+    JSON.parse('{"__proto__": {"x": 1}, "constructor": [{"__proto__": 2}]}'),
+    { a: shared, b: [shared, shared], c: { type: 'string' } },
+    ladder(8, { type: 'string' }),
+  ]
+
+  test('it reads back as the same JSON, in the same order', () => {
+    for (const sample of samples) {
+      assert.strictEqual(JSON.stringify(V.read(V.write(sample))), JSON.stringify(sample))
+    }
+  })
+
+  test('two texts are the same exactly where the plain JSON is, whatever is shared', () => {
+    const copies = samples.map((s) => JSON.parse(JSON.stringify(s)))
+    const more = [{ a: 1, b: 2 }, { b: 2, a: 1 }, { a: '1' }, { a: 1 }, { a: [1] }, { a: { 0: 1 } }, [{ a: 1 }]]
+    const all = [...samples, ...copies, ...more]
+    for (const a of all) {
+      for (const b of all) {
+        assert.strictEqual(V.write(a) === V.write(b), JSON.stringify(a) === JSON.stringify(b),
+          JSON.stringify(a) + ' and ' + JSON.stringify(b))
+      }
+    }
+  })
+
+  test('what plain JSON leaves out or rewrites, it leaves out or rewrites', () => {
+    const odd = { a: undefined, b: () => 1, c: [undefined, () => 1], d: NaN, e: new Date(0), f: Object.create(null) }
+    assert.strictEqual(JSON.stringify(V.read(V.write(odd))), JSON.stringify(odd))
+    assert.notStrictEqual(V.write({ at: new Date(0) }), V.write({ at: new Date(1) }))
+  })
+
+  test('each distinct value has one row, and is one object when it is read', () => {
+    const text = V.write(ladder(60, { type: 'string' }))
+    assert.strictEqual(JSON.parse(text).length, 61)
+    const top = V.read(text)
+    assert.strictEqual(top.left, top.right)
+  })
+
+  test('a value that holds itself is refused', () => {
+    const loop: any = { a: {} }
+    loop.a.b = [loop]
+    assert.throws(() => V.write(loop), /holds itself/)
+  })
+})
+
+describe('apidef gate: one definition, run by model.cjs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'apidef-gate-'))
+  after(() => rmSync(dir, { recursive: true, force: true }))
+
+  // model.cjs in a process of its own, as the gate runs it, on a stand-in
+  // for a built apidef whose build does what `body` says.
+  function run(name: string, body: string): { code: number | null; text: string | null; last: string } {
+    const at = join(dir, name)
+    mkdirSync(join(at, 'ts', 'dist'), { recursive: true })
+    writeFileSync(join(at, 'ts', 'dist', 'apidef.js'),
+      `exports.ApiDef = { makeBuild: async () => async () => { ${body} } }`)
+    writeFileSync(join(at, 'some-def.json'), '{"openapi":"3.0.3"}')
+    const out = join(at, 'out.json')
+    const r = spawnSync(process.execPath, [
+      join(__dirname, '..', '..', 'tools', 'apidef-gate', 'model.cjs'),
+      join(at, 'ts'), join(at, 'some-def.json'), out, join(at, 'scratch'),
+    ], { encoding: 'utf8' })
+    return {
+      code: r.status,
+      text: existsSync(out) ? readFileSync(out, 'utf8') : null,
+      last: r.stderr.trim().split('\n').pop() ?? '',
+    }
+  }
+
+  test('what apidef made is written, and nothing else of its result', () => {
+    const r = run('made', 'const s = { t: 1 }; return { ok: true, steps: ["parse"], guide: { s }, apimodel: { a: s, b: s }, ctx: 1 }')
+    assert.strictEqual(r.code, 0)
+    assert.strictEqual(r.text, V.write({ ok: true, steps: ['parse'], guide: { s: { t: 1 } }, apimodel: { a: { t: 1 }, b: { t: 1 } } }))
+  })
+
+  test('a failure of apidef\'s is its output, by the first line of its message', () => {
+    const r = run('failed', 'throw new Error("no paths\\nand more")')
+    assert.strictEqual(r.code, 0)
+    assert.strictEqual(r.text, V.write({ error: 'no paths' }))
+  })
+
+  test('an output that cannot be written is no failure of apidef\'s: there is no output, and the run fails', () => {
+    const r = run('unwritten', 'const guide = {}; guide.at = guide; return { ok: true, steps: [], guide, apimodel: {} }')
+    assert.strictEqual(r.code, 1)
+    assert.strictEqual(r.text, null)
+    assert.match(r.last, /holds itself/)
   })
 })
 
@@ -194,6 +323,38 @@ describe('apidef gate: the pieces of the comparison', () => {
       G.core({ a: 1, b$: 2, c: [{ d$: 3, e: 4, $f: 5 }], g: { h$: { i: 6 } } }),
       { a: 1, c: [{ e: 4, $f: 5 }], g: {} },
     )
+  })
+
+  test('each distinct value is read once, however many paths lead to it', () => {
+    const written = counted({ type: 'string' })
+    V.write(ladder(12, written.map))
+    assert.strictEqual(written.times(), 1)
+
+    const stripped = counted({ type: 'string', def$: 1 })
+    const core = G.core(ladder(12, stripped.map)) as any
+    assert.strictEqual(stripped.times(), 1)
+    assert.strictEqual(core.left, core.right)
+
+    const compared = counted({ type: 'string' })
+    assert.strictEqual(G.firstDifference(ladder(12, compared.map), ladder(12, { type: 'string' })), null)
+    assert.strictEqual(compared.times(), 1)
+  })
+
+  test('a value found equal to one value is not taken as equal to another', () => {
+    const one = { type: 'string' }
+    const two = { x: { type: 'string' }, y: { type: 'number' } }
+    assert.strictEqual(G.firstDifference({ x: one, y: one }, two)?.at, '/y/type')
+    assert.strictEqual(G.firstDifference(two, { x: one, y: one })?.at, '/y/type')
+  })
+
+  test('what a difference shows is the start of the value\'s JSON, and no more of it is read', () => {
+    const deep = ladder(12, { type: 'string' })
+    for (const value of [deep, [deep, deep], 'x'.repeat(200), { a: 1 }, Array(300).fill(0)]) {
+      const d = G.firstDifference({ at: value }, {})
+      assert.strictEqual(d?.candidate, JSON.stringify(value).slice(0, 100))
+      assert.strictEqual(d?.base, '(absent)')
+    }
+    assert.strictEqual(G.firstDifference({}, { at: ladder(60, {}) })?.base?.length, 100)
   })
 
   test('the first difference is null for equal values, in any type', () => {

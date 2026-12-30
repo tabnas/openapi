@@ -119,9 +119,9 @@ say. A session that hands over rewrites it.
   release of apidef that imports `@tabnas/openapi`: its
   `ts/package.json` names the peer `"@tabnas/openapi": ">=0.1.1"`, and
   its lock installs 0.1.1 from the registry. apidef's `main` has moved
-  on since, to 528d29d on 26 December 2026, from which apidef 11.3.0,
-  its latest release, was published that day. Its lock still installs
-  this package's 0.1.1.
+  on since, and moves most days: on 30 December 2026 it was at 42ba689,
+  from which apidef 11.7.0, its latest release, was published that day.
+  Its lock still installs this package's 0.1.1.
 - **The apidef gate needs the change of item 2 to say anything.**
   Before tabnas/openapi#22 the gate refused a clone that has this
   package installed, which every clone of apidef's `main` has since the
@@ -282,6 +282,22 @@ ae09717, the merge's first parent, has no copy of it and runs apidef's
 own resolver: that is the comparison the gate made while the swap was a
 branch.
 
+**How it writes an output down**, since 30 December 2026. That day
+apidef's `main` gained a definition, `deep-share-def.json`, in which
+each of 26 schemas names the next one twice. apidef and this package
+both build it in well under a second, since a schema that two references
+name is one object. The gate could not compare it: it wrote each output
+as plain JSON, which copies a schema out for each path to it, and comes
+to 55 GB there. So at 42ba689 the gate ended with 1, with 151 of 152
+definitions byte-identical and that one timed out on both sides. Now an
+output is written with each distinct value in it once, by
+`tools/apidef-gate/values.cjs`, and compared in as many steps. Two
+outputs are written the same exactly where their plain JSON is the same:
+for every other definition of that run, the new text reads back as the
+JSON that the old one was. An output that cannot be written down now
+fails the gate. It used to be recorded as a failure of apidef's, and two
+sides that fail alike compare as equal.
+
 **What it was run on.** On 16 December 2026, on apidef 3fc5d70, which
 is apidef 10.1.0: 3,609 of 3,610 of apidef's tests passing, one skipped
 as on apidef's `main`; 124 of 124 definitions byte-identical, and 128 of
@@ -310,6 +326,21 @@ sides, the 3.1 webhook example, which has `webhooks` and no `paths`:
 `@tabnas/jsonic` 0.7.12 and `@tabnas/expr` 0.6.4. On the same branch
 the suite passed, 1,884 tests and the 11 of the prose gate, with the 33
 of `ts/test/apidef-gate.test.ts` among them.
+
+On 30 December 2026, with the change to how it writes an output down, it
+was run again from the same branch, at the head of apidef's `main` by
+then, 42ba689, with the same copies of this package on the two sides:
+apidef's manifest and lock had changed since 528d29d in its own version
+alone. It passed, with 0, in 150 seconds. Of apidef's tests 4,021 of
+4,022 passed, none failed, and `full-solar` was skipped. All 152
+definitions were byte-identical: 134 from `ts/test/def/`, where apidef
+had added three, and the 18 others of the run before. It still fails as
+it should: on a copy of this checkout in which `resolve` drops the first
+row of its `ignored` report, it ended with 1, with six of apidef's tests
+failing and three definitions that differ, the three of
+`apidef-swap/definitions/` that have a header apidef ignores. The suite
+passed, 1,896 tests and the 11 of the prose gate, with the 45 of
+`ts/test/apidef-gate.test.ts` among them.
 
 **Then it is run**: once it lands, at the head of apidef's `main`; after
 a change here to `parse` or `resolve`; and whenever apidef's `main`
@@ -561,11 +592,11 @@ node tools/apidef-gate.cjs ../apidef \
 
 | Gate | Last run | Result |
 |---|---|---|
-| The suite, `npm test` in `ts/` | 28 December, on this pull request's branch, the change of item 2 on 524c385; 16 December, on the tree of tabnas/openapi#22 with the held change of item 2; 10 December, on that tree alone | on 28 December, 1,884 tests and the 11 of the prose gate, all passing, on an install from the registry, which has `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.35. On 16 December, 1,884 tests and the 11 of the prose gate with the held change, and 1,872 and 11 without it, all passing, on an install from the registry, which had `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.34. On 10 December Vale 3.22.0, built from source, found no error in the gated pages, and every count `.vale.ini` records was what it reported; no gated page has changed since |
+| The suite, `npm test` in `ts/` | 30 December, on this pull request's branch, with the change to how the apidef gate writes an output down; 28 December, on the same branch, the change of item 2 on 524c385; 16 December, on the tree of tabnas/openapi#22 with the held change of item 2; 10 December, on that tree alone | on 30 December, 1,896 tests and the 11 of the prose gate, and on 28 December, 1,884 and 11, all passing, on an install from the registry, which has `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.35. On 16 December, 1,884 tests and the 11 of the prose gate with the held change, and 1,872 and 11 without it, all passing, on an install from the registry, which had `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.34. On 10 December Vale 3.22.0, built from source, found no error in the gated pages, and every count `.vale.ini` records was what it reported; no gated page has changed since |
 | The Go module, in `go/` | 10 December, on the tree of tabnas/openapi#22 | `go vet`, `go test ./...` and `gofmt -l` pass with the requirements from the module proxy, `parser/go` v0.12.22, `json/go` v0.5.21, `jsonic/go` v0.7.12, `yaml/go` v0.5.34 and `support/go` v0.3.9, the C library's contract tests among them. The race detector, the library's build for the host and admin's probe of its C ABI last ran on 4 December, on the tree of tabnas/openapi#18; `clib.yml` runs the first two on a pull request that changes `go/` |
 | The Rust gate, `ci/rust/run.sh` | 10 December, on the tree of tabnas/openapi#22 | on Rust 1.85, the crate's `rust-version`, with every crate from crates.io and every command `--locked`: the format check, the build, 41 tests, 12 doctests and clippy pass. No checkout beside this one is read |
 | The crate as it would be published | 10 December, on the tree of tabnas/openapi#22 | `cargo publish --dry-run --locked` on Rust 1.85, on the manifest as committed, which `crates-release.yml` publishes as it is: seven files, `LICENSE` and `Cargo.lock` among them, verified by a build against the releases on crates.io |
-| The apidef gate | 28 December, on this pull request's branch, at apidef 528d29d, which is 11.3.0; 16 December, with the held change of item 2, at apidef 3fc5d70, which is 10.1.0; 10 December, on the tree of tabnas/openapi#22 | on 28 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,904 of 3,905 tests, one skipped as on apidef's `main`; 149 of 149 definitions byte-identical, the G2 descriptions and the four of `apidef-swap/definitions/` among them; apidef refuses one of them, the 3.1 webhook example, alike on both sides. On 16 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,609 of 3,610 tests, one skipped as on apidef's `main`; 124 of 124 definitions byte-identical, and 128 of 128 with the four of `apidef-swap/definitions/`. With the base at ae09717, from before the import, and apidef's own resolver there: the same. The G2 descriptions were not given, since the worktree these runs were made from had no corpus. On 10 December, before apidef's merge, with apidef's branch at ad57958, which took the published package, against its merge base bf7b753: 3,418 of 3,419 tests, and 140 of 140 definitions byte-identical, the G2 descriptions and the four among them |
+| The apidef gate | 30 December, on this pull request's branch, at apidef 42ba689, which is 11.7.0; 28 December, on the same branch, at apidef 528d29d, which is 11.3.0; 16 December, with the held change of item 2, at apidef 3fc5d70, which is 10.1.0; 10 December, on the tree of tabnas/openapi#22 | on 30 December, this checkout's 0.1.2 against the 0.1.1 that apidef installs: 4,021 of 4,022 tests, one skipped as on apidef's `main`; 152 of 152 definitions byte-identical, the G2 descriptions and the four of `apidef-swap/definitions/` among them. On 28 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,904 of 3,905 tests, one skipped as on apidef's `main`; 149 of 149 definitions byte-identical, the G2 descriptions and the four of `apidef-swap/definitions/` among them; apidef refuses one of them, the 3.1 webhook example, alike on both sides. On 16 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,609 of 3,610 tests, one skipped as on apidef's `main`; 124 of 124 definitions byte-identical, and 128 of 128 with the four of `apidef-swap/definitions/`. With the base at ae09717, from before the import, and apidef's own resolver there: the same. The G2 descriptions were not given, since the worktree these runs were made from had no corpus. On 10 December, before apidef's merge, with apidef's branch at ad57958, which took the published package, against its merge base bf7b753: 3,418 of 3,419 tests, and 140 of 140 definitions byte-identical, the G2 descriptions and the four among them |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The documents run | 5 December, on the tree of tabnas/openapi#19 | every figure as `test/corpus/documents.json` records it: 925 descriptions of four sources, each resolved from its own file with nothing left unresolved, and each bundle agreeing with its documents |

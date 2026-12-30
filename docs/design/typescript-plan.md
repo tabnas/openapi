@@ -968,6 +968,31 @@ what the code does.
 
 ## 11. What each revision changed
 
+**On how the apidef gate writes an output down**, on 30 December 2026:
+
+- **The gate could not finish at apidef's `main`.** apidef added
+  `deep-share-def.json` that day: 27 schemas, of which each but the last
+  names the next one twice. The gate's helper wrote apidef's guide and
+  model as plain JSON, which copies a schema out for each path to it and
+  comes to 55 GB there, and both sides passed the limit of 300 seconds.
+  The pipeline itself takes well under a second on it, with this
+  checkout and with the release. So the fault was the gate's.
+- **Each distinct value is written once**, by
+  `tools/apidef-gate/values.cjs`, and the comparison takes a step for
+  each. Two texts are the same exactly where the plain JSON is, whatever
+  either side shares, so the gate holds what it held. For every other
+  definition the new text reads back as the JSON that the old one was,
+  58 MB of it in 7.
+- **An output that cannot be written is a failure of the run.** The
+  helper used to record it as apidef's own error, and two sides with the
+  same error compare as equal.
+- **The gate at apidef 42ba689**, which is apidef 11.7.0, passes in 150
+  seconds: 4,021 of 4,022 tests with one skipped as on apidef's
+  `main`, and 152 of 152 definitions byte-identical. With `resolve`
+  made to drop the first row of its `ignored` report, it ends with 1:
+  six of apidef's tests fail, and the three definitions that have a
+  header apidef ignores differ.
+
 **On the C library's GitHub Release**, on 30 December 2026:
 
 - **T6's item 4 is done.** On the maintainer's word, the failed jobs of
