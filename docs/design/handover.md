@@ -35,19 +35,18 @@ say. A session that hands over rewrites it.
 
 ## Where the work stands
 
-- **The TypeScript package is built, and 0.1.2 is released but for the C
-  library's GitHub Release.** T0 to T6 of
-  [`typescript-plan.md`](typescript-plan.md) are done but for that part
-  of T6's item 4, the release: npm has 0.1.1 and 0.1.2, crates.io has
-  the crate's 0.1.2, and the Go module proxy serves the module's v0.1.2.
-  The GitHub Release `go/v0.1.2` is a draft with the Linux and Windows
-  libraries and `manifest.json` on it: GitHub found no macOS runner for
-  its darwin build, twice, and the job that publishes it did not run.
-  Item 1 below says what finishes it. Item 5, apidef's merge after the
-  release, is done: voxgig/apidef#230 merged on 12 December 2026. The
-  plan holds the record of every phase and every decision the maintainer
-  has taken up to the release, and the change of item 2 below brings its
-  record of items 4 and 5 up to date.
+- **The TypeScript package is built, and 0.1.2 is released everywhere.**
+  T0 to T6 of [`typescript-plan.md`](typescript-plan.md) are done: npm
+  has 0.1.1 and 0.1.2, crates.io has the crate's 0.1.2, the Go module
+  proxy serves the module's v0.1.2, and the C library's GitHub Release
+  `go/v0.1.2` is published, with the Linux, Windows and darwin libraries
+  and `manifest.json` on it. It was a draft from 28 to 30 December 2026,
+  for want of a macOS runner for its darwin build, as item 1 below
+  records. Item 5, apidef's merge after the release, is done:
+  voxgig/apidef#230 merged on 12 December 2026. The plan holds the
+  record of every phase and every decision the maintainer has taken up
+  to the release, and the change of item 2 below brings its record of
+  items 4 and 5 up to date.
 - **The workflows the release needs are live.** The restamp merged on
   2 December 2026, as tabnas/openapi#15 and tabnas/admin#171, and its
   seven staged workflow files were promoted on 4 December 2026, as
@@ -71,8 +70,8 @@ say. A session that hands over rewrites it.
   dispatched twice on 28 December 2026, once with `go` false, the run
   that published 0.1.2 to npm, and once with `go` true, the run that
   wrote `go/v0.1.2` at 524c385 and made the C library's GitHub Release,
-  which is still a draft. The first two published nothing and wrote no
-  tag.
+  which its third attempt published on 30 December 2026. The first two
+  published nothing and wrote no tag.
 - **`main`'s CI is green since tabnas/openapi#22 merged.** At 0bd03b8
   only the two TypeScript version sites said 0.1.1, and the Go and Rust
   sites said 0.1.0, so the tests that hold those sites to
@@ -141,14 +140,13 @@ say. A session that hands over rewrites it.
 
 ### 1. The release of 0.1.2
 
-It is done but for the C library's GitHub Release, and stays here as the
-record of how a first release went. It was the maintainer's: a release
-dispatch and a crate's first publish waited on the maintainer's word.
-The maintainer chose this course on 10 December 2026: 0.1.2 everywhere,
-with 0.1.1 left npm's alone. The steps were in this order, each on the
-one before, and all six were taken by 28 December 2026: npm and
-crates.io have 0.1.2, and the Go module proxy serves v0.1.2. Step 5 left
-the GitHub Release `go/v0.1.2` a draft.
+It is done, and stays here as the record of how a first release went.
+It was the maintainer's: a release dispatch and a crate's first publish
+waited on the maintainer's word. The maintainer chose this course on
+10 December 2026: 0.1.2 everywhere, with 0.1.1 left npm's alone. The
+steps were in this order, each on the one before, and all six were taken
+by 28 December 2026, but for the GitHub Release `go/v0.1.2`, which
+step 5 left a draft until 30 December 2026.
 
 1. **tabnas/openapi#22 merged**, on 25 December 2026, squashed as
    524c385. It moved every version site to 0.1.2, so the version tests
@@ -211,11 +209,17 @@ the GitHub Release `go/v0.1.2` a draft.
    the run's failed jobs, from 14:47 UTC. The darwin build is
    best-effort: a failure there does not stop the release, but a
    cancellation does, since the job that publishes the Release then does
-   not run. So the Release is a draft. A re-run of the failed jobs once
-   a macOS runner is free finishes it. Or the maintainer publishes the
-   draft as it stands, without darwin, which `manifest.json` already
-   records, and a dispatch of `clib-release.yml` with `darwin_only` true
-   attaches the darwin libraries later.
+   not run. So the Release was a draft until a second re-run of the
+   failed jobs, on the maintainer's word, on 30 December 2026: it found
+   a runner, attached the darwin library, and published the Release at
+   12:18 UTC. That library is for arm64. `manifest.json` marks
+   `darwin/amd64` absent, as the latest Release of each of the other
+   tabnas C libraries does, since no job builds it (admin
+   `docs/clib-maintainer-steps.md`). Where a later release finds no
+   runner, the same re-run finishes it once one is free. Or the
+   maintainer publishes the draft as it stands, without darwin, which
+   `manifest.json` records, and a dispatch of `clib-release.yml` with
+   `darwin_only` true attaches the darwin library later.
 6. **The check** in the last step of "Releasing" in `AGENTS.md` passed:
    npm's `gitHead` for 0.1.2, `ts/v0.1.2`, `go/v0.1.2` and the release
    commit recorded before the dispatches all name 524c385.
@@ -439,13 +443,28 @@ tabnas/openapi#19.
   published on 25 December 2026 from fcb8ff1, two commits after that
   merge, is the first release to have it: read through this package on
   28 December 2026 with 0.5.35 installed, both shapes give their items
-  as written. So three things follow here, and are open: cases 9 and 10
+  as written. So four things follow here, and are open: cases 9 and 10
   of `test/long/parse.json`, and `ts/test/hostile.test.ts`, can hold
   what they count; the gotcha in `AGENTS.md` and the paragraphs of the
   plan's section 2.3 are rewritten, beyond what each said of a release,
-  which the pull request of item 2 corrects; and the peer floor moves to
+  which the pull request of item 2 corrects; the peer floor moves to
   0.5.35 if a test here comes to need the repaired reading, which
-  `tools/peer-floors.cjs` measures.
+  `tools/peer-floors.cjs` measures; and the Go module and the crate move
+  to yaml 0.5.35, from the 0.5.34 that was the latest when
+  tabnas/openapi#22 merged. The last matters most in Go. A new npm
+  install takes 0.5.35, and so does a new Cargo resolution, but a Go
+  build takes the version that `go/go.mod` names. So Go's v0.1.2, and
+  the C library built from it, misread both shapes until a release after
+  the move, measured on 30 December 2026. Until then a Go project
+  repairs itself with `go get github.com/tabnas/yaml/go@v0.5.35`, which
+  a user of the C library cannot. The rule that versions track the
+  latest release asks for the move, which is a change of its own. Tried
+  the same day with only `go/go.mod` and `go/go.sum` moved, both shapes
+  gave their items as written, and the Go suite passed. yaml 0.5.35 also
+  keeps the state of a Go parse in the parse's own context
+  (tabnas/yaml#159). So the gotcha in `AGENTS.md`, and the passages of
+  `go/doc/`, that say a Go parser runs one parse at a time are measured
+  again in the same change.
 - **Two changes in admin**, as tabnas/admin#173, merged on 4 December
   2026 as e75adb0 of admin. `check_ci_promotion` in admin's
   `scripts/verify.sh` reads `ci/workflows/` as well as `ci/*.yml`. And

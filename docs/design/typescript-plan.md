@@ -837,13 +837,12 @@ to what its documents resolve to.
 Begun on the maintainer's word of 26 November 2026, and section 11 has
 the record. Items 1, 2, 3 and 6 are built, and item 5 is done: apidef's
 branch merged on 12 December 2026, and aontu's pins were not in the way
-(section 11). Item 4 is done but for the C library's GitHub Release. npm
-has had 0.1.1 since 10 December 2026, published by hand, and 0.1.2 since
-28 December 2026, published by `release.yml`; crates.io has had the
-crate's 0.1.2, its first publish, since the same day, published by hand;
-and `release.yml` released the Go module's v0.1.2 the same day, and left
-the C library's GitHub Release a draft, since GitHub found no macOS
-runner for its darwin build.
+(section 11). Item 4 is done. npm has had 0.1.1 since 10 December 2026,
+published by hand, and 0.1.2 since 28 December 2026, published by
+`release.yml`; crates.io has had the crate's 0.1.2, its first publish,
+since the same day, published by hand; and `release.yml` released the
+Go module's v0.1.2 the same day, and the C library's GitHub Release on
+30 December 2026, once GitHub had a macOS runner for its darwin build.
 
 ## 5. Keeping the repository consistent meanwhile
 
@@ -968,6 +967,18 @@ holds, the ledger says what changed, and its documentation page says
 what the code does.
 
 ## 11. What each revision changed
+
+**On the C library's GitHub Release**, on 30 December 2026:
+
+- **T6's item 4 is done.** On the maintainer's word, the failed jobs of
+  `release.yml`'s run 52315391288 were run again, from 12:11 UTC. A
+  macOS runner took the darwin build this time, its arm64 library and a
+  new `manifest.json` were attached, and the Release `go/v0.1.2` was
+  published at 12:18 UTC. Its five libraries match the hashes that
+  `manifest.json` gives them, and the Linux amd64 one, downloaded and
+  called through its C interface, reads both forms of `test/petstore/`
+  to the same tree. The entry below was written while the Release was a
+  draft.
 
 **On the release of 0.1.2**, on 28 December 2026:
 
