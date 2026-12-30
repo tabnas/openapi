@@ -55,9 +55,9 @@
 //    description in apidef's ts/test/def/, this repository's
 //    test/petstore/ pair and each --extra file: byte for byte, and again
 //    with the guide's `$`-suffixed copies of the input left out. An output
-//    is written with each distinct value in it once, and compared in as
-//    many steps (apidef-gate/values.cjs), since what references share can
-//    be more than plain JSON can write out.
+//    is written, and compared, with each distinct value in it once
+//    (apidef-gate/values.cjs), since what references share can be more
+//    than plain JSON can write out.
 //
 // Options:
 //
@@ -101,7 +101,7 @@ const Fs = require('node:fs')
 const Os = require('node:os')
 const Path = require('node:path')
 const Child = require('node:child_process')
-const { read } = require('./apidef-gate/values.cjs')
+const { number, read } = require('./apidef-gate/values.cjs')
 
 const ROOT = Path.join(__dirname, '..')
 const TS = Path.join(ROOT, 'ts')
@@ -850,21 +850,10 @@ function definitions(opts, wt) {
   return list
 }
 
-// The guide carries copies of the definition under keys ending in `$`.
-// They are apidef's input, not its output. What the value shares, the
-// result shares.
-function core(value) {
-  const done = new Map()
-  const without = (v) => {
-    if (null == v || 'object' !== typeof v) return v
-    if (!done.has(v)) {
-      done.set(v, Array.isArray(v)
-        ? v.map((x) => without(x))
-        : Object.fromEntries(Object.entries(v).filter(([k]) => !k.endsWith('$')).map(([k, x]) => [k, without(x)])))
-    }
-    return done.get(v)
-  }
-  return without(value)
+// The output a text holds, without the guide's copies of the input, which
+// are the members of the guide whose key ends in `$`.
+function core(text) {
+  return { ...read(text), guide: read(text, (key) => !key.endsWith('$')).guide }
 }
 
 const pointer = (path) => '/' + path.map((p) => String(p).replace(/~/g, '~0').replace(/\//g, '~1')).join('/')
@@ -877,25 +866,28 @@ function show(value) {
   return JSON.stringify(value, (_key, v) => (values++ < 100 ? v : undefined)).slice(0, 100)
 }
 
-// Where two outputs first part, as a JSON pointer, in key order. `equal` has
-// the pairs found equal so far: a pair that more paths lead to is walked once.
-function firstDifference(a, b, path = [], equal = new Map()) {
-  if (a === b) return null
-  if (null == a || null == b || 'object' !== typeof a || 'object' !== typeof b || Array.isArray(a) !== Array.isArray(b)) {
-    return { at: pointer(path), candidate: show(a), base: show(b) }
+// Where two outputs first part, as a JSON pointer, in key order. Equal values
+// have one number, so only the way to the difference is walked.
+function firstDifference(a, b) {
+  const rows = new Map()
+  const inA = number(a, rows)
+  const inB = number(b, rows)
+  const same = (x, y) => x === y || (inA.has(x) && inA.get(x) === inB.get(y))
+  const path = []
+  while (!same(a, b)) {
+    if (!inA.has(a) || !inB.has(b) || Array.isArray(a) !== Array.isArray(b)) {
+      return { at: pointer(path), candidate: show(a), base: show(b) }
+    }
+    const ma = new Map(Object.entries(a))
+    const mb = new Map(Object.entries(b))
+    const k = [...new Set([...ma.keys(), ...mb.keys()])].find((key) => !same(ma.get(key), mb.get(key)))
+    if (undefined === k) {
+      return { at: pointer(path), candidate: 'keys ' + [...ma.keys()].join(','), base: 'keys ' + [...mb.keys()].join(',') }
+    }
+    path.push(k)
+    a = ma.get(k)
+    b = mb.get(k)
   }
-  if (equal.get(a)?.has(b)) return null
-  const ka = Object.keys(a)
-  const kb = Object.keys(b)
-  for (const k of new Set([...ka, ...kb])) {
-    const d = firstDifference(a[k], b[k], [...path, k], equal)
-    if (d) return d
-  }
-  if (ka.join('\0') !== kb.join('\0')) {
-    return { at: pointer(path), candidate: 'keys ' + ka.join(','), base: 'keys ' + kb.join(',') }
-  }
-  if (!equal.has(a)) equal.set(a, new Set())
-  equal.get(a).add(b)
   return null
 }
 
@@ -926,7 +918,7 @@ function compareOne(item, candText, baseText) {
   let offset = 0
   while (offset < candText.length && candText[offset] === baseText[offset]) offset++
   res.offset = offset
-  const first = firstDifference({ ...ja, guide: core(ja.guide) }, { ...jb, guide: core(jb.guide) })
+  const first = firstDifference(core(candText), core(baseText))
   res.outputIdentical = null === first
   res.first = first ?? firstDifference(ja, jb)
   return res

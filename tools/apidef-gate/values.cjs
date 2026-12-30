@@ -2,7 +2,7 @@
 'use strict'
 
 // tools/apidef-gate/values.cjs: how the gate writes down one output of
-// apidef, and reads it back.
+// apidef, reads it back, and tells which values of two outputs are equal.
 //
 // An output shares values: a schema that two references name is one object
 // in it, held twice. Plain JSON copies such a value out once for each path
@@ -18,47 +18,84 @@
 // between them, whether or not they are one object. So two outputs have
 // the same text exactly where their plain JSON is the same, and a
 // comparison of the texts is a comparison of the JSON.
+//
+// Nothing here is recursive, since an output can nest deeper than calls can.
 
-// Each row is JSON.stringify's own text of the value, so what plain JSON
-// leaves out or rewrites, an undefined member or a date, is left out or
-// rewritten here. A value that holds itself has no JSON, and is refused.
-function write(output) {
-  const rows = []
-  const byText = new Map()
-  const byValue = new Map()
-  const rowOf = (value) => {
-    if (byValue.has(value)) {
-      const known = byValue.get(value)
-      if (null === known) throw new TypeError('a value in the output holds itself')
-      return known
+const { isBoxedPrimitive } = require('node:util').types
+
+const isNested = (value) => null != value && 'object' === typeof value && !isBoxedPrimitive(value)
+
+// JSON.stringify's own text of a map or a list, with what `stand` gives in
+// the place of each map and list in it. So what JSON leaves out or rewrites,
+// an undefined member or a date, is left out or rewritten here.
+function textOf(value, stand) {
+  let root = true
+  // `value` was asked for its toJSON where the value that holds it was read.
+  // What a replacer gives is not asked.
+  return JSON.stringify(0, (_key, held) => {
+    if (root) {
+      root = false
+      return value
     }
-    byValue.set(value, null)
-    let own = true
-    const text = JSON.stringify(value, (_key, held) => {
-      if (own) {
-        own = false
-        return held
-      }
-      return null != held && 'object' === typeof held ? [rowOf(held)] : held
-    })
-    if (!byText.has(text)) byText.set(text, rows.push(text) - 1)
-    byValue.set(value, byText.get(text))
-    return byText.get(text)
-  }
-  rowOf(output)
-  return '[' + rows.join(',\n') + ']\n'
+    return isNested(held) ? stand(held) : held
+  })
 }
 
-// The output a text holds. A value that has one row is one object in it.
-function read(text) {
+// The number of the row of each map and list in `output`, which is one of
+// them itself, with no toJSON of its own. `rows` has each row's number by its
+// text, and two outputs numbered in the same `rows` have one number for two
+// equal values.
+function number(output, rows) {
+  const numbers = new Map()
+  const open = isNested(output) ? [output] : []
+  // What each value on the way to the last of `open` holds.
+  const holds = new Map()
+  while (0 < open.length) {
+    const value = open.at(-1)
+    const held = holds.get(value)
+    if (numbers.has(value)) {
+      open.pop()
+    } else if (held) {
+      let i = 0
+      const text = textOf(value, () => [numbers.get(held[i++])])
+      if (!rows.has(text)) rows.set(text, rows.size)
+      numbers.set(value, rows.get(text))
+      holds.delete(value)
+    } else {
+      // What it holds is numbered before it, the first of them first, so that
+      // the rows are in the order of the output.
+      const first = []
+      textOf(value, (v) => {
+        first.push(v)
+        return 0
+      })
+      holds.set(value, first)
+      for (const v of first.toReversed()) {
+        if (holds.has(v)) throw new TypeError('a value in the output holds itself')
+        if (!numbers.has(v)) open.push(v)
+      }
+    }
+  }
+  return numbers
+}
+
+function write(output) {
+  const rows = new Map()
+  number(output, rows)
+  return '[' + [...rows.keys()].join(',\n') + ']\n'
+}
+
+// The output a text holds, with the members whose key `keep` accepts. A value
+// that has one row is one object in it.
+function read(text, keep = () => true) {
   const values = []
   const held = (v) => (Array.isArray(v) ? values[v[0]] : v)
   for (const row of JSON.parse(text)) {
     values.push(Array.isArray(row)
       ? row.map((v) => held(v))
-      : Object.fromEntries(Object.entries(row).map(([k, v]) => [k, held(v)])))
+      : Object.fromEntries(Object.entries(row).filter(([k]) => keep(k)).map(([k, v]) => [k, held(v)])))
   }
   return values.at(-1)
 }
 
-module.exports = { write, read }
+module.exports = { number, write, read }

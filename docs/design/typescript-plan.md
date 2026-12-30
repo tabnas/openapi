@@ -970,24 +970,40 @@ what the code does.
 
 **On how the apidef gate writes an output down**, on 30 December 2026:
 
-- **The gate could not finish at apidef's `main`.** apidef added
-  `deep-share-def.json` that day: 27 schemas, of which each but the last
-  names the next one twice. The gate's helper wrote apidef's guide and
-  model as plain JSON, which copies a schema out for each path to it and
-  comes to 55 GB there, and both sides passed the limit of 300 seconds.
-  The pipeline itself takes well under a second on it, with this
-  checkout and with the release. So the fault was the gate's.
+- **The gate failed at apidef's `main` through a fault of its own.**
+  apidef added `deep-share-def.json` that day: 27 schemas, of which each
+  but the last names the next one twice. The gate's helper wrote
+  apidef's guide and model as plain JSON, which copies a schema out for
+  each path to it and comes to 55 GB there. Both sides passed the limit
+  of 300 seconds, so that definition could not be compared, and the gate
+  ended with 1. The pipeline itself takes well under a second on it,
+  with this checkout and with the release.
 - **Each distinct value is written once**, by
-  `tools/apidef-gate/values.cjs`, and the comparison takes a step for
-  each. Two texts are the same exactly where the plain JSON is, whatever
-  either side shares, so the gate holds what it held. For every other
-  definition the new text reads back as the JSON that the old one was,
-  58 MB of it in 7.
+  `tools/apidef-gate/values.cjs`. Two texts are the same exactly where
+  the plain JSON is, whatever either side shares, so the gate holds what
+  it held. For every other definition the new text reads back as the
+  JSON that the old one was, 58 MB of it in 7. Where two outputs differ,
+  the values of both are numbered in one table, in which equal values
+  have one number, and only the way to the first difference is walked.
 - **An output that cannot be written is a failure of the run.** The
   helper used to record it as apidef's own error, and two sides with the
   same error compare as equal.
-- **The gate at apidef 42ba689**, which is apidef 11.7.0, passes in 150
-  seconds: 4,021 of 4,022 tests with one skipped as on apidef's
+- **An independent review of the first form of this found it worse than
+  plain JSON in two ways.** It followed the nesting on the stack, and
+  stopped at about 230 levels, where plain JSON stops at about 4,400:
+  the deepest output of today has 72. And a member named
+  `constructor`, `toString` or `valueOf` on one side alone, which every
+  object inherits, ended the run with an error that named no definition.
+  Nothing in it is recursive now, a member is looked for among the map's
+  own, and `ts/test/apidef-gate.test.ts` holds both, with an output
+  20,000 levels deep. On 860,000 random pairs of outputs the first form
+  gave the verdict of the comparison before it. It passed one kind of
+  difference that those pairs did not have, and no output of today has:
+  two values whose `toJSON` gives a map with a `toJSON` of its own. The
+  repaired form tells them apart. On 210,000 pairs, 140,000 of them with
+  such values, it gives the earlier comparison's verdict on each.
+- **The gate at apidef 588b2e5**, two commits past apidef 11.7.0, passes
+  in 84 seconds: 4,021 of 4,022 tests with one skipped as on apidef's
   `main`, and 152 of 152 definitions byte-identical. With `resolve`
   made to drop the first row of its `ignored` report, it ends with 1:
   six of apidef's tests fail, and the three definitions that have a

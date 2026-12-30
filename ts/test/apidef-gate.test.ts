@@ -9,14 +9,14 @@
 // the code that decides: which of apidef's test files are descriptions,
 // and whether two outputs differ. If that code stopped seeing a
 // difference, the gate would report a regression as identical. How an
-// output is written down is part of that, and it has to take one step for
-// each distinct value, whatever the output shares: apidef's own
-// definitions have one whose plain JSON cannot be written. Which copy
-// of this package each side runs: this checkout in the candidate, and in
-// the base the release apidef has installed, never a link and never this
-// checkout, or the comparison would be equal by construction. And the
-// node_modules the gate gives its worktrees, which must leave apidef's as
-// it was.
+// output is written down is part of that. It has to take a fixed number of
+// steps for each distinct value, whatever the output shares and however
+// deep it nests: apidef's own definitions have one whose plain JSON cannot
+// be written. Which copy of this package each side runs: this checkout in
+// the candidate, and in the base the release apidef has installed, never a
+// link and never this checkout, or the comparison would be equal by
+// construction. And the node_modules the gate gives its worktrees, which
+// must leave apidef's as it was.
 //
 // The tool is plain JavaScript, loaded with require so that it stays
 // outside the compilation, as the port-deps test loads its tool.
@@ -63,7 +63,7 @@ type Probed = { probeError?: string; resolved?: string | null; loaded?: Copy[] }
 type Gate = {
   readArgs(argv: string[]): Options
   isDescription(file: string): boolean
-  core(value: unknown): unknown
+  core(text: string): any
   firstDifference(a: unknown, b: unknown): Difference
   compareOne(item: { label: string }, candidate: string, base: string): Compared
   declaredSelf(pkg: unknown): string | null
@@ -96,18 +96,32 @@ function output(change: (out: any) => void = () => {}): string {
   return V.write(out)
 }
 
+type Watch = <T extends object>(value: T) => T
+
 // A map that holds the one under it twice, and that one the next, down to
 // `leaf`: a map more for each layer, and twice the paths.
-function ladder(layers: number, leaf: object): any {
-  let at: object = leaf
-  for (let i = 0; i < layers; i++) at = { id: i, left: at, right: at }
+function ladder(layers: number, leaf: object, watch: Watch = (v) => v): any {
+  let at: object = watch(leaf)
+  for (let i = 0; i < layers; i++) at = watch({ id: i, left: at, right: at })
   return at
 }
 
-// A map, and how many times its members have been listed.
-function counted(map: object): { map: any; times: () => number } {
+// `watch` gives a value like the one it is given, and `reads` is how many
+// times the members of all such values have been read.
+function counter(): { watch: Watch; reads: () => number } {
   let n = 0
-  return { map: new Proxy(map, { ownKeys: (t) => (n++, Reflect.ownKeys(t)) }), times: () => n }
+  const watch: Watch = (value) => new Proxy(value, {
+    ownKeys: (t) => (n++, Reflect.ownKeys(t)),
+    get: (t, k, r) => ('length' === k && Array.isArray(t) && n++, Reflect.get(t, k, r)),
+  })
+  return { watch, reads: () => n }
+}
+
+// `leaf` under `levels` maps and lists, each of which holds the next.
+function nested(levels: number, leaf: unknown): any {
+  let at = leaf
+  for (let i = 0; i < levels; i++) at = 0 === i % 2 ? { in: at } : [at]
+  return at
 }
 
 const item = { label: 'inline' }
@@ -174,6 +188,16 @@ describe('apidef gate: comparing two outputs', () => {
     assert.strictEqual(c.first?.candidate, '(absent)')
   })
 
+  test('a member only one side has is a difference by any name, one that every object inherits included', () => {
+    for (const name of ['constructor', 'toString', 'valueOf', '__proto__']) {
+      const one = output((o) => { o.apimodel.main.kit.entity = JSON.parse(`{"${name}":{"id":1}}`) })
+      const none = output((o) => { o.apimodel.main.kit.entity = {} })
+      const at = '/apimodel/main/kit/entity/' + name
+      assert.deepStrictEqual(G.compareOne(item, one, none).first, { at, candidate: '{"id":1}', base: '(absent)' })
+      assert.deepStrictEqual(G.compareOne(item, none, one).first, { at, candidate: '(absent)', base: '{"id":1}' })
+    }
+  })
+
   test('the guide\'s copies of the input, under keys ending in $, are told apart from output', () => {
     const c = G.compareOne(item, output((o) => { o.guide.def$.paths['/pets/{id}'].get.operationId = 'loadPet' }), output())
     assert.strictEqual(c.byteIdentical, false)
@@ -222,6 +246,21 @@ describe('apidef gate: comparing two outputs', () => {
     assert.strictEqual(copies.outputIdentical, true)
     assert.strictEqual(copies.first?.at, '/guide/def$' + '/left'.repeat(60) + '/type')
   })
+
+  test('outputs that nest deeper than calls can compare all the same', () => {
+    const at = (part: string, key: string, leaf: string) => output((o) => { o[part][key] = nested(20000, leaf) })
+    for (const [part, key] of [['apimodel', 'main'], ['guide', 'entity']]) {
+      assert.strictEqual(G.compareOne(item, at(part, key, 'one'), at(part, key, 'one')).byteIdentical, true)
+      const c = G.compareOne(item, at(part, key, 'one'), at(part, key, 'two'))
+      assert.strictEqual(c.outputIdentical, false)
+      assert.deepStrictEqual(c.first, {
+        at: `/${part}/${key}` + '/0/in'.repeat(10000), candidate: '"one"', base: '"two"',
+      })
+    }
+    const copies = G.compareOne(item, at('guide', 'def$', 'one'), at('guide', 'def$', 'two'))
+    assert.strictEqual(copies.outputIdentical, true)
+    assert.strictEqual(copies.first?.at, '/guide/def$' + '/0/in'.repeat(10000))
+  })
 })
 
 describe('apidef gate: an output, written down', () => {
@@ -234,6 +273,13 @@ describe('apidef gate: an output, written down', () => {
     { a: shared, b: [shared, shared], c: { type: 'string' } },
     ladder(8, { type: 'string' }),
   ]
+
+  test('a row for each distinct map or list, in the output\'s order, each after those it holds', () => {
+    assert.strictEqual(
+      V.write({ a: [1, { b: 'x' }], c: { b: 'x' }, d: [], e: null }),
+      '[{"b":"x"},\n[1,[0]],\n[],\n{"a":[1],"c":[0],"d":[2],"e":null}]\n',
+    )
+  })
 
   test('it reads back as the same JSON, in the same order', () => {
     for (const sample of samples) {
@@ -257,6 +303,12 @@ describe('apidef gate: an output, written down', () => {
     const odd = { a: undefined, b: () => 1, c: [undefined, () => 1], d: NaN, e: new Date(0), f: Object.create(null) }
     assert.strictEqual(JSON.stringify(V.read(V.write(odd))), JSON.stringify(odd))
     assert.notStrictEqual(V.write({ at: new Date(0) }), V.write({ at: new Date(1) }))
+    // A Buffer's JSON is a new map each time, a toJSON is not asked of what
+    // a toJSON gave, and a boxed value is no map.
+    const twice = { toJSON: () => ({ a: 1, toJSON: () => ({ a: 2 }) }) }
+    const more = { a: Buffer.from('ab'), b: twice, c: [new Number(1), new String('s'), new Boolean(false)] }
+    assert.strictEqual(JSON.stringify(V.read(V.write(more))), JSON.stringify(more))
+    assert.strictEqual(V.write(more), V.write(JSON.parse(JSON.stringify(more))))
   })
 
   test('each distinct value has one row, and is one object when it is read', () => {
@@ -266,10 +318,22 @@ describe('apidef gate: an output, written down', () => {
     assert.strictEqual(top.left, top.right)
   })
 
+  test('a value that nests deeper than calls can is written, and read', () => {
+    const text = V.write(nested(20000, 'x'))
+    assert.strictEqual(JSON.parse(text).length, 20000)
+    let at = V.read(text)
+    for (let i = 0; i < 10000; i++) at = at[0].in
+    assert.strictEqual(at, 'x')
+    assert.strictEqual(V.write(V.read(text)), text)
+  })
+
   test('a value that holds itself is refused', () => {
     const loop: any = { a: {} }
     loop.a.b = [loop]
     assert.throws(() => V.write(loop), /holds itself/)
+    const self: any[] = []
+    self.push({}, self)
+    assert.throws(() => V.write({ self }), /holds itself/)
   })
 })
 
@@ -318,26 +382,45 @@ describe('apidef gate: one definition, run by model.cjs', () => {
 })
 
 describe('apidef gate: the pieces of the comparison', () => {
-  test('core leaves out every key ending in $, at any depth, and nothing else', () => {
+  test('core leaves out every key of the guide that ends in $, at any depth, and nothing else', () => {
+    const value = { a: 1, b$: 2, c: [{ d$: 3, e: 4, $f: 5 }], g: { h$: { i: 6 } } }
     assert.deepStrictEqual(
-      G.core({ a: 1, b$: 2, c: [{ d$: 3, e: 4, $f: 5 }], g: { h$: { i: 6 } } }),
-      { a: 1, c: [{ e: 4, $f: 5 }], g: {} },
+      G.core(V.write({ ok: true, guide: value, apimodel: value })),
+      { ok: true, guide: { a: 1, c: [{ e: 4, $f: 5 }], g: {} }, apimodel: value },
     )
+    const { guide } = G.core(V.write({ guide: ladder(12, { type: 'string', def$: 1 }) }))
+    assert.strictEqual(guide.left, guide.right)
   })
 
-  test('each distinct value is read once, however many paths lead to it', () => {
-    const written = counted({ type: 'string' })
-    V.write(ladder(12, written.map))
-    assert.strictEqual(written.times(), 1)
+  test('each distinct value is read a fixed number of times, however many paths lead to it', () => {
+    const written = counter()
+    V.write(ladder(20, { type: 'string' }, written.watch))
+    assert.ok(written.reads() <= 2 * 21, `${written.reads()} reads of 21 values to write them`)
 
-    const stripped = counted({ type: 'string', def$: 1 })
-    const core = G.core(ladder(12, stripped.map)) as any
-    assert.strictEqual(stripped.times(), 1)
-    assert.strictEqual(core.left, core.right)
+    const equal = counter()
+    const at = (leaf: object, watch: Watch) => ladder(20, leaf, watch)
+    assert.strictEqual(G.firstDifference(at({ type: 'string' }, equal.watch), at({ type: 'string' }, equal.watch)), null)
+    assert.ok(equal.reads() <= 2 * 42, `${equal.reads()} reads of 42 values to find them equal`)
 
-    const compared = counted({ type: 'string' })
-    assert.strictEqual(G.firstDifference(ladder(12, compared.map), ladder(12, { type: 'string' })), null)
-    assert.strictEqual(compared.times(), 1)
+    const other = counter()
+    const d = G.firstDifference(at({ type: 'string' }, other.watch), at({ type: 'number' }, other.watch))
+    assert.strictEqual(d?.at, '/left'.repeat(20) + '/type')
+    assert.ok(other.reads() <= 3 * 42, `${other.reads()} reads of 42 values to find where they part`)
+  })
+
+  test('equal values are not compared pair by pair', () => {
+    // 40 equal maps in each layer, each with two of the next, not the same two on both sides.
+    const { watch, reads } = counter()
+    const side = (step: number) => {
+      let layer: object[] = Array.from({ length: 40 }, () => watch({ type: 'string' }))
+      for (let i = 0; i < 8; i++) {
+        const under = layer
+        layer = under.map((_, j) => watch({ left: under[(j * step + 1) % 40], right: under[(j * step + 4) % 40] }))
+      }
+      return watch(layer)
+    }
+    assert.strictEqual(G.firstDifference(side(2), side(3)), null)
+    assert.ok(reads() <= 2 * 722, `${reads()} reads of 722 values`)
   })
 
   test('a value found equal to one value is not taken as equal to another', () => {
@@ -349,12 +432,17 @@ describe('apidef gate: the pieces of the comparison', () => {
 
   test('what a difference shows is the start of the value\'s JSON, and no more of it is read', () => {
     const deep = ladder(12, { type: 'string' })
-    for (const value of [deep, [deep, deep], 'x'.repeat(200), { a: 1 }, Array(300).fill(0)]) {
+    let lists: unknown[] = []
+    for (let i = 1; i < 120; i++) lists = [lists]
+    for (const value of [deep, [deep, deep], lists, 'x'.repeat(200), { a: 1 }, Array(300).fill(0)]) {
       const d = G.firstDifference({ at: value }, {})
       assert.strictEqual(d?.candidate, JSON.stringify(value).slice(0, 100))
       assert.strictEqual(d?.base, '(absent)')
     }
-    assert.strictEqual(G.firstDifference({}, { at: ladder(60, {}) })?.base?.length, 100)
+    // 8,191 paths lead to its 13 values.
+    const { watch, reads } = counter()
+    assert.strictEqual(G.firstDifference({}, { at: ladder(12, {}, watch) })?.base?.length, 100)
+    assert.ok(reads() <= 2 * 13 + 100, `${reads()} reads`)
   })
 
   test('the first difference is null for equal values, in any type', () => {
@@ -363,11 +451,12 @@ describe('apidef gate: the pieces of the comparison', () => {
   })
 
   test('the first difference sees a type, a length and an order of members', () => {
-    assert.strictEqual(G.firstDifference({ a: [1] }, { a: { 0: 1 } })?.at, '/a')
+    assert.deepStrictEqual(G.firstDifference({ a: [1] }, { a: { 0: 1 } }), { at: '/a', candidate: '[1]', base: '{"0":1}' })
     assert.strictEqual(G.firstDifference({ a: [1, 2] }, { a: [1] })?.at, '/a/1')
     assert.strictEqual(G.firstDifference({ a: null }, { a: {} })?.at, '/a')
     const order = G.firstDifference({ m: { a: 1, b: 2 } }, { m: { b: 2, a: 1 } })
     assert.deepStrictEqual(order, { at: '/m', candidate: 'keys a,b', base: 'keys b,a' })
+    assert.notStrictEqual(G.firstDifference({ a: 1, 'a\0a': 1 }, { 'a\0a': 1, a: 1 }), null)
   })
 })
 
