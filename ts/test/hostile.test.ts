@@ -238,11 +238,16 @@ describe('hostile: aliases the measure does not see', () => {
   // The measure reads a text as YAML. The base reading also has the
   // comments of JSON with comments, and a `|` inside one of those is to
   // the measure the start of a block scalar, which hides every line
-  // indented past it. The grammar reads the lines and copies.
-  const hidden = ['components: /*\n|\n  */\n', 'components:\n  a: /*\n|\n  */ 1\n']
+  // indented past it. The grammar reads the lines and copies. `stopped` is
+  // the size at which two levels of copies are refused under a budget of
+  // 500.
+  const hidden = [
+    { head: 'components: /*\n|\n  */\n', stopped: 505 },
+    { head: 'components:\n  a: /*\n|\n  */ 1\n', stopped: 501 },
+  ]
 
   test('copies behind a comment only the base reading has are held to the budget as they are made', () => {
-    for (const head of hidden) {
+    for (const { head } of hidden) {
       const text = head + chain(7, '  ')
       // The measure sees no alias at all.
       assert.equal(aliasedSize(text), Buffer.byteLength(text))
@@ -261,24 +266,21 @@ describe('hostile: aliases the measure does not see', () => {
   })
 
   test('the caller\'s own budget holds them too, and no budget lets them by', () => {
-    for (const head of hidden) {
+    const ten = <T>(item: T): T[] => Array(10).fill(item)
+    for (const { head, stopped } of hidden) {
       const text = head + chain(2, '  ')
       assert.equal(aliasedSize(text), Buffer.byteLength(text))
       const whole = parse(text, { aliasBudget: Infinity })
-      assert.equal(whole.components.l2.length, 10)
-      assert.equal(whole.components.l2[9].length, 10)
+      const { l0, l1, l2 } = whole.components
+      assert.deepEqual([l0, l1, l2], [ten('x'), ten(ten('x')), ten(ten(ten('x')))])
       assert.deepEqual(parse(text, { aliasBudget: 100000 }), whole)
       const r = timed(() => parse(text, { aliasBudget: 500 }))
       assert.equal(r.error?.code, 'openapi_alias_budget')
-      assert.deepEqual(Object.keys(r.error.details).sort(), ['budget', 'size'])
-      assert.equal(r.error.details.budget, 500)
-      // Stopped at the copy that passed the budget. The count takes a
-      // list in one step, and no list or map here has more than ten
-      // members, so it is past the budget by ten at most. The size
-      // itself is not held: it follows what the grammar makes of `l0`
-      // after the comment, which the yaml grammar's releases read two
-      // ways (W14 of the plan).
-      assert.ok(500 < r.error.details.size && r.error.details.size <= 510, String(r.error.details.size))
+      // Stopped in the copy that passes the budget. `*l0` counts 20, a
+      // list of ten and its ten scalars, so the ten in `l1` come to 200
+      // and are inside it. `*l1` counts 210, and the first one is
+      // stopped as soon as the count is past what is left.
+      assert.deepEqual({ ...r.error.details }, { size: stopped, budget: 500 })
       // A budget under the size of the text allows no copy at all.
       assert.equal(timed(() => parse(text, { aliasBudget: 0 })).error?.code, 'openapi_alias_budget')
     }

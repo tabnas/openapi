@@ -8,5 +8,5 @@ github.com/tabnas/parser/go v0.12.22 h1:FxgOZIBmb1LXC2mGWB421NPul2maP4ElSnWMOSod
 github.com/tabnas/parser/go v0.12.22/go.mod h1:WrlfEVyZ1QjEIowWiyEu3K1iHj7wxuPut5zoH9Trehk=
 github.com/tabnas/support/go v0.3.9 h1:tGaoMTNnPrBw9rtRqQZDmvHpkFgMiMzr3BibEKrtZkc=
 github.com/tabnas/support/go v0.3.9/go.mod h1:q+EGPO8fRFQAYDwRHFH4lafD5l5W/NCdY8vhN9IJOkY=
-github.com/tabnas/yaml/go v0.5.34 h1:jDiZ9gdudfHIWKUtsLQblnYnG97EGYi8lXAoRF83l2s=
-github.com/tabnas/yaml/go v0.5.34/go.mod h1:Cei3iqhBBYNFa+bo3qKNfuR/l7vx6Y2urQZwWuPAAMc=
+github.com/tabnas/yaml/go v0.5.35 h1:RSp/D00a9SoKwYsjyMUfUJ19QE2prv5psdhEZieTaMY=
+github.com/tabnas/yaml/go v0.5.35/go.mod h1:Cei3iqhBBYNFa+bo3qKNfuR/l7vx6Y2urQZwWuPAAMc=

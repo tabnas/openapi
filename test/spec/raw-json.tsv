@@ -23,6 +23,17 @@ a: 1	ERROR:unexpected	{"strict":true}
 # Directly after a number or a literal it is part of a plain scalar, as
 # YAML reads the line, and the value is text.
 {\n  "a": 1 // c\n}	{"a":"1 // c"}
+# Before a list or a map, and inside one, it is passed over, and a bracket
+# in it closes nothing. The yaml grammar misread the last five of these,
+# the ones written as YAML, before its release 0.5.35.
+{"a": /* c */ [1, 2]}	{"a":[1,2]}
+{"a": /* c */ {"b": [1, 2]}, "d": 3}	{"a":{"b":[1,2]},"d":3}
+{"a": [1, // ]\n  2]}	{"a":[1,2]}
+a: /* c */ [x, y]\nb: 1	{"a":["x","y"],"b":1}
+a: /* c\n */ [x, y]\nb: 1	{"a":["x","y"],"b":1}
+a: /* c */ {x: 1, y: [2, z]}\nb: 1	{"a":{"x":1,"y":[2,"z"]},"b":1}
+a: [x, // ]\n  y]\nb: 1	{"a":["x","y"],"b":1}
+a: [x, /* ] */ y]\nb: 1	{"a":["x","y"],"b":1}
 # On a line of its own inside a map or a list, it is text in TypeScript
 # and Rust, joined to what follows it, and a comment in Go.
 # DIVERGENCE.md, "JSON with a comment on a line of its own".

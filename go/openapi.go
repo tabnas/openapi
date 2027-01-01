@@ -492,9 +492,7 @@ type MakeOptions struct {
 // ts/src/openapi.ts.
 //
 // An instance must not run two parses at once: the engine says so of
-// every instance, and the yaml grammar keeps its per-parse state on the
-// instance, so two parses at once on the default instance can return
-// each other's documents. Parse, which shares its parsers, keeps to that.
+// every instance. Parse, which shares its parsers, keeps to that.
 func Make(opts ...MakeOptions) *tabnas.Tabnas {
 	var mo MakeOptions
 	if 0 < len(opts) {

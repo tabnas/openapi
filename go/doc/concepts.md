@@ -58,9 +58,8 @@ gives up rather than raise anything.
 
 ## Parsers and goroutines
 
-The yaml grammar keeps the state of a parse on the parser it is
-installed on, so a parser runs one parse at a time. `Parse` keeps a pool
-of parsers and takes one per call, which is why it is safe from many
+The engine allows a parser one parse at a time. `Parse` keeps a pool of
+parsers and takes one per call, which is why it is safe from many
 goroutines at once and a parser you pass it is not.
 
 ## Resolution is a separate pass
