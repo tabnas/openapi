@@ -495,8 +495,12 @@ tabnas/openapi#19.
   `go.mod` names. So Go's v0.1.2, and the C library built from it,
   misread both shapes still, and v0.1.3 reads them. Three other
   repositories of the fleet, dmog, lsp and render, name yaml 0.5.34 on
-  their `main`: dmog and render for Go and Rust, and lsp for Rust. Their
-  move to 0.5.35 is offered to the maintainer, and not begun.
+  their `main`: dmog and render for Go and Rust, and lsp for Rust.
+  voxgig/apidef's Go port names 0.5.32. Its published v0.48.0 misreads
+  both shapes, where its TypeScript port reads them on a new install,
+  which takes 0.1.3 from here: on such a text its two ports part. With
+  yaml 0.5.35 the Go port reads both. The move of these four to 0.5.35
+  is offered to the maintainer, and not begun.
 - **Two changes in admin**, as tabnas/admin#173, merged on 4 December
   2026 as e75adb0 of admin. `check_ci_promotion` in admin's
   `scripts/verify.sh` reads `ci/workflows/` as well as `ci/*.yml`. And
