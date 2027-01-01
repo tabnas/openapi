@@ -125,7 +125,7 @@ for them.
 ### `VERSION`
 
 ```go
-const VERSION = "0.1.2"
+const VERSION = "0.1.3"
 ```
 
 The module version, equal to the TypeScript package's.
