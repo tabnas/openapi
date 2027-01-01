@@ -17,14 +17,16 @@ from which npm's 0.1.1 was published, and three pieces of work that were
 not on it: tabnas/openapi#22, then open; a change to the apidef gate,
 held until the release; and the pull requests that bring the rest of the
 fleet to published releases. The same session has brought it up to date
-twice since. tabnas/openapi#23 did so once 0.1.2 was released: what
-"Where the work stands" says of the release, of apidef and of the apidef
-gate, items 1 and 2, what item 4 says of W14, and the rows of the suite
-and the apidef gate under "The gates, and their last runs". The move to
-`@tabnas/yaml` 0.5.35 did so on 1 January 2027, once tabnas/openapi#23
-had merged: the release of apidef and the apidef gate under "Where the
-work stands", items 1 to 3, what item 4 says of W14, and the table of
-the gates. The rest is as it was on 17 December.
+three times since. tabnas/openapi#23 did so once 0.1.2 was released:
+what "Where the work stands" says of the release, of apidef and of the
+apidef gate, items 1 and 2, what item 4 says of W14, and the rows of the
+suite and the apidef gate under "The gates, and their last runs". The
+move to `@tabnas/yaml` 0.5.35 did so on 1 January 2027, once
+tabnas/openapi#23 had merged: the release of apidef and the apidef gate
+under "Where the work stands", items 1 to 3, what item 4 says of W14,
+and the table of the gates. The release of 0.1.3 did so later the same
+day: what this page says of a release, and of W14. The rest is as it was
+on 17 December.
 
 Read [`AGENTS.md`](../../AGENTS.md) first. It is the guide to this
 repository, and it loads by itself as `CLAUDE.md`. Since
@@ -38,17 +40,18 @@ session that hands over rewrites it.
 
 ## Where the work stands
 
-- **The TypeScript package is built, and 0.1.2 is released everywhere.**
+- **The TypeScript package is built, and 0.1.3 is released everywhere.**
   T0 to T6 of [`typescript-plan.md`](typescript-plan.md) are done: npm
-  has 0.1.1 and 0.1.2, crates.io has the crate's 0.1.2, the Go module
-  proxy serves the module's v0.1.2, and the C library's GitHub Release
-  `go/v0.1.2` is published, with the Linux, Windows and darwin libraries
-  and `manifest.json` on it. It was a draft from 28 to 30 December 2026,
-  for want of a macOS runner for its darwin build, as item 1 below
-  records. Item 5, apidef's merge after the release, is done:
-  voxgig/apidef#230 merged on 12 December 2026. The plan holds the
-  record of every phase and every decision the maintainer has taken, the
-  release and apidef's merge included.
+  has 0.1.1, 0.1.2 and 0.1.3, crates.io has the crate's 0.1.2 and 0.1.3,
+  the Go module proxy serves the module's v0.1.2 and v0.1.3, and the C
+  library's GitHub Releases `go/v0.1.2` and `go/v0.1.3` are published,
+  with the Linux, Windows and darwin libraries and `manifest.json` on
+  each. The first was a draft from 28 to 30 December 2026, for want of a
+  macOS runner for its darwin build, as item 1 below records. Item 5,
+  apidef's merge after the release, is done: voxgig/apidef#230 merged on
+  12 December 2026. The plan holds the record of every phase and every
+  decision the maintainer has taken, the release and apidef's merge
+  included.
 - **The workflows the release needs are live.** The restamp merged on
   2 December 2026, as tabnas/openapi#15 and tabnas/admin#171, and its
   seven staged workflow files were promoted on 4 December 2026, as
@@ -66,14 +69,26 @@ session that hands over rewrites it.
   npm's trusted publishing, from 524c385, which `ts/v0.1.2` names. The
   maintainer published the crate, `tabnas-openapi` 0.1.2, by hand the
   same day, its first publish: crates.io has it since 14:13 UTC.
-  `release.yml` has run four times: on the push of `ts/v0.1.1`, a run
-  that met no trusted publisher; dispatched on 26 December 2026, a run
-  whose two attempts met a trust record that did not match; and
+  `release.yml` had run four times by then: on the push of `ts/v0.1.1`,
+  a run that met no trusted publisher; dispatched on 26 December 2026, a
+  run whose two attempts met a trust record that did not match; and
   dispatched twice on 28 December 2026, once with `go` false, the run
   that published 0.1.2 to npm, and once with `go` true, the run that
   wrote `go/v0.1.2` at 524c385 and made the C library's GitHub Release,
   which its third attempt published on 30 December 2026. The first two
   published nothing and wrote no tag.
+- **0.1.3 followed on 1 January 2027, from one dispatch**, on the
+  maintainer's word. It is the release that gives Go and the C library
+  the repaired yaml, and it changes the code of no implementation.
+  tabnas/openapi#25 moved the version in the seven files that state it,
+  and nothing else, and merged as b15822c. Once `main` was green on it,
+  `release.yml` was dispatched there with `go` true, run 53212499280, at
+  22:55 UTC. npm has 0.1.3 since 22:56 UTC, over its trusted publishing,
+  and crates.io since 22:56 UTC, over the crate's own, which the run was
+  the first to use. The Go proxy serves v0.1.3, and the C library's
+  GitHub Release `go/v0.1.3` was published at 23:01 UTC, its darwin
+  library included, in one attempt. Both tags, npm, the Go proxy and
+  crates.io name that commit.
 - **`main`'s CI is green since tabnas/openapi#22 merged.** At 0bd03b8
   only the two TypeScript version sites said 0.1.1, and the Go and Rust
   sites said 0.1.0, so the tests that hold those sites to
@@ -196,7 +211,7 @@ step 5 left a draft until 30 December 2026.
    version of each was published by its release workflow over trusted
    publishing. Step 5 did not need the two: `crates-release.yml` asked
    crates.io first, found 0.1.2, and skipped the token exchange. The
-   next release is the first to use them.
+   release of 0.1.3 was the first to use them.
 5. **`release.yml` dispatched on `main` with `go` true**, run
    52315391288 on 28 December 2026, at 14:28 UTC, with `main` still at
    524c385. npm had 0.1.2, so the run published nothing there. It wrote
@@ -224,11 +239,12 @@ step 5 left a draft until 30 December 2026.
    npm's `gitHead` for 0.1.2, `ts/v0.1.2`, `go/v0.1.2` and the release
    commit recorded before the dispatches all name 524c385.
 
-From now on a release is the org's standard one, as "Releasing" in
-`AGENTS.md` has it. Admin's `publish.sh` lists this repository in its
-release order, and the comment above the list said why a release wave
-must not reach it before the first publish. tabnas/admin#177 brought
-that comment, and admin's page of crates steps, up to date.
+From then on a release is the org's standard one, as "Releasing" in
+`AGENTS.md` has it, and 0.1.3 was the first of that kind. Admin's
+`publish.sh` lists this repository in its release order, and the comment
+above the list said why a release wave must not reach it before the
+first publish. tabnas/admin#177 brought that comment, and admin's page
+of crates steps, up to date.
 
 ### 2. The apidef gate, against the release
 
@@ -473,16 +489,18 @@ tabnas/openapi#19.
   is the first release to have it. The Go module and the crate name that
   release now, the npm peer's floor is at it, and rows of `raw-json.tsv`
   hold both shapes in every implementation: the plan's section 11 has
-  what was measured. What is open is a release from here. A new npm
-  install takes yaml 0.5.35, and so does a new Cargo resolution, but a
-  Go build takes the version that the module's `go.mod` names. So Go's
-  v0.1.2, and the C library built from it, misread both shapes until a
-  release of this package with the move. Until then a Go project repairs
-  itself with `go get github.com/tabnas/yaml/go@v0.5.35`, which a user
-  of the C library cannot. Three other repositories of the fleet, dmog,
-  lsp and render, name yaml 0.5.34 on their `main`: dmog and render for
-  Go and Rust, and lsp for Rust. Their move to 0.5.35 is offered to the
-  maintainer, and not begun.
+  what was measured. 0.1.3 released the move from here, on 1 January
+  2027. A new npm install took yaml 0.5.35 before it, and so did a new
+  Cargo resolution, but a Go build takes the version that the module's
+  `go.mod` names. So Go's v0.1.2, and the C library built from it,
+  misread both shapes still, and v0.1.3 reads them. Three other
+  repositories of the fleet, dmog, lsp and render, name yaml 0.5.34 on
+  their `main`: dmog and render for Go and Rust, and lsp for Rust.
+  voxgig/apidef's Go port names 0.5.32. Its published v0.48.0 misreads
+  both shapes, where its TypeScript port reads them on a new install,
+  which takes 0.1.3 from here: on such a text its two ports part. With
+  yaml 0.5.35 the Go port reads both. The move of these four to 0.5.35
+  is offered to the maintainer, and not begun.
 - **Two changes in admin**, as tabnas/admin#173, merged on 4 December
   2026 as e75adb0 of admin. `check_ci_promotion` in admin's
   `scripts/verify.sh` reads `ci/workflows/` as well as `ci/*.yml`. And

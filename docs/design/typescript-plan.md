@@ -845,6 +845,7 @@ published by hand, and 0.1.2 since 28 December 2026, published by
 since the same day, published by hand; and `release.yml` released the
 Go module's v0.1.2 the same day, and the C library's GitHub Release on
 30 December 2026, once GitHub had a macOS runner for its darwin build.
+0.1.3 was released everywhere on 1 January 2027, by one dispatch.
 
 ## 5. Keeping the repository consistent meanwhile
 
@@ -969,6 +970,29 @@ holds, the ledger says what changed, and its documentation page says
 what the code does.
 
 ## 11. What each revision changed
+
+**On the release of 0.1.3**, on 1 January 2027:
+
+- **One dispatch released every part.** tabnas/openapi#25 moved the
+  version in the seven files that state it, and nothing else, and merged
+  as b15822c. Once `main` was green on that commit, `release.yml` was
+  dispatched on it with `go` true, run 53212499280, at 22:55 UTC. npm
+  has 0.1.3 since 22:56 UTC, with a SLSA provenance attestation, and
+  crates.io since 22:56 UTC. The Go proxy serves v0.1.3, and the C
+  library's GitHub Release `go/v0.1.3` was published at 23:01 UTC, its
+  darwin library included, in one attempt. Both tags, npm, the Go proxy
+  and crates.io name that commit.
+- **Go and the C library read what W14 was.** v0.1.2 took yaml 0.5.34,
+  and v0.1.3 takes 0.5.35, as the block below has it. Each released form
+  was installed from where its users take it, and given two texts:
+  `a: /* c */ [x, y]`, and a list with a bracket in a comment inside it.
+  All four read both as they are written. The same check on 0.1.2 has Go
+  and the C library misread both, and npm and Rust read them, since an
+  install of those takes 0.5.35 already.
+- **The crate's trusted publishing works.** It was the first release to
+  use the entry that the maintainer made for `release.yml` on
+  28 December 2026. crates.io records the crate as published by that
+  run, from that commit, and by no user.
 
 **On the move to `@tabnas/yaml` 0.5.35**, on 30 December 2026:
 
