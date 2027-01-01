@@ -4,14 +4,16 @@ What `voxgig/apidef` changes so that it reads and resolves an OpenAPI
 description with this package. This is apidef's side of T1, T2 and the
 first item of T5 in [`../typescript-plan.md`](../typescript-plan.md).
 
-The change lives in apidef, on its branch `claude/jolly-maxwell-jhjgus`,
-as the pull request voxgig/apidef#230. That is the plan's Decision 20,
-taken on 20 November 2026: a pushed branch of apidef, proven by the gate
-here, and merged after this package's first release. Until 21 November
-2026 the change was kept in this folder as three diffs against apidef
-at `3b24341`. The branch's first three commits are those diffs, each with
-the build apidef commits beside its source. The two after them merge
-apidef's `main`, the second at `00778c4`, which is apidef 8.33.1.
+The change is in apidef's `main`. It was made on apidef's branch
+`claude/jolly-maxwell-jhjgus`, as the pull request voxgig/apidef#230,
+which merged on 12 December 2026, as `1976d5e`. That is the plan's
+Decision 20, taken on 20 November 2026: a pushed branch of apidef,
+proven by the gate here, and merged after this package's first
+release. Until 21 November 2026 the change was kept in this folder as
+three diffs against apidef at `3b24341`. The branch's first three
+commits are those diffs, each with the build apidef commits beside its
+source. The two after them merge apidef's `main`, the second at
+`00778c4`, which is apidef 8.33.1.
 
 | Commit | What it changes |
 |---|---|
@@ -20,12 +22,14 @@ apidef's `main`, the second at `00778c4`, which is apidef 8.33.1.
 | `Take the source checks, the alias limit and the surrogate repair from @tabnas/openapi` | The checks apidef made on the text before reading it, and its repair of lone surrogates, taken from this package in place of apidef's own |
 | `Drop the ignored headers the reader lists` | Which header parameters OpenAPI says to ignore is read from the `ignored` report of `resolve`, in place of apidef's own search of the paths. It follows the merges of apidef's `main` |
 
-Against apidef's `main` the branch changes five files of source and
-fixtures: `ts/src/parse.ts`, `ts/src/yamlalias.ts`, which goes,
-`ts/test/tsv.test.ts`, `test/parse-errors.tsv`, and one comment in the
-other implementation. apidef commits its build, so the branch also
-carries `ts/dist` and `ts/dist-test` as `npm run build` in apidef's
-`ts/` makes them.
+Against `ae09717`, apidef's `main` just before it, the merge changes
+six files of source and fixtures: `ts/src/parse.ts`,
+`ts/src/yamlalias.ts`, which goes, `ts/test/tsv.test.ts`,
+`ts/test/parse.test.ts`, `test/parse-errors.tsv`, and one comment in the
+other implementation. With them it changes apidef's manifest and lock,
+and one page of its reference, as "The manifests" says. apidef commits
+its build, so the merge also carries `ts/dist` and `ts/dist-test` as
+`npm run build` in apidef's `ts/` makes them.
 
 ## What each commit does
 
@@ -156,46 +160,64 @@ with nothing in them:
 
 Both are refused before and after. apidef's fixtures pin neither.
 
-## What the branch leaves out
+## The manifests
 
-It does not touch apidef's manifests. `@tabnas/openapi` is not
-published, so apidef cannot declare it yet, and the gate runs apidef
-against this checkout through a link at
-`ts/node_modules/@tabnas/openapi`. After the swap apidef's source
-imports neither `@tabnas/jsonic` nor `@tabnas/yaml`, which its parse
-stage read with before. Declaring the one, and what becomes of the other
-two, are dependency changes, which apidef's maintainer instructs when
-this package is released. The sentence of apidef's pages that names the
-packages its parse stage reads with changes with them.
+The branch left apidef's manifests alone at first, since this package
+was not published: apidef's build failed on it by design, on `TS2307:
+Cannot find module '@tabnas/openapi'`, and the gate ran apidef against
+this checkout through a link. Once npm had 0.1.1, on 10 December 2026,
+apidef's maintainer instructed the manifest change, and the branch
+carried it into the merge. apidef's `ts/package.json` names the peer
+`"@tabnas/openapi": ">=0.1.1"` and drops its `@tabnas/jsonic` and
+`@tabnas/yaml` peers, which its source no longer imports, and its lock
+installs 0.1.1 from the registry. The page of apidef's reference that
+names the packages its parse stage reads with,
+`docs/reference/pipeline.md`, changed with them.
 
-So apidef's own build cannot pass on the branch yet. Its workflow
-installs published packages, and `ts/src/parse.ts` imports one that is
-not published, so the build fails there until the release. That is the
-one failure the branch is expected to show. apidef's comment gate and
-its dependency gate pass on it.
+The parse stage names `reading: 'base'` where it calls the reader, so
+the change of default the plan has for when porting starts
+(Decision 21) cannot move apidef's output. A test of apidef's suite
+reads `yes` and `1_000` to hold it.
 
 apidef has a second implementation of its parser, which this change does
-not touch, but for the one comment. Its suite passes on the branch,
+not touch, but for the one comment. Its suite passed on the branch,
 because apidef's output does not move.
 
 ## How it is proven
 
-From this repository's root, with apidef cloned beside it, its branch
-checked out and its dependencies installed:
+From this repository's root, with apidef cloned beside it at its
+`main`, and its dependencies installed with `npm ci` in its `ts/`:
 
 ```bash
-git -C ../apidef fetch origin main
-node tools/apidef-gate.cjs ../apidef --base "$(git -C ../apidef merge-base HEAD origin/main)" \
-  --extra docs/design/apidef-swap/definitions/*.json
+node tools/apidef-gate.cjs ../apidef --extra docs/design/apidef-swap/definitions/*.json
 ```
 
-The gate builds two worktrees of the apidef clone, one at the branch and
-one at the commit of apidef's `main` that the branch last merged. It
-runs apidef's suite in the first against this checkout's build, and
-compares apidef's guide and model with those of the second. The base is
-that commit, and not wherever `main` has moved to since, so that the two
-differ by the swap alone. When apidef's `main` moves, it is merged into
-the branch, and the gate is run again.
+Since the merge the gate compares apidef on this checkout's build with
+apidef on the release of this package that the clone installed, both
+at the clone's commit, so that the two differ by the copy of this
+package alone. At apidef `3fc5d70`, which is apidef 10.1.0, with this
+checkout's 0.1.2 against the 0.1.1 that npm has, it passes with nothing
+allowed to fail: 3,609 of 3,610 tests, one skipped as on apidef's
+`main`, and all 128 definitions byte-identical, the four of
+[`definitions/`](definitions/) among them.
+
+The swap itself is compared by giving the base a commit from before
+it, where apidef has its own resolver and no copy of this package:
+
+```bash
+node tools/apidef-gate.cjs ../apidef --base ae09717 --extra docs/design/apidef-swap/definitions/*.json
+```
+
+`ae09717` is the merge's first parent, so the two sides differ by the
+swap alone, and the gate passes there with the same figures. That is
+what the runs below compared while the change was a branch. The gate
+built two worktrees of the apidef clone, one at the branch and one at
+the commit of apidef's `main` that the branch last merged, ran apidef's
+suite in the first against this checkout's build, and compared apidef's
+guide and model with those of the second. The base was that commit, and
+not wherever `main` had moved to since, so that the two differed by the
+swap alone. When apidef's `main` moved, it was merged into the branch,
+and the gate was run again.
 
 At apidef `a774fb5`, the branch with `main` merged, against `00778c4`,
 the gate passes with nothing allowed to fail: 2,589 tests, 2,588
@@ -253,13 +275,17 @@ this package until the second.
 
 The preset itself is held to apidef's resolver by
 `tools/apidef-preset.cjs`, document by document. That comparison needs
-apidef's resolver, which the swap deletes, so it is run against a commit
-of apidef's `main`, which keeps that resolver until the branch merges.
+apidef's resolver, which the swap deleted, so it is run against a
+commit of apidef's `main` from before the merge.
 
-## When it merges
+## The merge
 
-After this package's first release, in this order: apidef's
-`ts/package.json` names `@tabnas/openapi`, on its maintainer's
-instruction; apidef's build passes on the branch; and the branch merges.
-Until then each step of the plan that changes what apidef takes from
-this package adds a commit to the branch, and the gate above holds it.
+After this package's first release, in this order, as the plan had it:
+apidef's `ts/package.json` named `@tabnas/openapi`, on its maintainer's
+instruction of 10 December 2026; apidef's build passed on the branch;
+and the branch merged, on 12 December 2026, as `1976d5e`. apidef
+10.1.0, published from `3fc5d70` the same day, is the first release of
+apidef that imports this package. A step of the plan that changes what
+apidef takes from this package now reaches apidef by a release of this
+package, and the gate above shows what it does to apidef before it is
+released, against the release apidef has.

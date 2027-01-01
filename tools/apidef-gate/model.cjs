@@ -2,9 +2,10 @@
 'use strict'
 
 // tools/apidef-gate/model.cjs: apidef's pipeline on one definition, to the
-// built model with the generate step off, written as one JSON object
-// holding the run's `ok` and `steps`, the guide and the API model. From
-// E9's prototype (docs/design/prototype/e9-apidef-swap/model.cjs).
+// built model with the generate step off, written as one object holding
+// the run's `ok` and `steps`, the guide and the API model, with each
+// distinct value in it once, as values.cjs has it. From E9's prototype
+// (docs/design/prototype/e9-apidef-swap/model.cjs).
 //
 // tools/apidef-gate.cjs runs it, once per definition and side:
 //
@@ -12,11 +13,14 @@
 //
 // The scratch folder must be empty or absent; the definition is copied into
 // it, where apidef reads it, and apidef's guide is written there. If the
-// pipeline throws, the output is `{"error": <first line of its message>}`,
-// so that both sides failing the same way still compare.
+// pipeline throws, the output is `{ error: <first line of its message> }`,
+// so that both sides failing the same way still compare. If the output
+// cannot be written down, that is no failure of apidef's, and there is no
+// output file.
 
 const Fs = require('node:fs')
 const Path = require('node:path')
+const { write } = require('./values.cjs')
 
 async function model(tsdir, defFile, out, scratch) {
   const { ApiDef } = require(Path.join(tsdir, 'dist', 'apidef.js'))
@@ -30,7 +34,7 @@ async function model(tsdir, defFile, out, scratch) {
     Path.join(folder, 'guide', 'guide.aontu'),
     '@"' + Path.join(tsdir, 'model', 'guide.aontu') + '"\n@"./base-guide.aontu"\n',
   )
-  let text
+  let result
   try {
     const build = await ApiDef.makeBuild({ folder })
     const step = { parse: true, guide: true, transformers: true, builders: true, generate: false }
@@ -39,11 +43,11 @@ async function model(tsdir, defFile, out, scratch) {
       { spec: { base: folder, buildargs: { apidef: { ctrl: { step } } } } },
       {},
     )
-    text = JSON.stringify({ ok: res.ok, steps: res.steps, guide: res.guide, apimodel: res.apimodel })
+    result = { ok: res.ok, steps: res.steps, guide: res.guide, apimodel: res.apimodel }
   } catch (err) {
-    text = JSON.stringify({ error: String(err?.message ?? err).split('\n')[0] })
+    result = { error: String(err?.message ?? err).split('\n')[0] }
   }
-  Fs.writeFileSync(out, text)
+  Fs.writeFileSync(out, write(result))
 }
 
 if (require.main === module) {
@@ -52,6 +56,8 @@ if (require.main === module) {
     () => process.exit(0),
     (err) => {
       console.error(err)
+      // Last, since the gate reports the last line.
+      console.error(String(err?.message ?? err))
       process.exit(1)
     },
   )

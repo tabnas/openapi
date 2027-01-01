@@ -11,33 +11,42 @@ it, at https://claude.ai/code/session_01MCLq6PEWtD1wyGSAedxJPG, wrote the
 page before that.
 
 This revision was committed to `main` directly, on the maintainer's word
-of 17 December 2026. tabnas/openapi#22 carries the same text, so that
-the pull request stays mergeable. It describes `main` at 0bd03b8, from
-which npm's 0.1.1 was published, and three pieces of work that are not
-on it: tabnas/openapi#22, open; a change to the apidef gate, held until
-the release; and the pull requests that bring the rest of the fleet to
-published releases.
+of 17 December 2026, and tabnas/openapi#22 carried the same text, so
+that the pull request stayed mergeable. It described `main` at 0bd03b8,
+from which npm's 0.1.1 was published, and three pieces of work that were
+not on it: tabnas/openapi#22, then open; a change to the apidef gate,
+held until the release; and the pull requests that bring the rest of the
+fleet to published releases. The same session brought it up to date on
+28 December 2026, in the pull request of item 2, once tabnas/openapi#22
+had merged and 0.1.2 was released: what "Where the work stands" says of
+the release, of apidef and of the apidef gate, items 1 and 2, what item
+4 says of W14, and the rows of the suite and the apidef gate under "The
+gates, and their last runs". The rest is as it was on 17 December.
 
 Read [`AGENTS.md`](../../AGENTS.md) first. It is the guide to this
-repository, and it loads by itself as `CLAUDE.md`. On `main` it does not
-yet state the third core principle, that every port depends on published
-releases, and it still describes the crate taking its tabnas crates by
-path from checkouts beside this one, and CI cloning them:
-tabnas/openapi#22 brings it up to date. Where the guide on `main` and
-this page disagree, on those things or on the apidef gate, this page is
-the newer. It says only where the work stands, what is open and in what
-order, and what the guide does not say. A session that hands over
-rewrites it.
+repository, and it loads by itself as `CLAUDE.md`. Since
+tabnas/openapi#22 it states the third core principle, that every port
+depends on published releases, and describes the crate taking its
+tabnas crates from crates.io; the pull request of item 2 brings what it
+says of the apidef gate up to date. Where the guide on `main` and this
+page disagree, this page is the newer. It says only where the work
+stands, what is open and in what order, and what the guide does not
+say. A session that hands over rewrites it.
 
 ## Where the work stands
 
-- **The TypeScript package is built, but for its release.** T0 to T6 of
-  [`typescript-plan.md`](typescript-plan.md) are done, all but T6's
-  item 4, the release, which npm alone has had. Item 5, apidef's merge
-  after it, is done: voxgig/apidef#230 merged on 12 December 2026. The
-  plan holds the record of every phase and every decision the maintainer
-  has taken up to the first publish, and the held change of item 2 below
-  brings its record of item 5 up to date.
+- **The TypeScript package is built, and 0.1.2 is released everywhere.**
+  T0 to T6 of [`typescript-plan.md`](typescript-plan.md) are done: npm
+  has 0.1.1 and 0.1.2, crates.io has the crate's 0.1.2, the Go module
+  proxy serves the module's v0.1.2, and the C library's GitHub Release
+  `go/v0.1.2` is published, with the Linux, Windows and darwin libraries
+  and `manifest.json` on it. It was a draft from 28 to 30 December 2026,
+  for want of a macOS runner for its darwin build, as item 1 below
+  records. Item 5, apidef's merge after the release, is done:
+  voxgig/apidef#230 merged on 12 December 2026. The plan holds the
+  record of every phase and every decision the maintainer has taken up
+  to the release, and the change of item 2 below brings its record of
+  items 4 and 5 up to date.
 - **The workflows the release needs are live.** The restamp merged on
   2 December 2026, as tabnas/openapi#15 and tabnas/admin#171, and its
   seven staged workflow files were promoted on 4 December 2026, as
@@ -48,39 +57,49 @@ rewrites it.
   which merged on 4 December 2026. The dry run of admin's
   `tasks/adopt-clib.sh` at e75adb0 of admin found this repository
   current, and nothing that script reads has changed in admin since.
-- **npm has 0.1.1, and nothing else is published.** The maintainer
+- **0.1.2 is on npm, crates.io and the Go module proxy.** The maintainer
   published `@tabnas/openapi` 0.1.1 by hand on 10 December 2026, from
   0bd03b8, which `ts/v0.1.1` names; npm also holds a `0.0.0-stage` from
-  the same hour. crates.io has no `tabnas-openapi`, and no Go module
-  version is tagged. The push of `ts/v0.1.1` started a `release.yml`
-  run that met no trusted publisher and published nothing, and it is
-  the only run of `release.yml` so far.
-- **`main`'s CI is red, and tabnas/openapi#22 is the repair.** At
-  0bd03b8 only the two TypeScript version sites say 0.1.1, and the Go
-  and Rust sites say 0.1.0, so the tests that hold those sites to
-  `ts/package.json` fail: `TestVersionMatchesPackageJSON` in Go, and
-  `version_matches_package_json` in Rust. The `ci` run's Go job fails
+  the same hour. `release.yml` published 0.1.2 on 28 December 2026, over
+  npm's trusted publishing, from 524c385, which `ts/v0.1.2` names. The
+  maintainer published the crate, `tabnas-openapi` 0.1.2, by hand the
+  same day, its first publish: crates.io has it since 14:13 UTC.
+  `release.yml` has run four times: on the push of `ts/v0.1.1`, a run
+  that met no trusted publisher; dispatched on 26 December 2026, a run
+  whose two attempts met a trust record that did not match; and
+  dispatched twice on 28 December 2026, once with `go` false, the run
+  that published 0.1.2 to npm, and once with `go` true, the run that
+  wrote `go/v0.1.2` at 524c385 and made the C library's GitHub Release,
+  which its third attempt published on 30 December 2026. The first two
+  published nothing and wrote no tag.
+- **`main`'s CI is green since tabnas/openapi#22 merged.** At 0bd03b8
+  only the two TypeScript version sites said 0.1.1, and the Go and Rust
+  sites said 0.1.0, so the tests that hold those sites to
+  `ts/package.json` failed: `TestVersionMatchesPackageJSON` in Go, and
+  `version_matches_package_json` in Rust. The `ci` run's Go job failed
   at its tests on Linux, and its macOS job was cancelled, on every push
-  to `main` until tabnas/openapi#22 merges, the push of this page
-  included. The `Rust` run starts only on a change to a path it lists,
-  and failed at 0bd03b8. `deps-gate`, `Docs`, `scorecard` and the
-  code-quality runs pass. A `go/v0.1.1` tag at that commit would have
-  released a Go module whose `VERSION` says 0.1.0, which the Go proxy
-  keeps for good, so 0.1.1 is npm's alone, and Go and the crate are
-  first released with 0.1.2.
-- **tabnas/openapi#22 is open, green and mergeable**, and its merge is
-  step 1 of item 1. It moves every version site to 0.1.2. It takes every
-  crate from crates.io at its latest release, where `rs/Cargo.toml` took
-  them by path from sibling checkouts: `ci/rust/run.sh` runs every cargo
-  command `--locked` and reads no sibling, `rust.yml` clones nothing,
-  and `ci.yml` passes the shared workflow no `deps`, so that the
-  TypeScript and Go jobs install from npm and the module proxy. It
-  restamps `crates-release.yml` from admin's template, which publishes
-  the manifest as committed. It adds the third core principle to the
-  guide, and brings the pages that described the sibling layout up to
-  date. And it lets the apidef gate run on a clone that has the
-  published package installed. Its head before the copy of this page,
-  a10d981, passed 11 of 11 check runs.
+  to `main` until tabnas/openapi#22 merged, the push of this page's
+  revision of 17 December included. The `Rust` run starts only on a
+  change to a path it lists, and failed at 0bd03b8. On the push of the
+  merge, 524c385, every run passed, 11 check runs in all: `ci` on Linux,
+  macOS and Windows, `Rust`, `deps-gate`, `Docs`, `scorecard` and the
+  code-quality runs. A `go/v0.1.1` tag at 0bd03b8 would have released a
+  Go module whose `VERSION` says 0.1.0, which the Go proxy keeps for
+  good, so 0.1.1 is npm's alone, and Go and the crate were first
+  released with 0.1.2.
+- **tabnas/openapi#22 merged on 25 December 2026**, squashed as
+  524c385, which was step 1 of item 1. It moved every version site to
+  0.1.2. It took every crate from crates.io at its latest release, where
+  `rs/Cargo.toml` took them by path from sibling checkouts:
+  `ci/rust/run.sh` runs every cargo command `--locked` and reads no
+  sibling, `rust.yml` clones nothing, and `ci.yml` passes the shared
+  workflow no `deps`, so that the TypeScript and Go jobs install from
+  npm and the module proxy. It restamped `crates-release.yml` from
+  admin's template, which publishes the manifest as committed. It added
+  the third core principle to the guide, and brought the pages that
+  described the sibling layout up to date. And it let the apidef gate
+  run on a clone that has the published package installed. Its head
+  before the copy of this page, a10d981, passed 11 of 11 check runs.
 - **Every port depends on published releases.** The maintainer's
   instruction of 10 December 2026 reads: "for all ports, ts,go,rs, each
   repo MUST use public published versions of deps". admin's ADR-34
@@ -90,7 +109,7 @@ rewrites it.
   reads another repository's fixtures, stand outside the rule, so long
   as neither links a clone in place of a dependency. ADR-34 supersedes
   ADR-21's "Committed manifests stay path-only". tabnas/openapi#22
-  brings this repository to the rule, and item 3 has the rest of the
+  brought this repository to the rule, and item 3 has the rest of the
   fleet.
 - **apidef imports this package.** voxgig/apidef#230, apidef's side of
   the swap, merged on 12 December 2026, as 1976d5e. Its first parent is
@@ -100,14 +119,15 @@ rewrites it.
   release of apidef that imports `@tabnas/openapi`: its
   `ts/package.json` names the peer `"@tabnas/openapi": ">=0.1.1"`, and
   its lock installs 0.1.1 from the registry. apidef's `main` has moved
-  on since, to 42206a4 on 16 December 2026, and 10.1.0 is still its
-  latest release.
-- **The apidef gate needs the held change of item 2 to say anything.**
-  On `main` the gate refuses a clone that has this package installed,
-  which every clone of apidef's `main` has since the merge, so it cannot
-  run. On tabnas/openapi#22 it runs, but by default both its sides run
-  apidef with this checkout, so the comparison is equal by
-  construction.
+  on since: on 30 December 2026 apidef 11.7.0, its latest release, was
+  published from 42ba689, and later that day `main` was at 588b2e5. Its
+  lock still installs this package's 0.1.1.
+- **The apidef gate needs the change of item 2 to say anything.**
+  Before tabnas/openapi#22 the gate refused a clone that has this
+  package installed, which every clone of apidef's `main` has since the
+  merge, so it could not run. On `main` since tabnas/openapi#22 it runs,
+  but by default both its sides run apidef with this checkout, so the
+  comparison is equal by construction.
 - **The three repairs are merged.** The maintainer ruled for each on
   4 December 2026: Decision 37 here, W14 in tabnas/yaml, and two changes
   in admin. Item 4 says what each left to follow.
@@ -120,24 +140,37 @@ rewrites it.
 
 ### 1. The release of 0.1.2
 
-It is the maintainer's: a release dispatch and a crate's first publish
-wait on the maintainer's word. The maintainer chose this course on
+It is done, and stays here as the record of how a first release went.
+It was the maintainer's: a release dispatch and a crate's first publish
+waited on the maintainer's word. The maintainer chose this course on
 10 December 2026: 0.1.2 everywhere, with 0.1.1 left npm's alone. The
-steps are in this order, each on the one before:
+steps were in this order, each on the one before, and all six were taken
+by 28 December 2026, but for the GitHub Release `go/v0.1.2`, which
+step 5 left a draft until 30 December 2026.
 
-1. **tabnas/openapi#22 merges.** It moves every version site to 0.1.2,
-   so the version tests pass on `main` again. Nothing else merges
-   between this step and step 3, which tags the head of `main`: the
-   held change of item 2 waits for step 3.
+1. **tabnas/openapi#22 merged**, on 25 December 2026, squashed as
+   524c385. It moved every version site to 0.1.2, so the version tests
+   pass on `main` again. Nothing else merged between this step and
+   step 3, which tagged the head of `main`: the change of item 2 waited
+   for step 3.
 2. **npm's trusted publisher**, from admin, with npm 11.15.0 or later
    and a login with two-factor authentication:
    `rollout/setup-npm-trusted-publishing.sh --apply openapi`. Without
    it the publish step of `release.yml` has no publisher to exchange
    its token with, as the run that the push of `ts/v0.1.1` started
-   found.
-3. **`release.yml` dispatched on `main` with `go` false.** It publishes
-   0.1.2 to npm over OIDC and writes `ts/v0.1.2` at the head of `main`,
-   which is the commit npm records as the package's `gitHead`.
+   found. The first runs for 0.1.2 met a trust record that did not
+   match: `release.yml` dispatched on `main` on 26 December 2026, run
+   51954924403, and npm refused both of its attempts with E404 at the
+   publish step, so they published nothing and wrote no tag. The
+   maintainer then set the trust record up again.
+3. **`release.yml` dispatched on `main` with `go` false**, run
+   52310140559 on 28 December 2026. It published 0.1.2 to npm over
+   OIDC, at 2026-12-28T14:01:56.742Z by npm's record, which names
+   "GitHub Actions" as the publisher and holds a SLSA v1 provenance
+   attestation, and wrote `ts/v0.1.2` at the head of `main`. npm's
+   `gitHead` for 0.1.2, `ts/v0.1.2` and the release commit recorded
+   before the dispatch agree: 524c3855b5b1abcb3a6075672b85ed6a84ff1e71,
+   which is 524c385.
 4. **The crate, by hand, from admin**, with Podman or Docker and a
    crates.io token:
    `tasks/crates/publish-first.sh openapi tabnas-openapi ts/v0.1.2`
@@ -145,23 +178,58 @@ steps are in this order, each on the one before:
    crate from that tag. Its manifest names only crates.io versions, so
    the rewrite it takes from `crates-release.yml` finds nothing to
    change, and the verification build runs `--locked` on the committed
-   lock. Then the crate's trusted-publisher entries, which need the
-   crate to exist: `tasks/crates/tp-create.sh rest` makes its two, for
-   `release.yml` and `crates-release.yml`, and reports the other
-   crates' entries as already there.
-5. **`release.yml` dispatched on `main` with `go` true.** npm has 0.1.2,
-   so the run publishes nothing there. It writes `go/v0.1.2` at the
-   commit of `ts/v0.1.2`, whatever has merged since, attaches the C
-   library to a GitHub Release, and its `crates` job finds 0.1.2 on
-   crates.io and publishes nothing.
-6. **The check** in the last step of "Releasing" in `AGENTS.md`: npm's
-   `gitHead` and both tags name the one commit.
+   lock. The maintainer published `tabnas-openapi` 0.1.2 by hand on
+   28 December 2026, and crates.io has it since 14:13 UTC, published by
+   a user, not by trusted publishing. Then the crate's two
+   trusted-publisher entries, for `release.yml` and
+   `crates-release.yml`, which need the crate to exist. Admin's
+   `tasks/crates/tp-create.sh rest` stopped at its first request: it
+   runs under zsh, which reads the unbraced expansions on its lines 26
+   and 27, `$r:release.yml` and `$r:crates-release.yml`, as the `:r` and
+   `:c` modifiers, so it asked crates.io for the crate
+   `tabnas-csselease.yml`, was refused, and created nothing. It never
+   worked in that form. A fix, braces, goes to tabnas/admin in a pull
+   request of its own. The maintainer made the two entries directly the
+   same day. crates.io shows a crate's trusted publishers only to its
+   owners, so this page has the maintainer's word for them. Every other
+   crate in the script's lists has its entries already: the latest
+   version of each was published by its release workflow over trusted
+   publishing. Step 5 did not need the two: `crates-release.yml` asked
+   crates.io first, found 0.1.2, and skipped the token exchange. The
+   next release is the first to use them.
+5. **`release.yml` dispatched on `main` with `go` true**, run
+   52315391288 on 28 December 2026, at 14:28 UTC, with `main` still at
+   524c385. npm had 0.1.2, so the run published nothing there. It wrote
+   `go/v0.1.2` at the commit of `ts/v0.1.2`, and the Go module proxy
+   serves v0.1.2 from it. Its `crates` job found 0.1.2 on crates.io and
+   published nothing. Its C library job made the GitHub Release
+   `go/v0.1.2` as a draft and attached the Linux and Windows libraries
+   and `manifest.json` to it. GitHub found no macOS runner for the
+   darwin build in 15 minutes and cancelled it, and again on a re-run of
+   the run's failed jobs, from 14:47 UTC. The darwin build is
+   best-effort: a failure there does not stop the release, but a
+   cancellation does, since the job that publishes the Release then does
+   not run. So the Release was a draft until a second re-run of the
+   failed jobs, on the maintainer's word, on 30 December 2026: it found
+   a runner, attached the darwin library, and published the Release at
+   12:18 UTC. That library is for arm64. `manifest.json` marks
+   `darwin/amd64` absent, as the latest Release of each of the other
+   tabnas C libraries does, since no job builds it (admin
+   `docs/clib-maintainer-steps.md`). Where a later release finds no
+   runner, the same re-run finishes it once one is free. Or the
+   maintainer publishes the draft as it stands, without darwin, which
+   `manifest.json` records, and a dispatch of `clib-release.yml` with
+   `darwin_only` true attaches the darwin library later.
+6. **The check** in the last step of "Releasing" in `AGENTS.md` passed:
+   npm's `gitHead` for 0.1.2, `ts/v0.1.2`, `go/v0.1.2` and the release
+   commit recorded before the dispatches all name 524c385.
 
-From then on a release is the org's standard one, as "Releasing" in
+From now on a release is the org's standard one, as "Releasing" in
 `AGENTS.md` has it. Admin's `publish.sh` lists this repository in its
-release order, and the comment above the list says why a release wave
-must not reach it before the first publish. Until step 5 is done, a
-wave names its repositories.
+release order, and the comment above the list said why a release wave
+must not reach it before the first publish. The pull request in admin
+that repairs `tp-create.sh` brings that comment, and admin's page of
+crates steps, up to date.
 
 ### 2. The apidef gate, against the release
 
@@ -175,24 +243,25 @@ tabnas/openapi#22 before the copy of this page. It changes
 [`apidef-swap/README.md`](apidef-swap/README.md) and the plan to match:
 seven files, 726 lines in and 374 out.
 
-**Where it is.** It was on no branch of this repository when this page
-was written: the container of the session that made it held it. If the
-branch `claude/apidef-gate-release` exists, it holds the commit. If not,
-the commit went with that container, and the change is made again from
-what follows. Either way it goes to `main` in a pull request of its own
-once step 3 of item 1 has tagged `main`. Its change to this page is
-older than this revision: keep this page's text, take the rest of the
-commit, and bring this item up to date.
+**Where it is.** In a pull request of its own, from the branch
+`claude/brave-hopper-589iyq`, made once step 3 of item 1 had tagged
+`main`: the pull request that brings this revision of the page. The
+branch `claude/apidef-gate-release` holds cb47b56 as it was made. The
+pull request takes it onto 524c385, the head of `main`, without its
+change to this page, which was older than the revision of 17 December:
+six files, 637 lines in and 273 out. The same pull request brings this
+page, `AGENTS.md` and the plan up to date with the release. What
+remains is its review and its merge.
 
 **Why it is needed.** apidef's merge left the gate comparing nothing.
-On `main` the gate makes its link in the clone's own `node_modules`,
-only where nothing is there, and refuses an installed copy, so on a
-clone of apidef's `main`, where `npm ci` installs this package, it stops
-before it compares. tabnas/openapi#22 gave its worktrees a `node_modules`
-of the gate's own, with `@tabnas/openapi` a link to this checkout, so it
-runs; but both its sides then run apidef with this checkout, and once
-apidef's `main` imported the package, the candidate and the base ran the
-same code.
+Before tabnas/openapi#22 the gate made its link in the clone's own
+`node_modules`, only where nothing was there, and refused an installed
+copy, so on a clone of apidef's `main`, where `npm ci` installs this
+package, it stopped before it compared. tabnas/openapi#22 gave its
+worktrees a `node_modules` of the gate's own, with `@tabnas/openapi` a
+link to this checkout, so on `main` it runs; but both its sides then
+run apidef with this checkout, and once apidef's `main` imported the
+package, the candidate and the base ran the same code.
 
 **What it does.** The base runs apidef with the copy of
 `@tabnas/openapi` that apidef's clone installed from the registry, 0.1.1
@@ -213,6 +282,25 @@ ae09717, the merge's first parent, has no copy of it and runs apidef's
 own resolver: that is the comparison the gate made while the swap was a
 branch.
 
+**How it writes an output down**, since 30 December 2026. That day
+apidef's `main` gained a definition, `deep-share-def.json`, in which
+each of 26 schemas names the next one twice. apidef and this package
+both build it in well under a second, since a schema that two references
+name is one object. The gate could not compare it: it wrote each output
+as plain JSON, which copies a schema out for each path to it, and comes
+to 55 GB there. So at 42ba689 the gate ended with 1, with 151 of 152
+definitions byte-identical and that one timed out on both sides. Now an
+output is written with each distinct value in it once, by
+`tools/apidef-gate/values.cjs`. Two outputs are written the same exactly
+where their plain JSON is the same: for every other definition of that
+run, the new text reads back as the JSON that the old one was. Where two
+differ, the values of both are numbered in one table, in which equal
+values have one number, and only the way to the first difference is
+walked. None of it is recursive, so how deep an output nests is no
+limit. An output that cannot be written down now fails the gate. It used
+to be recorded as a failure of apidef's, and two sides that fail alike
+compare as equal.
+
 **What it was run on.** On 16 December 2026, on apidef 3fc5d70, which
 is apidef 10.1.0: 3,609 of 3,610 of apidef's tests passing, one skipped
 as on apidef's `main`; 124 of 124 definitions byte-identical, and 128 of
@@ -223,6 +311,39 @@ failed, as it should, on a change made to fail it, and stopped with 2
 on a scratch clone with no copy, a link, a copy npm has no record of,
 and a copy put over npm's. Those runs were at the commit of the
 release, not at the head of apidef's `main`, which was 42206a4 by then.
+
+On 28 December 2026 it was run from this pull request's branch at the
+head of apidef's `main`, 528d29d, which is apidef 11.3.0, with `npm ci`
+run in its `ts/`: this checkout's 0.1.2 in the candidate, and in the
+base the 0.1.1 that the clone installed from the registry. It passed,
+with 0, in 127 seconds. Of apidef's tests 3,904 of 3,905 passed, none
+failed, and one was skipped as on apidef's `main`: `full-solar`, which
+apidef's source skips. All 149 definitions were byte-identical: the 131
+OpenAPI descriptions of apidef's `ts/test/def/`, the two of
+`test/petstore/`, the twelve of G2 and the four of
+`apidef-swap/definitions/`. apidef refuses one of them alike on both
+sides, the 3.1 webhook example, which has `webhooks` and no `paths`:
+"definition has no paths". The candidate loaded this checkout's
+`@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml`
+0.5.35, and the base apidef's 0.12.20, 0.5.20 and 0.5.34; both loaded
+`@tabnas/jsonic` 0.7.12 and `@tabnas/expr` 0.6.4. On the same branch
+the suite passed, 1,884 tests and the 11 of the prose gate, with the 33
+of `ts/test/apidef-gate.test.ts` among them.
+
+On 30 December 2026, with the change to how it writes an output down, it
+was run again from the same branch, at the head of apidef's `main` by
+then, 588b2e5, with the same copies of this package on the two sides:
+apidef's manifest and lock had changed since 528d29d in its own version
+alone. It passed, with 0, in 84 seconds. Of apidef's tests 4,021 of
+4,022 passed, none failed, and `full-solar` was skipped. All 152
+definitions were byte-identical: 134 from `ts/test/def/`, where apidef
+had added three, and the 18 others of the run before. It still fails as
+it should: on a copy of this checkout in which `resolve` drops the first
+row of its `ignored` report, it ended with 1, with six of apidef's tests
+failing and three definitions that differ, the three of
+`apidef-swap/definitions/` that have a header apidef ignores. The suite
+passed, 1,901 tests and the 11 of the prose gate, with the 50 of
+`ts/test/apidef-gate.test.ts` among them.
 
 **Then it is run**: once it lands, at the head of apidef's `main`; after
 a change here to `parse` or `resolve`; and whenever apidef's `main`
@@ -352,15 +473,32 @@ tabnas/openapi#19.
 - **W14, in tabnas/yaml.** Under the base reading a flow collection
   after a `/* */` comment is misread. Its repair is tabnas/yaml#157, in
   every implementation there, with shared fixtures, merged on
-  4 December 2026 as 6db88af of that repository. No release has it:
-  `@tabnas/yaml` 0.5.34, the latest, was published from a commit before
-  that merge, and a release of `@tabnas/yaml` waits on the maintainer's
-  word. After one, three things follow here: cases 9 and 10 of
-  `test/long/parse.json`, and `ts/test/hostile.test.ts`, can hold what
-  they count; the gotcha in `AGENTS.md` and the paragraphs of the
-  plan's section 2.3 are rewritten; and the peer floor moves to that
-  release if a test here comes to need the repaired reading, which
-  `tools/peer-floors.cjs` measures.
+  4 December 2026 as 6db88af of that repository. `@tabnas/yaml` 0.5.35,
+  published on 25 December 2026 from fcb8ff1, two commits after that
+  merge, is the first release to have it: read through this package on
+  28 December 2026 with 0.5.35 installed, both shapes give their items
+  as written. So four things follow here, and are open: cases 9 and 10
+  of `test/long/parse.json`, and `ts/test/hostile.test.ts`, can hold
+  what they count; the gotcha in `AGENTS.md` and the paragraphs of the
+  plan's section 2.3 are rewritten, beyond what each said of a release,
+  which the pull request of item 2 corrects; the peer floor moves to
+  0.5.35 if a test here comes to need the repaired reading, which
+  `tools/peer-floors.cjs` measures; and the Go module and the crate move
+  to yaml 0.5.35, from the 0.5.34 that was the latest when
+  tabnas/openapi#22 merged. The last matters most in Go. A new npm
+  install takes 0.5.35, and so does a new Cargo resolution, but a Go
+  build takes the version that `go/go.mod` names. So Go's v0.1.2, and
+  the C library built from it, misread both shapes until a release after
+  the move, measured on 30 December 2026. Until then a Go project
+  repairs itself with `go get github.com/tabnas/yaml/go@v0.5.35`, which
+  a user of the C library cannot. The rule that versions track the
+  latest release asks for the move, which is a change of its own. Tried
+  the same day with only `go/go.mod` and `go/go.sum` moved, both shapes
+  gave their items as written, and the Go suite passed. yaml 0.5.35 also
+  keeps the state of a Go parse in the parse's own context
+  (tabnas/yaml#159). So the gotcha in `AGENTS.md`, and the passages of
+  `go/doc/`, that say a Go parser runs one parse at a time are measured
+  again in the same change.
 - **Two changes in admin**, as tabnas/admin#173, merged on 4 December
   2026 as e75adb0 of admin. `check_ci_promotion` in admin's
   `scripts/verify.sh` reads `ci/workflows/` as well as `ci/*.yml`. And
@@ -440,8 +578,9 @@ and the last two in the pull request of the repair, and none is taken.
 ## The gates, and their last runs
 
 "Verify your work" in `AGENTS.md` has the commands, but the apidef
-gate's, as `main` has it, cannot run until item 2 lands. Its `--extra`
-descriptions are the plan's G2 and the four definitions of
+gate's, as `main` has it until item 2 lands, compares apidef on this
+checkout with itself. Its `--extra` descriptions are the plan's G2 and
+the four definitions of
 [`apidef-swap/definitions/`](apidef-swap/definitions/); the corpus fetch
 leaves the G2 files under `.corpus/src/`:
 
@@ -456,11 +595,11 @@ node tools/apidef-gate.cjs ../apidef \
 
 | Gate | Last run | Result |
 |---|---|---|
-| The suite, `npm test` in `ts/` | 16 December, on the tree of tabnas/openapi#22 with the held change of item 2; 10 December, on that tree alone | 1,884 tests and the 11 of the prose gate with the held change, and 1,872 and 11 without it, all passing, on an install from the registry, which has `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.34. On 10 December Vale 3.22.0, built from source, found no error in the gated pages, and every count `.vale.ini` records was what it reported; no gated page has changed since |
+| The suite, `npm test` in `ts/` | 30 December, on this pull request's branch, with the change to how the apidef gate writes an output down; 28 December, on the same branch, the change of item 2 on 524c385; 16 December, on the tree of tabnas/openapi#22 with the held change of item 2; 10 December, on that tree alone | on 30 December, 1,901 tests and the 11 of the prose gate, and on 28 December, 1,884 and 11, all passing, on an install from the registry, which has `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.35. On 16 December, 1,884 tests and the 11 of the prose gate with the held change, and 1,872 and 11 without it, all passing, on an install from the registry, which had `@tabnas/parser` 0.12.22, `@tabnas/json` 0.5.21 and `@tabnas/yaml` 0.5.34. On 10 December Vale 3.22.0, built from source, found no error in the gated pages, and every count `.vale.ini` records was what it reported; no gated page has changed since |
 | The Go module, in `go/` | 10 December, on the tree of tabnas/openapi#22 | `go vet`, `go test ./...` and `gofmt -l` pass with the requirements from the module proxy, `parser/go` v0.12.22, `json/go` v0.5.21, `jsonic/go` v0.7.12, `yaml/go` v0.5.34 and `support/go` v0.3.9, the C library's contract tests among them. The race detector, the library's build for the host and admin's probe of its C ABI last ran on 4 December, on the tree of tabnas/openapi#18; `clib.yml` runs the first two on a pull request that changes `go/` |
 | The Rust gate, `ci/rust/run.sh` | 10 December, on the tree of tabnas/openapi#22 | on Rust 1.85, the crate's `rust-version`, with every crate from crates.io and every command `--locked`: the format check, the build, 41 tests, 12 doctests and clippy pass. No checkout beside this one is read |
 | The crate as it would be published | 10 December, on the tree of tabnas/openapi#22 | `cargo publish --dry-run --locked` on Rust 1.85, on the manifest as committed, which `crates-release.yml` publishes as it is: seven files, `LICENSE` and `Cargo.lock` among them, verified by a build against the releases on crates.io |
-| The apidef gate | 16 December, with the held change of item 2, at apidef 3fc5d70, which is 10.1.0; 10 December, on the tree of tabnas/openapi#22 | on 16 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,609 of 3,610 tests, one skipped as on apidef's `main`; 124 of 124 definitions byte-identical, and 128 of 128 with the four of `apidef-swap/definitions/`. With the base at ae09717, from before the import, and apidef's own resolver there: the same. The G2 descriptions were not given, since the worktree these runs were made from had no corpus. On 10 December, before apidef's merge, with apidef's branch at ad57958, which took the published package, against its merge base bf7b753: 3,418 of 3,419 tests, and 140 of 140 definitions byte-identical, the G2 descriptions and the four among them |
+| The apidef gate | 30 December, on this pull request's branch, at apidef 588b2e5, two commits past 11.7.0; 28 December, on the same branch, at apidef 528d29d, which is 11.3.0; 16 December, with the held change of item 2, at apidef 3fc5d70, which is 10.1.0; 10 December, on the tree of tabnas/openapi#22 | on 30 December, this checkout's 0.1.2 against the 0.1.1 that apidef installs: 4,021 of 4,022 tests, one skipped as on apidef's `main`; 152 of 152 definitions byte-identical, the G2 descriptions and the four of `apidef-swap/definitions/` among them. On 28 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,904 of 3,905 tests, one skipped as on apidef's `main`; 149 of 149 definitions byte-identical, the G2 descriptions and the four of `apidef-swap/definitions/` among them; apidef refuses one of them, the 3.1 webhook example, alike on both sides. On 16 December, this checkout's 0.1.2 in the candidate, and in the base the 0.1.1 that apidef's clone installed from the registry: 3,609 of 3,610 tests, one skipped as on apidef's `main`; 124 of 124 definitions byte-identical, and 128 of 128 with the four of `apidef-swap/definitions/`. With the base at ae09717, from before the import, and apidef's own resolver there: the same. The G2 descriptions were not given, since the worktree these runs were made from had no corpus. On 10 December, before apidef's merge, with apidef's branch at ad57958, which took the published package, against its merge base bf7b753: 3,418 of 3,419 tests, and 140 of 140 definitions byte-identical, the G2 descriptions and the four among them |
 | The preset comparison | 26 November, on T6's build | no difference: 167 shapes, 6,000 generated documents, 8,964 corpus documents with 13 that `parse` refuses, the 53 fixture rows, and the nine documents over 10 MB |
 | Both corpus sweeps | 26 November, on T6's build | as [`docs/conformance.md`](../conformance.md) states, from the records in `test/corpus/` |
 | The documents run | 5 December, on the tree of tabnas/openapi#19 | every figure as `test/corpus/documents.json` records it: 925 descriptions of four sources, each resolved from its own file with nothing left unresolved, and each bundle agreeing with its documents |
@@ -507,7 +646,7 @@ installed one, and the gate could not run. Its worktrees came to share a
 `ts/test/apidef-gate.test.ts` holds that, and its run that day was the
 gate's first on a clone with the published package installed.
 
-The held change of item 2 changes the apidef gate alone:
+The change of item 2 changes the apidef gate alone:
 `tools/apidef-gate.cjs`, its probe and its test, and pages. The suite
 ran for it, and the gate, as the table has it, once on a change made to
 fail it, and on a scratch clone with no copy, a link, a copy npm has no
