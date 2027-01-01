@@ -7,5 +7,5 @@ require (
 	github.com/tabnas/jsonic/go v0.7.12
 	github.com/tabnas/parser/go v0.12.22
 	github.com/tabnas/support/go v0.3.9
-	github.com/tabnas/yaml/go v0.5.34
+	github.com/tabnas/yaml/go v0.5.35
 )

@@ -304,10 +304,11 @@ in `test/pending/` and its other tests in `ts/test/openapi.test.ts` and
   Boolean with nothing said. So the check is in the code:
   `readsCoreSchema` (`ts/src/core-schema.ts`) parses the text `yes` with
   the parser `make` built, and `make` throws a `TypeError` unless it is
-  a string. The peer range starts at 0.5.33 since Decision 33, so an
-  install that honours it has no earlier yaml package. Keep the check
-  all the same: a peer range is a request, and an install made with
-  `--force` or `--legacy-peer-deps` does not honour it.
+  a string. The peer range has started at that release or a later one
+  since Decision 33, so an install that honours it has no earlier yaml
+  package. Keep the check all the same: a peer range is a request, and
+  an install made with `--force` or `--legacy-peer-deps` does not honour
+  it.
 - **`maxBytes` bounds the work as well as the size, and the work is
   what costs.** The engine keeps about 900 bytes for each rule pass
   until the parse ends: its rule history, which TypeScript does not
@@ -410,7 +411,7 @@ in `test/pending/` and its other tests in `ts/test/openapi.test.ts` and
   closes, from the token the rule opened on. That token's offset, `sI`,
   is exact, and `located` counts the row and column from it. Its own
   `rI` and `cI` were not exact under the yaml grammar before
-  `@tabnas/yaml` 0.5.33, which is the peer's floor now (W11 of the
+  `@tabnas/yaml` 0.5.33, which the peer's floor is past (W11 of the
   plan). The place in the tree is read off the
   rule stack (`pair` and `yamlElemPair` have the member name, `elem`,
   `yamlBlockList` and `yamlBlockElem` the list so far), and is said
@@ -1691,7 +1692,7 @@ and the installed peers to the floors.
 | Peer | Range | The release under it |
 |---|---|---|
 | `@tabnas/expr` | `>=0.6.4` | 0.6.3 does not build: its fold has no `budget` |
-| `@tabnas/yaml` | `>=0.5.33` | 0.5.32 fails 65 tests: it has no `schema: 'core'` option |
+| `@tabnas/yaml` | `>=0.5.35` | 0.5.34 fails 8 tests: it misreads a flow collection after a `/* */` comment, and one with a bracket in a comment inside it |
 | `@tabnas/parser` | `>=0.12.20` | 0.12.19 fails one test: the second reading of Decision 34 runs out of a 2.2 GB heap |
 | `@tabnas/jsonic` | `>=0.3.1` | 0.2.0 cannot be installed beside the others |
 | `@tabnas/json` | `>=0.3.2` | 0.2.0 cannot be installed beside the others |
@@ -1769,22 +1770,6 @@ committed, and a run against a link says nothing of a release: see
   tab of indentation is accepted. Where the yaml ports disagree with each
   other, `DIVERGENCE.md` has the measurement and each runtime's suite
   pins its own side (Go: `goDivergent` in `go/parity_test.go`).
-- **Under the base reading, a flow collection after a `/* */` comment is
-  misread** (W14 of the plan, found in T6): `a: /* c */ [x, y]` gives a
-  list of the one string `x, y]`, whether or not the comment runs over a
-  line break. So is one with a bracket in a comment inside it:
-  `k: [x, // ]`, then `y]`, gives the items `x` and `y]`. It is the yaml
-  grammar's, in each of its implementations. Its repair is
-  tabnas/yaml#157, merged on 4 December 2026, and `@tabnas/yaml` 0.5.35,
-  published on 25 December 2026, is the first release to have it. The
-  peer's floor is still 0.5.33, so an install that honours the range may
-  have a release that misreads these texts. Cases 9 and 10 of
-  `test/long/parse.json` have such a comment, to hide an alias chain,
-  and so they hold a count and not what is counted.
-  `ts/test/hostile.test.ts` has the same two texts, and holds the size a
-  refusal names to a bound, since the size itself follows the
-  misreading. Both can hold more once the floor of the `@tabnas/yaml`
-  peer is a release with the repair.
 - **Under the base reading, a `//` or `/* */` comment is read in fewer
   places than JSON with comments has one** (W15 of the plan). After a
   comma, a colon, an opening brace, a quoted string or a collection's
@@ -1809,13 +1794,17 @@ committed, and a run against a link says nothing of a release: see
   tree has no prototype, on both paths. Anything that merges maps must
   still use object spread or `Object.defineProperty`, never
   `Object.assign`.
-- **A Go parser runs one parse at a time.** The yaml grammar keeps the
-  state of a parse on the instance, so two goroutines sharing one parser
-  can read each other's documents (measured: 138 of 3,200 concurrent
-  parses wrong). `Parse` takes a parser from a `sync.Pool` per call; a
-  caller's `Instance` is used as it is. `yaml.Parse`'s comment in the Go
-  yaml module claims its shared instance is safe for concurrent use; it
-  is not, and that belongs upstream.
+- **A Go parser runs one parse at a time.** The engine says so of every
+  instance, in the comment on `Make` of its Go module. `Parse` takes a
+  parser from a `sync.Pool` per call; a caller's `Instance` is used as
+  it is. Before yaml 0.5.35 the yaml grammar also kept the state of a
+  parse on the instance: two goroutines sharing one parser read each
+  other's documents, 138 of 3,200 parses in one run, and another run
+  ended the process. It now keeps that state in the parse's own context
+  (tabnas/yaml#159), and 3,200 parses by 32 goroutines on one parser
+  come out right, with nothing from the race detector. That is a
+  measurement and not the engine's word, so the pool and the advice in
+  the pages stay.
 - **Go maps are `*tabnas.OrderedMap`**, in strict and default mode alike:
   `Keys` in document order, `Vals`, `Get`. A type switch on
   `map[string]any` matches nothing.
@@ -1835,9 +1824,16 @@ committed, and a run against a link says nothing of a release: see
   the base declares. `go/window_test.go`, `rs/tests/window_test.rs` and
   `ts/test/window.test.ts` hold it, and the Go and Rust tests give the
   constructor's steps a base that declares the window.
-- **Two defects of the yaml grammar that this guide listed are
-  repaired**, in `@tabnas/yaml` 0.5.33, which is the peer's floor
-  (W11 and W12 of the plan). A token's row and column are exact: a
+- **Three defects of the yaml grammar that this guide listed are
+  repaired**, and the peer's floor has all three repairs. Under the base
+  reading a flow collection after a `/* */` comment, or with a bracket
+  in a comment inside it, is read as it is written, since `@tabnas/yaml`
+  0.5.35 (W14 of the plan, tabnas/yaml#157): `a: /* c */ [x, y]` is the
+  list of `x` and `y`, where it was a list of the one string `x, y]`.
+  `raw-json.tsv` has the rows. Cases 9 and 10 of `test/long/parse.json`
+  and two texts of `ts/test/hostile.test.ts` have such a comment, to
+  hide an alias chain, and hold the lists that follow it. The other two
+  came with 0.5.33 (W11 and W12). A token's row and column are exact: a
   value after `key: ` no longer reports a column too far, and a row is
   counted inside a quoted scalar that runs over a line. So an error's
   `lineNumber` and `columnNumber`, and the `row` and `col` of
@@ -2036,17 +2032,22 @@ node tools/apidef-preset.cjs ../apidef --ref 0f41ce1 --corpus .corpus/src --rows
   '{"refs":"uri"}'` every difference found is named by its cause. The
   nine corpus documents over 10 MB are left out by default, and
   `--sets corpus --min-bytes 10000001 --max-bytes 100000000 --jobs 1
-  --heap-mb 12288` runs them by themselves, in about two and a half
-  minutes. On 2026-11-13 the comparison found no difference: 167 shapes,
-  94,000 generated documents under seeds 1 to 12, 8,966 corpus
-  documents with the 20 that `parse` refuses unread, and all 46 rows. On
+  --heap-mb 12288` runs them by themselves, in about six minutes. It was
+  two and a half before Decision 34. The comparison reads each document
+  twice, and the bounded parser takes three times as long over the two
+  of Microsoft Graph, which is about two minutes of the difference. On
+  2026-11-13 the comparison found no difference: 167 shapes, 94,000
+  generated documents under seeds 1 to 12, 8,966 corpus documents with
+  the 20 that `parse` refuses unread, and all 46 rows. On
   2026-11-21, on the released packages, it found none again: 167
   shapes, 6,000 generated documents under seed 1, 8,964 corpus documents
   with the 13 that `parse` refuses unread, all 46 rows, and the nine
   documents over 10 MB. On 2026-11-25, on the build of T5, the same
   counts again, and no difference. On 2026-11-26, on the build of T6,
   the same counts but for the rows, which are 53 since the hand-off
-  added seven, and no difference.
+  added seven, and no difference. On 2026-12-30, on the released
+  packages with `@tabnas/yaml` 0.5.35, the same counts as that, and no
+  difference.
 
 **Run them by themselves.** The sweep holds each phase of a document to
 120 seconds, and each worker of the sweep and of the preset comparison

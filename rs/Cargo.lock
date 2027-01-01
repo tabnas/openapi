@@ -230,9 +230,9 @@ dependencies = [
 
 [[package]]
 name = "tabnas-yaml"
-version = "0.5.34"
+version = "0.5.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ac292b1a06617d8b7936c93379aefd02eb34bb51b52c5ce4e81cb8514dec68e"
+checksum = "7fca2ca6a33caa57e414434cf96f9eee35e055269b1f2c2a0689c89bcb80ffa9"
 dependencies = [
  "indexmap",
  "regex",

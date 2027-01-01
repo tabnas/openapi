@@ -73,21 +73,51 @@
       "bytes": 150084
     },
     {
-      "note": "Two levels of aliases behind a comment that only the base reading has, under a budget they fit: read, and the last list has its ten.",
+      "note": "Two levels of aliases behind a comment that only the base reading has, under a budget they fit: read, each list as it is written.",
       "text": [
         "components: /*\n|\n  */\n  l0: &l0 [x, x, x, x, x, x, x, x, x, x]\n  l1: &l1 [*l0, *l0, *l0, *l0, *l0, *l0, *l0, *l0, *l0, *l0]\n  l2: &l2 [*l1, *l1, *l1, *l1, *l1, *l1, *l1, *l1, *l1, *l1]\n"
       ],
       "options": { "aliasBudget": 100000 },
-      "reads": { "at": ["components", "l2"], "length": 10 },
+      "reads": {
+        "at": ["components", "l2"],
+        "length": 10,
+        "last": [
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"]
+        ]
+      },
       "bytes": 185
     },
     {
-      "note": "Two levels of aliases behind the same comment, a member deeper, under a budget they fit: read, and the last list has its ten.",
+      "note": "Two levels of aliases behind the same comment, a member deeper, under a budget they fit: read, each list as it is written.",
       "text": [
         "components:\n  a: /*\n|\n  */ 1\n  l0: &l0 [x, x, x, x, x, x, x, x, x, x]\n  l1: &l1 [*l0, *l0, *l0, *l0, *l0, *l0, *l0, *l0, *l0, *l0]\n  l2: &l2 [*l1, *l1, *l1, *l1, *l1, *l1, *l1, *l1, *l1, *l1]\n"
       ],
       "options": { "aliasBudget": 100000 },
-      "reads": { "at": ["components", "l2"], "length": 10 },
+      "reads": {
+        "at": ["components", "l2"],
+        "length": 10,
+        "last": [
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"],
+          ["x", "x", "x", "x", "x", "x", "x", "x", "x", "x"]
+        ]
+      },
       "bytes": 192
     },
     {

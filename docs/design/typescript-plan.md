@@ -350,7 +350,9 @@ shape above. The comment need not run over a line break:
 or a quote in a comment inside a flow collection is counted, so
 `k: [x, /* ] */ y]` gives the items `x` and `y]`. All of it has one
 cause, in each implementation of the yaml grammar: its scans did not
-know that the engine reads a comment there.
+know that the engine reads a comment there. Since the move of this
+repository to 0.5.35, rows of `test/spec/raw-json.tsv` hold both shapes
+in every implementation, and that release is the floor of the yaml peer.
 
 **Found by that repair's review: W15.** Under the base reading a `//`
 or `/* */` comment is read in fewer places than JSON with comments has
@@ -968,6 +970,65 @@ what the code does.
 
 ## 11. What each revision changed
 
+**On the move to `@tabnas/yaml` 0.5.35**, on 30 December 2026:
+
+- **The Go module and the crate name yaml 0.5.35**, where they named
+  0.5.34. It is the latest release and the first with W14's repair. Only
+  the version and its checksums moved in `go/go.mod`, `go/go.sum`,
+  `rs/Cargo.toml` and `rs/Cargo.lock`. A new npm install took 0.5.35
+  already.
+- **Eight rows of `raw-json.tsv` hold what W14 was**, in every
+  implementation: a comment before a list or a map, and a bracket in a
+  comment inside one. Three are JSON with comments and five are YAML.
+  The five are the ones 0.5.34 misread: with it, they fail in TypeScript
+  and in Go, and no other row does.
+- **The two hidden chains say what is read.** Cases 9 and 10 of
+  `test/long/parse.json` give the lists themselves, where they gave how
+  many there are. `ts/test/hostile.test.ts` names the size at which each
+  chain passes a budget of 500: 505 and 501, which is how `weigh` counts
+  the two texts. With 0.5.34 all three fail.
+- **The floor of the yaml peer moved with the rows**, by Decision 33,
+  to 0.5.35 from 0.5.33. Measured again, with every other peer at its
+  latest, 0.5.35 passes, and 0.5.34 and 0.5.33 fail eight tests each.
+  The eight of 0.5.34 are the five rows, the two cases and one test of
+  `ts/test/hostile.test.ts`. The five peers pass together at their
+  floors.
+- **One Go parser and several parses at once** were measured again. With
+  0.5.34, 3,200 parses by 32 goroutines on one parser ended the process.
+  With 0.5.35 each gives its own document, and the race detector reports
+  nothing, since the grammar keeps the state of a parse in the parse's
+  own context (tabnas/yaml#159). The engine still allows an instance one
+  parse at a time. So `Parse` keeps its pool and the pages their advice,
+  and both now give the engine as the reason.
+- **The corpus does not move.** Swept under both readings on the
+  released packages, the 8,986 documents change no ledger row and no
+  figure of either baseline. Only the versions the baselines name are
+  new: json 0.5.21, parser 0.12.22 and yaml 0.5.35, where they named
+  0.5.20, 0.12.21 and 0.5.34, and this package's 0.1.2, where it was
+  0.1.0.
+- **`parse` takes about as long as it did.** With only the yaml release
+  swapped, and four readings with each, 0.5.35 takes 2 to 6% longer over
+  three YAML descriptions of 10 to 11 MB, where the readings of one
+  release differ by as much. Over the smaller of Microsoft Graph's two,
+  26 MB, it takes 29.3 seconds, and 0.5.34 takes 29.2.
+- **The other checks** ran on the tree of this change. The suite: 1,909
+  tests and the 11 of the prose gate. The documents run: every figure as
+  recorded, 925 descriptions with nothing left unresolved and each
+  bundle agreeing with its documents. The apidef gate at apidef 36e4394,
+  from which apidef 11.8.0 was published, in 105 seconds: 4,088 of 4,089
+  tests, one skipped as on apidef's `main`, and 155 of 155 definitions
+  byte-identical, with yaml 0.5.35 in the candidate and 0.5.34 in the
+  base. The preset comparison: no difference in 167 shapes, 6,000
+  generated documents, 8,964 corpus documents with 13 that `parse`
+  refuses, the 53 fixture rows and the nine documents over 10 MB.
+- **On `main`**, on 1 January 2027, once tabnas/openapi#23 had merged as
+  dbda9bd. The change went onto it with no file different. The suite,
+  the Go checks and the Rust gate ran again, with the same figures. So
+  did the apidef gate, since apidef's `main` had moved: at 0aed72f, at
+  version 11.10.0, in 138 seconds, 4,476 of 4,477 tests pass, one
+  skipped as on apidef's `main`, and 156 of 156 definitions are
+  byte-identical.
+
 **On how the apidef gate writes an output down**, on 30 December 2026:
 
 - **The gate failed at apidef's `main` through a fault of its own.**
@@ -1000,8 +1061,9 @@ what the code does.
   gave the verdict of the comparison before it. It passed one kind of
   difference that those pairs did not have, and no output of today has:
   two values whose `toJSON` gives a map with a `toJSON` of its own. The
-  repaired form tells them apart. On 210,000 pairs, 140,000 of them with
-  such values, it gives the earlier comparison's verdict on each.
+  repaired form tells them apart. On 210,000 pairs, 140,000 of them
+  drawn with such values among the kinds they may hold, it gives the
+  earlier comparison's verdict on each.
 - **The gate at apidef 588b2e5**, two commits past apidef 11.7.0, passes
   in 84 seconds: 4,021 of 4,022 tests with one skipped as on apidef's
   `main`, and 152 of 152 definitions byte-identical. With `resolve`

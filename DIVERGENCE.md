@@ -51,10 +51,10 @@ from a parser this package made, TypeScript gives Go's two values.
 split as "The matchers tried after a custom matcher steps over a
 Latin-1 character", measured there with a test matcher, and deferred
 for a ruling on which implementation moves. These rows are what it does
-to a document. Measured on parser 0.12.21 in TypeScript and Rust and
-0.12.20 in Go, with yaml 0.5.34 and with the yaml grammar of
-tabnas/yaml#157, which gives the same six values. Pinned: the two rows
-(TypeScript, Rust), `goDivergent` (Go).
+to a document. Measured on parser 0.12.22 with yaml 0.5.35, in all
+three, and before that on parser 0.12.21 in TypeScript and Rust and
+0.12.20 in Go, with yaml 0.5.34, which gave the same six values. Pinned:
+the two rows (TypeScript, Rust), `goDivergent` (Go).
 
 ## Values the fixtures cannot carry
 

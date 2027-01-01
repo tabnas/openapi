@@ -51,7 +51,7 @@
     "@tabnas/json": ">=0.3.2",
     "@tabnas/jsonic": ">=0.3.1",
     "@tabnas/parser": ">=0.12.20",
-    "@tabnas/yaml": ">=0.5.33"
+    "@tabnas/yaml": ">=0.5.35"
   },
   "devDependencies": {
     "@tabnas/debug": "*",

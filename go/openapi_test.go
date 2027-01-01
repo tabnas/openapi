@@ -643,10 +643,9 @@ func TestVersion(t *testing.T) {
 	}
 }
 
-// Parse shares its parsers between goroutines. An instance keeps the yaml
-// grammar's per-parse state between calls, so a parser in use by one
-// goroutine must not be handed to another, and each parse must return its
-// own document.
+// Parse shares its parsers between goroutines. The engine allows an
+// instance one parse at a time, so a parser in use by one goroutine must
+// not be handed to another, and each parse must return its own document.
 func TestParseIsSafeForConcurrentUse(t *testing.T) {
 	const goroutines, each = 16, 50
 	var wg sync.WaitGroup

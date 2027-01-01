@@ -220,7 +220,7 @@ resolves to what its documents resolve to: 925 of 925 do.
 
 ### What the figures were measured on
 
-`@tabnas/openapi` 0.1.0 on Node.js 24, with `@tabnas/expr` 0.6.4, `@tabnas/json` 0.5.20, `@tabnas/jsonic` 0.7.12, `@tabnas/parser` 0.12.21, `@tabnas/yaml` 0.5.34.
+`@tabnas/openapi` 0.1.2 on Node.js 24, with `@tabnas/expr` 0.6.4, `@tabnas/json` 0.5.21, `@tabnas/jsonic` 0.7.12, `@tabnas/parser` 0.12.22, `@tabnas/yaml` 0.5.35.
 
 <!-- /figures -->
 

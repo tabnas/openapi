@@ -86,10 +86,10 @@
   "environment": {
     "dependencies": {
       "@tabnas/expr": "0.6.4",
-      "@tabnas/json": "0.5.20",
+      "@tabnas/json": "0.5.21",
       "@tabnas/jsonic": "0.7.12",
-      "@tabnas/parser": "0.12.21",
-      "@tabnas/yaml": "0.5.34"
+      "@tabnas/parser": "0.12.22",
+      "@tabnas/yaml": "0.5.35"
     },
     "node": 24,
     "options": {
@@ -99,7 +99,7 @@
     },
     "package": {
       "name": "@tabnas/openapi",
-      "version": "0.1.0"
+      "version": "0.1.2"
     },
     "reference": {
       "yaml": "2.9.1"

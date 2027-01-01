@@ -66,10 +66,9 @@ doc, err := openapi.Parse("paths:\n  /pets: {}", openapi.ParseOptions{Instance: 
 // {"paths":{"/pets":{}}}
 ```
 
-`openapi.Make()` builds the same parser in one call. A parser runs one
-parse at a time: the yaml grammar keeps the state of a parse on the
-parser. Share one across goroutines only behind a lock, or keep one per
-goroutine.
+`openapi.Make()` builds the same parser in one call. The engine allows a
+parser one parse at a time. Share one across goroutines only behind a
+lock, or keep one per goroutine.
 
 ## Read JSON through the grammar only
 

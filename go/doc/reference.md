@@ -104,10 +104,9 @@ Returns a new parser with the plugin installed. Only the first
 | `true` | json | JSON text by RFC 8259 |
 
 `Make` panics only if a grammar fails to install, which no input can
-cause. A parser can be reused for any number of parses, one at a time:
-the yaml grammar keeps the state of a parse on the parser. Its own
-`Parse` method reads the text with the grammar alone and returns none of
-the plugin's codes.
+cause. A parser can be reused for any number of parses, and the engine
+allows it one at a time. Its own `Parse` method reads the text with the
+grammar alone and returns none of the plugin's codes.
 
 ### `OpenApi` and `Defaults`
 
